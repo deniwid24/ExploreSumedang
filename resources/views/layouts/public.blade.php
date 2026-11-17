@@ -10,9 +10,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @vite('resources/css/explore.css')
+    @stack('page-styles')
 </head>
 <body>
     <a href="#konten" class="sr-only z-50 rounded bg-primary p-4 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Lewati ke konten</a>
+    @section('public-header')
     <header class="border-b border-primary/10 bg-background">
         <div class="explore-container flex min-h-24 flex-wrap items-center justify-between gap-4 py-5">
             <a href="{{ route('home') }}" aria-label="ExploreSumedang — Beranda" class="flex items-center gap-2.5">
@@ -28,7 +30,9 @@
             <a href="{{ route('wisata.index') }}" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>
         </div>
     </header>
+    @show
     <main id="konten" tabindex="-1">@yield('content')</main>
+    @section('public-footer')
     <footer id="tentang" class="bg-ink py-14 text-white">
         <div class="explore-container">
             <div class="grid gap-10 md:grid-cols-[2fr_1fr_1fr] md:gap-16">
@@ -39,5 +43,6 @@
             <div class="mt-12 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/60 sm:flex-row"><p>© {{ date('Y') }} ExploreSumedang. Dibuat untuk belajar dan menjelajah.</p><span>Sumedang, Jawa Barat · Indonesia</span></div>
         </div>
     </footer>
+    @show
 </body>
 </html>

@@ -1,66 +1,101 @@
 @extends('layouts.public')
 
 @section('title', 'Beranda')
+@section('public-header', '')
+@section('public-footer', '')
+
+@push('page-styles')
+    @vite('resources/css/explore-home.css')
+@endpush
 
 @section('content')
-    <section aria-labelledby="hero-title" class="overflow-hidden pb-12 pt-10 sm:pt-16 lg:pb-16">
-        <div class="explore-container">
-            <div class="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-                <div class="py-2 lg:py-8">
-                    <p class="eyebrow flex items-center gap-3 text-primary"><span class="h-px w-8 bg-secondary" aria-hidden="true"></span>Lebih dekat dengan Sumedang</p>
-                    <h1 id="hero-title" class="mt-6 text-4xl font-semibold leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">Perjalanan kecil,<br>cerita <span class="text-primary">luar biasa<span class="text-accent">.</span></span></h1>
-                    <p class="mt-6 max-w-md text-base leading-8 text-ink/70">Dari hijaunya perbukitan hingga hangatnya karya lokal. Temukan inspirasi perjalananmu dan kenali sisi lain Kabupaten Sumedang.</p>
-                    <div class="mt-8 flex flex-wrap items-center gap-5">
-                        <a href="{{ route('wisata.index') }}" class="rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink">Jelajahi wisata <span class="ml-5" aria-hidden="true">↗</span></a>
-                        <a href="{{ route('umkm.index') }}" class="text-sm font-semibold text-primary underline decoration-secondary decoration-2 underline-offset-8">Kenali UMKM lokal</a>
-                    </div>
-                    <p class="mt-9 flex items-center gap-2 text-xs text-ink/60"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>Alam, cerita, dan inspirasi perjalanan lokal</p>
-                </div>
-                <div class="relative pb-6 pl-4 sm:pl-8">
-                    <div class="absolute bottom-0 left-0 right-8 top-8 rounded-[2rem] border border-secondary/60" aria-hidden="true"></div>
-                    <div class="relative overflow-hidden rounded-[2rem] bg-primary">
-                        <x-explore.landscape class="aspect-[5/4] w-full object-cover" />
-                        <div class="absolute inset-0 bg-linear-to-t from-ink/80 via-transparent to-transparent" aria-hidden="true"></div>
-                        <span class="demo-label absolute left-5 top-5">Ilustrasi dummy</span>
-                        <div class="absolute bottom-7 left-7 right-7 text-white"><p class="eyebrow text-secondary">Ruang untuk bernapas</p><p class="mt-2 font-heading text-2xl font-medium">Ada cerita di balik setiap bukit.</p><p class="mt-2 text-xs text-white/75">Alam, budaya, dan perjalanan yang bermakna.</p></div>
-                    </div>
-                </div>
-            </div>
-            <section aria-labelledby="search-title" class="relative mt-8 rounded-2xl border border-primary/10 bg-white p-5 shadow-xl shadow-primary/5 sm:p-7 lg:mt-12">
-                <h2 id="search-title" class="mb-5 text-base font-semibold">Mau menjelajah ke mana?</h2>
-                <x-explore.search-form :categories="$categories" prefix="home" />
-            </section>
-        </div>
-    </section>
+    @php
+        $quickCategories = [
+            ['label' => 'Kuliner', 'icon' => 'kuliner', 'catalog' => 'umkm'],
+            ['label' => 'Wisata', 'icon' => 'wisata', 'catalog' => 'wisata'],
+            ['label' => 'Kerajinan', 'icon' => 'kerajinan', 'catalog' => 'umkm'],
+            ['label' => 'Oleh-Oleh', 'icon' => 'oleh', 'catalog' => 'umkm'],
+            ['label' => 'Penginapan', 'icon' => null, 'catalog' => 'wisata'],
+            ['label' => 'Jasa Lokal', 'icon' => null, 'catalog' => 'umkm'],
+        ];
+        $signedIn = auth('web')->check();
+        $accountRoute = $signedIn ? 'dashboard' : 'login';
+        $promotionRoute = $signedIn ? 'dashboard' : 'register';
+    @endphp
 
-    <section id="wisata" aria-labelledby="wisata-title" class="py-12 sm:py-16">
-        <div class="explore-container">
-            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p class="eyebrow text-primary">Temukan sudut favoritmu</p><h2 id="wisata-title" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Inspirasi wisata terbaru</h2></div><a href="{{ route('wisata.index') }}" class="shrink-0 text-sm font-semibold text-primary underline decoration-secondary underline-offset-8">Lihat semua wisata ↗</a></div>
-            <p class="mt-4 max-w-2xl text-sm leading-7 text-ink/65">Destinasi terbaru yang telah dipublikasikan. Kartu berlabel data contoh hanya untuk demonstrasi.</p>
-            <div class="mt-8">
-                @if($destinations->isEmpty())<x-explore.empty-state />@else<div class="grid gap-6 md:grid-cols-3">@foreach($destinations as $destination)<x-explore.destination-card :destination="$destination" />@endforeach</div>@endif
-            </div>
-        </div>
-    </section>
+    <div class="home-frame" id="beranda">
+        <header class="home-header">
+            <x-explore.home-navigation class="home-header-nav" />
+            <a class="home-account" @if(Route::has($accountRoute)) href="{{ route($accountRoute) }}" @else aria-disabled="true" @endif aria-label="Akun">
+                <i class="home-icon home-icon-account" aria-hidden="true"></i>
+            </a>
+        </header>
 
-    <section id="umkm" aria-labelledby="umkm-title" class="my-6 bg-primary/[0.045] py-14 sm:py-20">
-        <div class="explore-container">
-            <div class="grid items-end gap-6 md:grid-cols-2"><div><p class="eyebrow text-primary">Dari tangan lokal, untuk kita</p><h2 id="umkm-title" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Karya lokal.<br>Cerita yang layak dikenal.</h2></div><p class="max-w-md text-sm leading-7 text-ink/65 md:justify-self-end">Kenali ragam inspirasi kuliner dan kerajinan. Nama usaha berikut merupakan dummy, bukan daftar usaha terverifikasi.</p></div>
-            <div class="mt-9 grid gap-6 md:grid-cols-2">
-                @foreach([
-                    ['name' => 'Dapur Rasa Lokal', 'category' => 'Kuliner', 'description' => 'Contoh usaha kuliner rumahan dengan sajian hangat untuk melengkapi perjalanan.', 'style' => 'sepia-[0.25]'],
-                    ['name' => 'Anyam Cerita', 'category' => 'Kerajinan', 'description' => 'Contoh usaha kerajinan yang mengangkat ketelitian tangan dan kreativitas lokal.', 'style' => ''],
-                ] as $business)
-                    <article class="grid overflow-hidden rounded-2xl border border-primary/10 bg-white sm:grid-cols-[2fr_3fr] md:grid-cols-1 lg:grid-cols-[2fr_3fr]">
-                        <div class="relative h-full min-h-48 bg-secondary/15"><x-explore.craft class="h-full w-full object-cover {{ $business['style'] }}" /><span class="demo-label absolute left-4 top-4">UMKM dummy</span></div>
-                        <div class="p-6"><p class="text-xs font-semibold text-primary">{{ $business['category'] }}</p><h3 class="mt-2 text-xl font-semibold">{{ $business['name'] }}</h3><p class="mt-3 text-sm leading-7 text-ink/65">{{ $business['description'] }}</p><p class="mt-5 text-xs text-ink/55">Contoh fiktif · Bukan penawaran produk</p></div>
-                    </article>
+        <form class="home-search" method="GET" action="{{ route('wisata.index') }}" role="search">
+            <button class="home-search-submit" type="submit" aria-label="Cari wisata"><i class="home-icon home-icon-search" aria-hidden="true"></i></button>
+            <input id="home-query" type="search" name="q" maxlength="100" aria-label="Cari wisata" placeholder="Cari wisata, kuliner, kerajinan...">
+            <a class="home-filter" href="#kategori" aria-label="Filter kategori"><i class="home-icon home-icon-filter" aria-hidden="true"></i></a>
+        </form>
+
+        <section class="home-hero home-inset" aria-labelledby="hero-title">
+            <span class="home-hero-badge"><i class="home-icon home-icon-spark" aria-hidden="true"></i>ASISTEN CERDAS</span>
+            <h1 id="hero-title">Jelajahi Pesona Sumedang</h1>
+            <p>Temukan keindahan alam pegunungan,<br>kuliner tahu &amp; seafood, serta kerajinan...</p>
+            <button class="home-ai-button" type="button" disabled>Tanya Bino AI<i class="home-icon home-icon-arrow" aria-hidden="true"></i></button>
+        </section>
+
+        <section class="home-categories" id="kategori" aria-labelledby="categories-title">
+            <div class="home-category-heading home-inset">
+                <h2 id="categories-title">Kategori Cepat</h2>
+                <a href="{{ route('wisata.index') }}">Semua (6)</a>
+            </div>
+            <div class="home-category-list">
+                @foreach($quickCategories as $item)
+                    @php
+                        $type = $item['catalog'] === 'wisata' ? 'destination' : 'umkm';
+                        $category = $categories->first(fn ($category) => $category->type === $type
+                            && ($category->slug === \Illuminate\Support\Str::slug($item['label'])
+                                || strcasecmp($category->name, $item['label']) === 0));
+                    @endphp
+                    <a @class(['home-category', 'home-category-selected' => $loop->first])
+                        href="{{ route($item['catalog'].'.index', $category ? ['category' => $category->slug] : []) }}">
+                        @if($item['icon'])<i class="home-icon home-icon-{{ $item['icon'] }}" aria-hidden="true"></i>@endif
+                        {{ $item['label'] }}
+                    </a>
                 @endforeach
             </div>
-        </div>
-    </section>
+        </section>
 
-    <section class="explore-container py-12 sm:py-16" aria-labelledby="closing-title">
-        <div class="flex flex-col items-start justify-between gap-7 rounded-3xl bg-primary p-8 text-white sm:p-12 md:flex-row md:items-center"><div><p class="eyebrow text-secondary">Mulai dari rasa ingin tahu</p><h2 id="closing-title" class="mt-4 max-w-xl text-2xl font-medium leading-snug sm:text-3xl">Kenali tempatnya.<br>Temukan ceritanya. Dukung karya lokalnya.</h2></div><a href="#wisata" class="shrink-0 rounded-full bg-secondary px-6 py-3.5 text-sm font-semibold text-ink transition-colors hover:bg-white">Lihat inspirasi <span class="ml-5" aria-hidden="true">↗</span></a></div>
-    </section>
+        <section class="home-promotion home-inset" aria-labelledby="promotion-title">
+            <div>
+                <span class="home-promotion-badge">UMKM Naik Kelas</span>
+                <h2 id="promotion-title">Ingin Usaha Anda Lebih<br>Terkenal?</h2>
+                <p>Promosikan kuliner, wisata &amp; toko</p>
+            </div>
+            <a class="home-register" @if(Route::has($promotionRoute)) href="{{ route($promotionRoute) }}" @else aria-disabled="true" @endif>Daftar<i class="home-icon home-icon-chevron" aria-hidden="true"></i></a>
+        </section>
+
+        <section class="home-recommendations home-inset" aria-labelledby="recommendations-title">
+            <h2 id="recommendations-title">Rekomendasi &amp; Terfavorit</h2>
+            <p>Pilihan unggulan warga dan wisatawan</p>
+            @unless($cards->contains(fn ($card) => $card['record'] !== null))
+                <p class="sr-only">Belum ada rekomendasi yang dipublikasikan.</p>
+            @endunless
+            <div class="home-card-grid">
+                @foreach($cards as $card)
+                    <x-explore.home-card :record="$card['record']" :photo="$card['photo']" />
+                @endforeach
+            </div>
+        </section>
+
+        <aside class="home-fact home-inset" id="tentang" aria-labelledby="fact-title">
+            <span class="home-fact-icon"><i class="home-icon home-icon-lamp" aria-hidden="true"></i></span>
+            <div>
+                <h2 id="fact-title">Tahukah Anda?</h2>
+                <p>Kelezatan Tahu Sumedang berasal dari kualitas air mata air vulkanik Gunung Tampomas yang kaya mineral alami!</p>
+            </div>
+        </aside>
+
+        <x-explore.home-navigation class="home-bottom-nav" />
+    </div>
 @endsection
