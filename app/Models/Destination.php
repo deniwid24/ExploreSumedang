@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\DestinationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +19,25 @@ class Destination extends Model
     use HasFactory, SoftDeletes;
 
     protected $attributes = ['status' => 'draft'];
+
+    /** @param Builder<Destination> $query
+     * @return Builder<Destination>
+     */
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        return $query->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->where('published_at', '<=', now())
+            ->whereHas('category', function (Builder $category): void {
+                $category->where('is_active', true)->where('type', 'destination');
+            });
+    }
+
+    /** @return Attribute<bool, never> */
+    protected function isDemo(): Attribute
+    {
+        return Attribute::make(get: fn (): bool => str_starts_with((string) $this->slug, 'demo-'));
+    }
 
     protected function casts(): array
     {

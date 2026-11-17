@@ -11,10 +11,10 @@
                     <h1 id="hero-title" class="mt-6 text-4xl font-semibold leading-[1.2] tracking-tight sm:text-5xl lg:text-6xl">Perjalanan kecil,<br>cerita <span class="text-primary">luar biasa<span class="text-accent">.</span></span></h1>
                     <p class="mt-6 max-w-md text-base leading-8 text-ink/70">Dari hijaunya perbukitan hingga hangatnya karya lokal. Temukan inspirasi perjalananmu dan kenali sisi lain Kabupaten Sumedang.</p>
                     <div class="mt-8 flex flex-wrap items-center gap-5">
-                        <a href="#wisata" class="rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink">Jelajahi wisata <span class="ml-5" aria-hidden="true">↗</span></a>
+                        <a href="{{ route('wisata.index') }}" class="rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink">Jelajahi wisata <span class="ml-5" aria-hidden="true">↗</span></a>
                         <a href="#umkm" class="text-sm font-semibold text-primary underline decoration-secondary decoration-2 underline-offset-8">Kenali UMKM lokal</a>
                     </div>
-                    <p class="mt-9 flex items-center gap-2 text-xs text-ink/60"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>Prototipe UAS · Konten contoh / dummy</p>
+                    <p class="mt-9 flex items-center gap-2 text-xs text-ink/60"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>Alam, cerita, dan inspirasi perjalanan lokal</p>
                 </div>
                 <div class="relative pb-6 pl-4 sm:pl-8">
                     <div class="absolute bottom-0 left-0 right-8 top-8 rounded-[2rem] border border-secondary/60" aria-hidden="true"></div>
@@ -26,35 +26,19 @@
                     </div>
                 </div>
             </div>
-            <section aria-labelledby="search-title" aria-describedby="search-note" class="relative mt-8 rounded-2xl border border-primary/10 bg-white p-5 shadow-xl shadow-primary/5 sm:p-7 lg:mt-12">
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-2"><h2 id="search-title" class="text-base font-semibold">Mau menjelajah ke mana?</h2><span class="rounded-full bg-secondary/15 px-3 py-1 text-xs text-ink">Pratinjau pencarian</span></div>
-                <div class="grid gap-4 md:grid-cols-[2fr_1fr_auto]">
-                    <div><label for="preview-query" class="mb-2 block text-xs font-semibold">Destinasi atau usaha lokal</label><input id="preview-query" type="search" disabled placeholder="Cari wisata, kuliner, atau kerajinan" class="w-full rounded-xl border border-primary/15 bg-background px-4 py-3 text-sm placeholder:text-ink/55 disabled:cursor-not-allowed"></div>
-                    <div><label for="preview-category" class="mb-2 block text-xs font-semibold">Kategori</label><select id="preview-category" disabled class="w-full rounded-xl border border-primary/15 bg-background px-4 py-3 text-sm disabled:cursor-not-allowed"><option>Semua kategori</option></select></div>
-                    <button type="button" disabled class="self-end rounded-xl bg-primary/15 px-8 py-3 text-sm font-semibold text-primary disabled:cursor-not-allowed">Cari <span aria-hidden="true">↗</span></button>
-                </div>
-                <p id="search-note" class="mt-3 text-xs leading-6 text-ink/65">Pencarian belum aktif pada tahap fondasi. Jelajahi kartu dummy di bawah untuk melihat gambaran kontennya.</p>
+            <section aria-labelledby="search-title" class="relative mt-8 rounded-2xl border border-primary/10 bg-white p-5 shadow-xl shadow-primary/5 sm:p-7 lg:mt-12">
+                <h2 id="search-title" class="mb-5 text-base font-semibold">Mau menjelajah ke mana?</h2>
+                <x-explore.search-form :categories="$categories" prefix="home" />
             </section>
         </div>
     </section>
 
     <section id="wisata" aria-labelledby="wisata-title" class="py-12 sm:py-16">
         <div class="explore-container">
-            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p class="eyebrow text-primary">Temukan sudut favoritmu</p><h2 id="wisata-title" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Inspirasi wisata unggulan</h2></div><p class="max-w-xs text-sm leading-7 text-ink/65">Pilihan contoh untuk membayangkan perjalanan berikutnya. Semua kartu adalah dummy.</p></div>
-            @php
-                $destinations = [
-                    ['name' => 'Bukit Senja', 'category' => 'Alam & panorama', 'description' => 'Gambaran perjalanan santai dengan lanskap perbukitan yang menenangkan.', 'style' => ''],
-                    ['name' => 'Lembah Teduh', 'category' => 'Ruang terbuka', 'description' => 'Inspirasi rehat sejenak, menikmati suasana hijau bersama orang terdekat.', 'style' => 'hue-rotate-15'],
-                    ['name' => 'Jejak Kampung', 'category' => 'Budaya & cerita', 'description' => 'Konsep pengalaman mengenal suasana kampung dan cerita keseharian lokal.', 'style' => 'sepia-[0.35]'],
-                ];
-            @endphp
-            <div class="mt-8 grid gap-6 md:grid-cols-3">
-                @foreach($destinations as $destination)
-                    <article class="overflow-hidden rounded-2xl border border-primary/10 bg-white">
-                        <div class="relative overflow-hidden"><x-explore.landscape class="aspect-[16/10] w-full {{ $destination['style'] }}" /><span class="demo-label absolute left-4 top-4">Wisata dummy</span></div>
-                        <div class="p-6"><p class="text-xs font-medium text-primary">{{ $destination['category'] }}</p><h3 class="mt-2 text-xl font-semibold">{{ $destination['name'] }}</h3><p class="mt-3 text-sm leading-7 text-ink/65">{{ $destination['description'] }}</p><p class="mt-5 border-t border-primary/10 pt-4 text-xs text-ink/55">Contoh fiktif · Detail belum tersedia</p></div>
-                    </article>
-                @endforeach
+            <div class="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p class="eyebrow text-primary">Temukan sudut favoritmu</p><h2 id="wisata-title" class="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Inspirasi wisata terbaru</h2></div><a href="{{ route('wisata.index') }}" class="shrink-0 text-sm font-semibold text-primary underline decoration-secondary underline-offset-8">Lihat semua wisata ↗</a></div>
+            <p class="mt-4 max-w-2xl text-sm leading-7 text-ink/65">Destinasi terbaru yang telah dipublikasikan. Kartu berlabel data contoh hanya untuk demonstrasi.</p>
+            <div class="mt-8">
+                @if($destinations->isEmpty())<x-explore.empty-state />@else<div class="grid gap-6 md:grid-cols-3">@foreach($destinations as $destination)<x-explore.destination-card :destination="$destination" />@endforeach</div>@endif
             </div>
         </div>
     </section>

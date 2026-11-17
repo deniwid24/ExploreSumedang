@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="ExploreSumedang — inspirasi wisata dan UMKM Kabupaten Sumedang. Prototipe UAS dengan konten dummy.">
+    <meta name="description" content="ExploreSumedang — jelajahi katalog wisata dan inspirasi perjalanan Kabupaten Sumedang.">
     <meta name="theme-color" content="#246B4A">
     <title>@yield('title', 'Beranda') | {{ config('app.name') }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,12 +20,12 @@
                 <span class="font-heading text-lg font-bold tracking-tight sm:text-xl">Explore<span class="text-primary">Sumedang</span><span class="text-accent">.</span></span>
             </a>
             <nav aria-label="Navigasi utama" class="flex w-full flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium sm:w-auto sm:gap-8">
-                <a href="{{ route('home') }}" aria-current="page" class="text-primary underline decoration-secondary decoration-2 underline-offset-8">Beranda</a>
-                <a href="{{ route('home') }}#wisata" class="transition-colors hover:text-primary">Wisata</a>
+                <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('home')])>Beranda</a>
+                <a href="{{ route('wisata.index') }}" @if(request()->routeIs('wisata.*')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('wisata.*')])>Wisata</a>
                 <a href="{{ route('home') }}#umkm" class="transition-colors hover:text-primary">UMKM</a>
                 <a href="{{ route('home') }}#tentang" class="transition-colors hover:text-primary">Tentang</a>
             </nav>
-            <a href="#wisata" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>
+            <a href="{{ route('wisata.index') }}" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>
         </div>
     </header>
     <main id="konten" tabindex="-1">@yield('content')</main>
@@ -33,8 +33,8 @@
         <div class="explore-container">
             <div class="grid gap-10 md:grid-cols-[2fr_1fr_1fr] md:gap-16">
                 <div><a href="{{ route('home') }}" class="font-heading text-2xl font-semibold">ExploreSumedang<span class="text-secondary">.</span></a><p class="mt-4 max-w-sm text-sm leading-7 text-white/75">Ruang untuk mengenal pesona alam, cerita, dan karya lokal Kabupaten Sumedang.</p></div>
-                <div><h2 class="text-sm font-semibold">Jelajahi</h2><div class="mt-4 flex flex-col items-start gap-3 text-sm text-white/75"><a class="hover:text-secondary" href="#wisata">Inspirasi wisata</a><a class="hover:text-secondary" href="#umkm">Karya UMKM</a><a class="hover:text-secondary" href="#konten">Kembali ke atas ↑</a></div></div>
-                <div><h2 class="text-sm font-semibold">Tentang proyek</h2><p class="mt-4 text-sm leading-7 text-white/75">Proyek UAS · Tahap fondasi.<br>Seluruh kartu dan ilustrasi adalah konten dummy, bukan informasi operasional.</p></div>
+                <div><h2 class="text-sm font-semibold">Jelajahi</h2><div class="mt-4 flex flex-col items-start gap-3 text-sm text-white/75"><a class="hover:text-secondary" href="{{ route('wisata.index') }}">Inspirasi wisata</a><a class="hover:text-secondary" href="{{ route('home') }}#umkm">Karya UMKM</a><a class="hover:text-secondary" href="#konten">Kembali ke atas ↑</a></div></div>
+                <div><h2 class="text-sm font-semibold">Tentang proyek</h2><p class="mt-4 text-sm leading-7 text-white/75">Proyek UAS ExploreSumedang.<br>Konten berlabel data contoh dan ilustrasi digunakan untuk demonstrasi. Bagian UMKM masih berupa pratinjau.</p></div>
             </div>
             <div class="mt-12 flex flex-col justify-between gap-3 border-t border-white/15 pt-6 text-xs text-white/60 sm:flex-row"><p>© {{ date('Y') }} ExploreSumedang. Dibuat untuk belajar dan menjelajah.</p><span>Sumedang, Jawa Barat · Indonesia</span></div>
         </div>
