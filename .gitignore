@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+/.env.mysql-testing
+!/.env.mysql-testing.example
 .env.backup
 .env.production
 *.sqlite*
