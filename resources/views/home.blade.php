@@ -12,7 +12,7 @@
                     <p class="mt-6 max-w-md text-base leading-8 text-ink/70">Dari hijaunya perbukitan hingga hangatnya karya lokal. Temukan inspirasi perjalananmu dan kenali sisi lain Kabupaten Sumedang.</p>
                     <div class="mt-8 flex flex-wrap items-center gap-5">
                         <a href="{{ route('wisata.index') }}" class="rounded-full bg-primary px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-ink">Jelajahi wisata <span class="ml-5" aria-hidden="true">↗</span></a>
-                        <a href="#umkm" class="text-sm font-semibold text-primary underline decoration-secondary decoration-2 underline-offset-8">Kenali UMKM lokal</a>
+                        <a href="{{ route('umkm.index') }}" class="text-sm font-semibold text-primary underline decoration-secondary decoration-2 underline-offset-8">Kenali UMKM lokal</a>
                     </div>
                     <p class="mt-9 flex items-center gap-2 text-xs text-ink/60"><span class="size-2 rounded-full bg-accent" aria-hidden="true"></span>Alam, cerita, dan inspirasi perjalanan lokal</p>
                 </div>

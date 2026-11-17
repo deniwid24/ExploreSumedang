@@ -10,6 +10,10 @@ class DestinationSearchRequest extends FormRequest
 {
     protected $redirectRoute = 'wisata.index';
 
+    protected string $categoryType = 'destination';
+
+    protected string $categoryLabel = 'wisata';
+
     public function authorize(): bool
     {
         return true;
@@ -39,7 +43,7 @@ class DestinationSearchRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'category' => [
                 'nullable', 'string', 'max:150', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::exists('categories', 'slug')->where('type', 'destination')->where('is_active', true),
+                Rule::exists('categories', 'slug')->where('type', $this->categoryType)->where('is_active', true),
             ],
             'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ];
@@ -58,8 +62,8 @@ class DestinationSearchRequest extends FormRequest
         return [
             'q.string' => 'Kata pencarian harus berupa teks.',
             'q.max' => 'Kata pencarian maksimal 100 karakter.',
-            'category.exists' => 'Pilih kategori wisata aktif yang tersedia.',
-            'category.regex' => 'Format kategori wisata tidak valid.',
+            'category.exists' => "Pilih kategori {$this->categoryLabel} aktif yang tersedia.",
+            'category.regex' => "Format kategori {$this->categoryLabel} tidak valid.",
             'page.integer' => 'Nomor halaman harus berupa angka.',
             'page.min' => 'Nomor halaman minimal 1.',
             'page.max' => 'Nomor halaman terlalu besar.',

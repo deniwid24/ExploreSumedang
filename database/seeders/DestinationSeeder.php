@@ -13,7 +13,7 @@ class DestinationSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call(CategorySeeder::class);
+        $this->callWith(CategorySeeder::class, ['type' => 'destination']);
 
         foreach ([
             [

@@ -10,18 +10,30 @@ class CategorySeeder extends Seeder
     /**
      * Run the database seeds.
      */
-    public function run(): void
+    public function run(?string $type = null): void
     {
-        foreach ([
+        $examples = [
             ['slug' => 'demo-alam', 'name' => 'Alam — Data Contoh', 'sort_order' => 10],
             ['slug' => 'demo-budaya', 'name' => 'Budaya — Data Contoh', 'sort_order' => 20],
-        ] as $category) {
+            ['slug' => 'demo-umkm-kategori-kuliner', 'name' => 'Kuliner — Data Contoh', 'sort_order' => 10, 'type' => 'umkm'],
+            ['slug' => 'demo-umkm-kategori-kerajinan', 'name' => 'Kerajinan — Data Contoh', 'sort_order' => 20, 'type' => 'umkm'],
+        ];
+
+        foreach ($examples as $category) {
+            $categoryType = $category['type'] ?? 'destination';
+
+            if ($type !== null && $type !== $categoryType) {
+                continue;
+            }
+
             Category::query()->firstOrCreate(
                 ['slug' => $category['slug']],
                 [
-                    'type' => 'destination',
+                    'type' => $categoryType,
                     'name' => $category['name'],
-                    'description' => 'Data contoh untuk demonstrasi katalog wisata. Bukan klasifikasi destinasi terverifikasi.',
+                    'description' => $categoryType === 'umkm'
+                        ? 'Kategori contoh untuk demonstrasi katalog UMKM.'
+                        : 'Data contoh untuk demonstrasi katalog wisata. Bukan klasifikasi destinasi terverifikasi.',
                     'is_active' => true,
                     'sort_order' => $category['sort_order'],
                 ],

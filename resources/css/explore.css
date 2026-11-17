@@ -3,6 +3,7 @@
 @source '../views/layouts/public.blade.php';
 @source '../views/home.blade.php';
 @source '../views/wisata';
+@source '../views/umkm';
 @source '../views/components/explore';
 
 @theme {
