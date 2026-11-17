@@ -1,0 +1,263 @@
+@layer components {
+    .kategori-frame {
+        --home-ink: #121c28;
+        --kategori-card-accent: #246b4a;
+        --kategori-count-ink: #802b00;
+    }
+
+    .kategori-frame .kategori-icon,
+    .kategori-frame .home-navigation .home-icon,
+    .kategori-frame .home-icon-account {
+        display: inline-block;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        background: url('../images/kategori/icons.svg') no-repeat calc(-24px * var(--kategori-icon)) 0 / 480px 24px;
+    }
+
+    .kategori-icon-directory { --kategori-icon: 0; }
+    .kategori-icon-search { --kategori-icon: 1; }
+    .kategori-icon-all { --kategori-icon: 2; }
+    .kategori-icon-popular { --kategori-icon: 3; }
+    .kategori-icon-sunda { --kategori-icon: 4; }
+    .kategori-icon-kuliner { --kategori-icon: 5; }
+    .kategori-icon-wisata { --kategori-icon: 6; }
+    .kategori-icon-kerajinan { --kategori-icon: 7; }
+    .kategori-icon-oleh-oleh { --kategori-icon: 8; }
+    .kategori-icon-penginapan { --kategori-icon: 9; }
+    .kategori-icon-jasa-lokal { --kategori-icon: 10; }
+    .kategori-icon-chevron { --kategori-icon: 11; }
+    .kategori-icon-robot { --kategori-icon: 12; }
+    .kategori-icon-arrow { --kategori-icon: 13; }
+    .kategori-icon-attribution { --kategori-icon: 14; }
+    .kategori-frame .home-icon-nav-home { --kategori-icon: 15; }
+    .kategori-frame .home-icon-nav-category { --kategori-icon: 16; }
+    .kategori-frame .home-icon-nav-ai { --kategori-icon: 17; }
+    .kategori-frame .home-icon-nav-about { --kategori-icon: 18; }
+    .kategori-frame .home-icon-account { --kategori-icon: 19; }
+
+    .kategori-intro { margin-top: 14px; }
+    .kategori-eyebrow, .kategori-attribution h2 {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--home-gold);
+        font-size: 12px;
+        line-height: 17px;
+        font-weight: 600;
+        letter-spacing: .035em;
+    }
+    .kategori-eyebrow .kategori-icon, .kategori-attribution .kategori-icon { margin: -2px -4px -2px -5px; }
+    .kategori-frame .kategori-intro h1 {
+        margin-top: 4px;
+        font-size: 26px;
+        line-height: 34px;
+        font-weight: 700;
+    }
+    .kategori-description {
+        margin-top: 4px;
+        color: var(--home-muted);
+        font-size: 14px;
+        line-height: 23px;
+    }
+
+    .kategori-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        margin-top: 11.5px;
+        padding-inline: 12px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 6px #263c6305;
+    }
+    .kategori-search button { display: grid; place-items: center; }
+    .kategori-search input { flex: 1; min-width: 0; font-size: 14px; }
+    .kategori-search input::placeholder { color: #707972; opacity: 1; }
+
+    .kategori-filters {
+        display: grid;
+        grid-template-columns: minmax(0, 104fr) minmax(0, 127fr) minmax(0, 111fr);
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .kategori-filter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 28px;
+        padding-inline: 4px;
+        border-radius: 999px;
+        background: #eef4ff;
+        color: var(--home-muted);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        letter-spacing: .015em;
+        text-align: center;
+    }
+    .kategori-filter-selected { background: var(--home-green); color: #fff; }
+    .kategori-filter:disabled, .kategori-bino-arrow:disabled { cursor: default; opacity: 1; }
+
+    .kategori-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 16px;
+    }
+    .kategori-card {
+        min-width: 0;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 3px 6px #263c630a;
+    }
+    .kategori-card-link {
+        display: flex;
+        height: 100%;
+        flex-direction: column;
+        padding: 14px;
+        border-radius: inherit;
+    }
+    .kategori-card-photo {
+        position: relative;
+        aspect-ratio: 4 / 3;
+        overflow: hidden;
+        border-radius: 8px;
+    }
+    .kategori-card-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .kategori-card-symbol {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #ffffffe8;
+    }
+    .kategori-card-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 2px;
+        margin-top: 14px;
+    }
+    .kategori-frame .kategori-card h2 { font-size: 16px; line-height: 22px; }
+    .kategori-card-heading .kategori-icon { margin-block: -1px; margin-right: -9px; }
+    .kategori-card-description {
+        overflow: hidden;
+        margin-top: 3px;
+        color: var(--home-muted);
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+        letter-spacing: .01em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .kategori-card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        margin-top: auto;
+        padding-top: 13px;
+    }
+    .kategori-card-count {
+        min-width: 72px;
+        min-height: 18px;
+        padding-inline: 8px;
+        border-radius: 999px;
+        background: #f0e1d9;
+        color: var(--kategori-count-ink);
+        font-size: 11px;
+        line-height: 18px;
+        font-weight: 600;
+        letter-spacing: .02em;
+    }
+    .kategori-card-dot {
+        width: 6px;
+        height: 6px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--kategori-card-accent);
+    }
+
+    .kategori-bino {
+        position: relative;
+        display: flex;
+        isolation: isolate;
+        align-items: center;
+        gap: 14px;
+        min-height: 94px;
+        overflow: hidden;
+        margin-top: 24px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        background: var(--kategori-card-accent);
+        color: #fff;
+        box-shadow: 0 3px 4px #263c6329;
+    }
+    .kategori-bino::before {
+        position: absolute;
+        z-index: -1;
+        right: -22px;
+        bottom: -22px;
+        width: 110px;
+        height: 110px;
+        border-radius: 50%;
+        background: #ffffff18;
+        content: '';
+    }
+    .kategori-bino-symbol, .kategori-bino-arrow {
+        display: grid;
+        flex: none;
+        place-items: center;
+        border-radius: 50%;
+    }
+    .kategori-bino-symbol { width: 48px; height: 48px; background: #ffdeaa; }
+    .kategori-bino-content { flex: 1; min-width: 0; }
+    .kategori-bino-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .kategori-frame .kategori-bino-heading h2 { font-size: 17px; line-height: 22px; }
+    .kategori-ai-badge {
+        display: grid;
+        place-items: center;
+        min-width: 24px;
+        height: 28px;
+        border-radius: 999px;
+        background: var(--home-gold);
+        font-size: 10px;
+        line-height: 14px;
+        font-weight: 700;
+    }
+    .kategori-bino p { margin-top: 1px; color: #a1e9bf; font-size: 12px; line-height: 16px; font-weight: 500; }
+    .kategori-bino-arrow { width: 36px; height: 36px; background: #ffffff36; }
+
+    .kategori-attribution { min-height: 64px; margin-top: 22px; padding-inline: 16px; }
+    .kategori-frame .kategori-attribution h2 { justify-content: center; text-align: center; letter-spacing: .015em; }
+    .kategori-frame .home-bottom-nav { min-height: 64px; margin-top: 48px; }
+    .kategori-frame .home-bottom-nav span { min-width: 48px; }
+
+    @media (max-width: 767px) {
+        .kategori-frame { margin-top: 7px; }
+        .kategori-frame .home-header { height: 64px; }
+    }
+
+    @media (min-width: 768px) {
+        .kategori-intro { margin-top: 24px; }
+        .kategori-frame .kategori-intro h1 { font-size: 30px; line-height: 39px; }
+        .kategori-search { height: 48px; }
+        .kategori-filters { grid-template-columns: 104px 127px 111px; }
+        .kategori-grid { gap: 18px; }
+        .kategori-attribution { margin-top: 24px; }
+    }
+
+    @media (min-width: 1024px) {
+        .kategori-frame .kategori-intro h1 { font-size: 34px; line-height: 43px; }
+        .kategori-search { height: 54px; }
+        .kategori-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    }
+}

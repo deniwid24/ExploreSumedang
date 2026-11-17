@@ -19,6 +19,24 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
 {
     use UsesMySqlSchema;
 
+    public function test_public_category_search_counts_only_published_records_on_the_guarded_mysql_connection(): void
+    {
+        $category = Category::factory()->umkm()->create(['name' => 'Kerajinan', 'slug' => 'kerajinan']);
+        Umkm::factory()->for($category)->create([
+            'name' => 'Anyaman 100% Bambu',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+        Umkm::factory()->for($category)->create(['name' => 'Anyaman 100% Draf']);
+
+        $response = $this->get(route('kategori.index', ['q' => '100%']))->assertOk();
+        $cards = $response->viewData('cards');
+
+        $this->assertSame(['kerajinan'], $cards->pluck('key')->all());
+        $this->assertSame(1, $cards->sole()['publishedCount']);
+        $this->assertSame(route('umkm.index', ['category' => $category->slug]), $cards->sole()['url']);
+    }
+
     public function test_public_umkm_search_and_detail_use_the_guarded_mysql_connection(): void
     {
         $category = Category::factory()->umkm()->create();
