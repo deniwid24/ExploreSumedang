@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Mahasiswa;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
 class MahasiswaTest extends TestCase
 {
-    use RefreshDatabase;
+    use UsesIsolatedDatabase;
 
     private function data(array $overrides = []): array
     {
