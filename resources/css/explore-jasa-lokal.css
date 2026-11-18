@@ -1,0 +1,334 @@
+@layer components {
+    .jasa-lokal-catalog {
+        --jasa-lokal-green: #005234;
+        --jasa-lokal-muted: #404942;
+        --jasa-lokal-surface: #f8f9ff;
+        --jasa-lokal-pale: #e5eeff;
+        --jasa-lokal-inset: 16px;
+        width: calc(100% - 24px);
+        max-width: 1280px;
+        margin: 7px auto 10px;
+        color: #121c28;
+        background: var(--jasa-lokal-surface);
+        font: 14px/20px var(--font-sans);
+    }
+
+    body:has(.jasa-lokal-catalog) { background: #fff; }
+    .jasa-lokal-catalog :is(h1, h2, h3) { font-family: inherit; }
+    .jasa-lokal-catalog :disabled { cursor: not-allowed; }
+    .jasa-lokal-inset { padding-inline: var(--jasa-lokal-inset); }
+    .jasa-lokal-icon { width: 1em; height: 1em; flex: none; }
+
+    .jasa-lokal-header {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        height: 64px;
+        padding-inline: var(--jasa-lokal-inset);
+        color: var(--jasa-lokal-muted);
+        box-shadow: 0 2px 7px #121c2805;
+    }
+    .jasa-lokal-header > * { display: grid; place-items: center; width: 32px; height: 32px; }
+    .jasa-lokal-header .jasa-lokal-icon { font-size: 17px; }
+    .jasa-lokal-account { border-radius: 50%; color: #fff; background: var(--jasa-lokal-green); }
+    .jasa-lokal-account .jasa-lokal-icon { font-size: 12px; }
+
+    .jasa-lokal-hero {
+        padding-block: 16px 26px;
+        background: linear-gradient(#eef4ff, var(--jasa-lokal-surface));
+    }
+    .jasa-lokal-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .jasa-lokal-kicker, .jasa-lokal-hero-badge { display: flex; align-items: center; gap: 4px; }
+    .jasa-lokal-kicker { color: var(--jasa-lokal-green); font-size: 12px; line-height: 16px; font-weight: 550; }
+    .jasa-lokal-kicker span { max-width: 110px; }
+    .jasa-lokal-kicker .jasa-lokal-icon { font-size: 14px; }
+    .jasa-lokal-hero-badge {
+        gap: 6px;
+        flex: 0 0 50%;
+        min-height: 36px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        color: #fff;
+        background: #a14114;
+        box-shadow: 0 1px 2px #121c280d;
+        font-size: 11px;
+        line-height: 14px;
+        font-weight: 650;
+        letter-spacing: .02em;
+    }
+    .jasa-lokal-hero-badge span { max-width: 106px; }
+    .jasa-lokal-hero-badge .jasa-lokal-icon { color: #ffdbce; font-size: 12px; }
+    .jasa-lokal-hero h1 {
+        margin-top: 8px;
+        color: var(--jasa-lokal-green);
+        font-size: 26px;
+        line-height: 32px;
+        font-weight: 700;
+        letter-spacing: -.026em;
+    }
+    .jasa-lokal-intro { margin-top: 2px; color: var(--jasa-lokal-muted); line-height: 23px; letter-spacing: .015em; }
+
+    .jasa-lokal-search {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 52px;
+        margin-top: 16.8px;
+        padding: 6px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #121c280d;
+    }
+    .jasa-lokal-search button {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: var(--jasa-lokal-pale);
+        color: var(--jasa-lokal-green);
+        font-size: 15px;
+    }
+    .jasa-lokal-search input { flex: 1; min-width: 0; height: 40px; padding-inline-end: 4px; }
+    .jasa-lokal-search input::placeholder { color: #707972; opacity: 1; }
+    .jasa-lokal-error { margin-top: 8px; color: #9f1239; font-size: 12px; }
+
+    .jasa-lokal-chips {
+        display: flex;
+        gap: 12px;
+        margin: 16px calc(-1 * var(--jasa-lokal-inset)) 0 0;
+        padding: 0 var(--jasa-lokal-inset) 2px 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .jasa-lokal-chips > * {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+        min-height: 32px;
+        padding-inline: 14px;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--jasa-lokal-muted);
+        box-shadow: 0 1px 2px #121c280d;
+        font-size: 12px;
+        font-weight: 550;
+        letter-spacing: .02em;
+        white-space: nowrap;
+    }
+    .jasa-lokal-chips .jasa-lokal-icon { font-size: 13px; }
+    .jasa-lokal-chips [aria-current] { background: var(--jasa-lokal-green); color: #fff; font-weight: 650; }
+    .jasa-lokal-chips .jasa-lokal-chip-unavailable { background: #edf0f6; color: #626b65; }
+    .jasa-lokal-chips :focus-visible { outline-offset: -3px; }
+
+    .jasa-lokal-results-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 2px 12px;
+        min-height: 24px;
+        margin-block: 4px 16px;
+    }
+    .jasa-lokal-results-heading h2 { font-size: 16px; line-height: 24px; font-weight: 650; letter-spacing: -.025em; }
+    .jasa-lokal-results-heading p { color: var(--jasa-lokal-muted); font-size: 11px; letter-spacing: .025em; }
+    .jasa-lokal-grid { display: grid; gap: 16px; }
+    .jasa-lokal-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #121c2814;
+    }
+    .jasa-lokal-photo { position: relative; aspect-ratio: 358 / 176; background: var(--jasa-lokal-pale); }
+    .jasa-lokal-photo > :is(img, .jasa-lokal-photo-placeholder) {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .jasa-lokal-photo-preview::after {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to bottom, transparent 50%, #27313e99);
+        content: '';
+        pointer-events: none;
+    }
+    .jasa-lokal-card-badge, .jasa-lokal-rating, .jasa-lokal-photo-label {
+        position: absolute;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        max-width: calc(100% - 20px);
+        font-size: 11px;
+        letter-spacing: .02em;
+    }
+    .jasa-lokal-card-badge {
+        top: 10px;
+        right: 10px;
+        min-height: 22px;
+        padding-inline: 10px;
+        border-radius: 999px;
+        background: #a14114;
+        color: #fff;
+        line-height: 22px;
+        font-weight: 650;
+    }
+    .jasa-lokal-card-badge .jasa-lokal-icon { font-size: 13px; }
+    .jasa-lokal-card-pemandu .jasa-lokal-card-badge { background: #246b4a; color: #a1e9bf; }
+    .jasa-lokal-card-overland .jasa-lokal-card-badge { background: #7d5700; }
+    .jasa-lokal-card-rental .jasa-lokal-card-badge { background: #ffc55f; color: #755100; }
+    .jasa-lokal-card-fotografi .jasa-lokal-card-badge { background: #802b00; }
+    .jasa-lokal-card-renggong .jasa-lokal-card-badge { background: #ffdeaa; color: #271900; }
+    .jasa-lokal-rating, .jasa-lokal-photo-label {
+        bottom: 10px;
+        left: 10px;
+        min-height: 18px;
+        padding-inline: 8px;
+        border-radius: 6px;
+        background: #27313ebf;
+        color: #eaf1ff;
+        line-height: 18px;
+    }
+    .jasa-lokal-rating { gap: 6px; }
+    .jasa-lokal-rating .jasa-lokal-icon { color: #ffc55f; font-size: 12px; }
+    .jasa-lokal-rating > span { color: #d9e3f4cc; }
+
+    .jasa-lokal-card-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; }
+    .jasa-lokal-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .jasa-lokal-card-info { min-width: 0; }
+    .jasa-lokal-card-info h3 { font-size: 16px; line-height: 22px; font-weight: 700; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    .jasa-lokal-location, .jasa-lokal-tariff { color: var(--jasa-lokal-muted); font-size: 11px; line-height: 16px; letter-spacing: .02em; }
+    .jasa-lokal-location { display: flex; align-items: flex-start; gap: 4px; overflow-wrap: anywhere; }
+    .jasa-lokal-location .jasa-lokal-icon { margin-top: 2px; color: var(--jasa-lokal-green); font-size: 12px; }
+    .jasa-lokal-tariff { display: grid; min-width: 0; text-align: right; }
+    .jasa-lokal-photo-preview + .jasa-lokal-card-body .jasa-lokal-tariff { flex: none; }
+    .jasa-lokal-tariff strong { color: var(--jasa-lokal-green); font-size: 16px; line-height: 20px; font-weight: 700; letter-spacing: -.02em; }
+    .jasa-lokal-description { color: var(--jasa-lokal-muted); overflow-wrap: anywhere; }
+    .jasa-lokal-photo-preview + .jasa-lokal-card-body .jasa-lokal-description {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+    .jasa-lokal-card-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 4px;
+        margin-top: auto;
+        padding-top: 8px;
+    }
+    .jasa-lokal-card-actions > * {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 0;
+        min-height: 36px;
+        gap: 5px;
+        padding: 4px 12px;
+        border-radius: 8px;
+        color: #fff;
+        background: var(--jasa-lokal-green);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 650;
+        text-align: center;
+    }
+    .jasa-lokal-card-actions > :first-child .jasa-lokal-icon { font-size: 14px; }
+    .jasa-lokal-card-actions > :last-child { width: 125.46px; background: var(--jasa-lokal-pale); color: var(--jasa-lokal-green); }
+    .jasa-lokal-card-actions > :last-child .jasa-lokal-icon { font-size: 8px; }
+    .jasa-lokal-photo:not(.jasa-lokal-photo-preview) + .jasa-lokal-card-body .jasa-lokal-card-actions button:disabled {
+        background: #edf0f6;
+        color: #626b65;
+    }
+    .jasa-lokal-empty { padding: 32px 16px; border-radius: 12px; background: #fff; text-align: center; }
+    .jasa-lokal-empty h3 { font-size: 16px; font-weight: 650; }
+    .jasa-lokal-empty a { display: inline-block; margin-top: 12px; color: var(--jasa-lokal-green); text-decoration: underline; }
+
+    .jasa-lokal-registration {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        min-height: 76px;
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: 12px;
+        background: linear-gradient(to right, #246b4a, var(--jasa-lokal-green));
+        box-shadow: 0 1px 2px #121c280d;
+        color: #fff;
+    }
+    .jasa-lokal-registration-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        background: #ffffff26;
+        color: #ffdeaa;
+        font-size: 22px;
+    }
+    .jasa-lokal-registration h2 { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+    .jasa-lokal-registration p { color: #a1e9bf; overflow-wrap: anywhere; }
+    .jasa-lokal-registration button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        min-width: 73px;
+        min-height: 30px;
+        margin-inline-start: 8px;
+        padding-inline: 10px;
+        border-radius: 8px;
+        background: #ffc55f;
+        color: #755100;
+        font-size: 11px;
+        font-weight: 700;
+    }
+    .jasa-lokal-mobile-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        min-height: 64px;
+        margin-top: 56.45px;
+        padding-inline: 4px;
+        color: var(--jasa-lokal-muted);
+        box-shadow: 0 -2px 9px #121c2808;
+    }
+    .jasa-lokal-mobile-nav a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 11px 2px 8px;
+        font-size: 11px;
+        line-height: 14px;
+        letter-spacing: .02em;
+        text-align: center;
+    }
+    .jasa-lokal-mobile-nav .jasa-lokal-icon { font-size: 18px; }
+
+    @media (min-width: 768px) {
+        .jasa-lokal-catalog { --jasa-lokal-inset: 24px; width: calc(100% - 48px); padding-bottom: 28px; }
+        .jasa-lokal-header, .jasa-lokal-mobile-nav { display: none; }
+        .jasa-lokal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .jasa-lokal-hero h1 { font-size: 32px; line-height: 38px; }
+        .jasa-lokal-hero-meta { justify-content: flex-start; gap: 24px; }
+        .jasa-lokal-kicker span, .jasa-lokal-hero-badge span { max-width: none; }
+        .jasa-lokal-hero-badge { flex-basis: auto; }
+        .jasa-lokal-search { max-width: 600px; }
+        .jasa-lokal-chips { margin-right: 0; }
+    }
+
+    @media (min-width: 1024px) {
+        .jasa-lokal-catalog { --jasa-lokal-inset: 32px; width: calc(100% - 64px); }
+        .jasa-lokal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+}

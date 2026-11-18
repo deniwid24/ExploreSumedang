@@ -13,6 +13,8 @@ class UmkmController extends Controller
 {
     private const SOUVENIR_CATEGORY_SLUG = 'oleh-oleh';
 
+    private const LOCAL_SERVICE_CATEGORY_SLUG = 'jasa-lokal';
+
     public function index(UmkmSearchRequest $request): View|Response
     {
         $filters = $request->filters();
@@ -69,16 +71,22 @@ class UmkmController extends Controller
             'filters' => $filters,
         ];
 
-        if ($filters['category'] === self::SOUVENIR_CATEGORY_SLUG
-            && $data['categories']->contains(fn (Category $category): bool => $category->slug === self::SOUVENIR_CATEGORY_SLUG)) {
+        $catalogView = match ($filters['category']) {
+            self::SOUVENIR_CATEGORY_SLUG => 'umkm.oleh-oleh',
+            self::LOCAL_SERVICE_CATEGORY_SLUG => 'umkm.jasa-lokal',
+            default => null,
+        };
+
+        if ($catalogView !== null
+            && $data['categories']->contains(fn (Category $category): bool => $category->slug === $filters['category'])) {
             $isPreview = app()->environment(['local', 'testing'])
                 && $request->query('preview') === 'figma'
                 && $filters['q'] === ''
                 && $businesses->onFirstPage();
 
             return $isPreview
-                ? response()->view('umkm.oleh-oleh', $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
-                : view('umkm.oleh-oleh', $data + ['isPreview' => false]);
+                ? response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
+                : view($catalogView, $data + ['isPreview' => false]);
         }
 
         return view('umkm.index', $data);
