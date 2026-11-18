@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Umkm;
+use Dom\HTMLDocument;
 use Illuminate\Support\Facades\Route;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
@@ -71,5 +72,32 @@ class HomePageTest extends TestCase
             ->assertSee('Navigasi utama')->assertDontSee('explore-home');
         $this->get(route('umkm.index'))->assertOk()
             ->assertSee('Navigasi utama')->assertDontSee('explore-home');
+    }
+
+    public function test_desktop_navigation_links_and_current_page_follow_the_public_route(): void
+    {
+        $expectedLinks = [
+            'Beranda' => route('home'),
+            'Wisata' => route('wisata.index'),
+            'UMKM' => route('umkm.index'),
+            'Tentang' => route('home').'#tentang',
+        ];
+
+        foreach (['home' => 'Beranda', 'wisata.index' => 'Wisata', 'umkm.index' => 'UMKM', 'kategori.index' => null, 'bino-ai.index' => null] as $route => $current) {
+            $response = $this->get(route($route))->assertOk();
+            $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+            $navigation = $document->querySelector('[data-desktop-navigation]');
+            $this->assertNotNull($navigation, $route);
+
+            $links = [];
+            foreach ($navigation->querySelectorAll('a') as $link) {
+                $links[trim($link->textContent)] = $link->getAttribute('href');
+            }
+
+            $activeLinks = $navigation->querySelectorAll('[aria-current]');
+            $this->assertSame($expectedLinks, $links, $route);
+            $this->assertCount($current === null ? 0 : 1, $activeLinks, $route);
+            $this->assertSame($current, $activeLinks->item(0)?->textContent, $route);
+        }
     }
 }

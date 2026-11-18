@@ -43,7 +43,10 @@
             <a class="seafood-round-control seafood-back" href="{{ route('umkm.index', ['category' => $business->category->slug]) }}" aria-label="Kembali ke katalog Kuliner">
                 <i class="seafood-icon seafood-icon--back" aria-hidden="true"></i>
             </a>
-            <p class="seafood-detail__title">Kuliner Tanjungsari</p>
+            <div class="relative">
+                <p class="seafood-detail__title">Kuliner Tanjungsari</p>
+                <x-explore.desktop-navigation class="absolute top-1/2 right-full mr-6 -translate-y-1/2" />
+            </div>
             <div class="seafood-header-actions">
                 <button class="seafood-round-control" type="button" disabled aria-label="Berbagi belum tersedia"><i class="seafood-icon seafood-icon--share" aria-hidden="true"></i></button>
                 <button class="seafood-round-control" type="button" disabled aria-label="Favorit belum tersedia"><i class="seafood-icon seafood-icon--heart" aria-hidden="true"></i></button>

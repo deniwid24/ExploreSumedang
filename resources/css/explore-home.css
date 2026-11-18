@@ -330,16 +330,7 @@
             height: 72px;
             grid-template-columns: minmax(32px, 1fr) minmax(0, 480px) minmax(32px, 1fr);
         }
-        .home-header-nav {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 0;
-        }
-        .home-header-nav > * {
-            display: grid;
-            grid-template-rows: 22px 16px 6px;
-            justify-items: center;
-        }
+        .home-header-nav { display: none; }
         .home-search { height: 56px; }
         .home-hero {
             justify-content: center;

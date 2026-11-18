@@ -26,6 +26,7 @@
     <div class="home-frame" id="beranda">
         <header class="home-header">
             <x-explore.home-navigation class="home-header-nav" />
+            <x-explore.desktop-navigation class="col-start-2 justify-self-center" />
             <a class="home-account" @if(Route::has($accountRoute)) href="{{ route($accountRoute) }}" @else aria-disabled="true" @endif aria-label="Akun">
                 <i class="home-icon home-icon-account" aria-hidden="true"></i>
             </a>
@@ -47,7 +48,8 @@
         <section class="home-categories" id="kategori" aria-labelledby="categories-title">
             <div class="home-category-heading home-inset">
                 <h2 id="categories-title">Kategori Cepat</h2>
-                <a href="{{ route('wisata.index') }}">Semua (6)</a>
+                <a href="{{ route('wisata.index') }}" class="lg:hidden">Semua (6)</a>
+                <a href="{{ route('kategori.index') }}" class="hidden lg:inline">Semua (6)</a>
             </div>
             <div class="home-category-list">
                 @foreach($quickCategories as $item)

@@ -21,12 +21,13 @@
                 <span class="flex size-10 items-center justify-center rounded-xl bg-primary text-white" aria-hidden="true"><svg viewBox="0 0 32 32" class="size-7" fill="none"><path d="m3 24 10-16 7 10 4-6 6 12H3Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="6" r="3" fill="#D9A441"/></svg></span>
                 <span class="font-heading text-lg font-bold tracking-tight sm:text-xl">Explore<span class="text-primary">Sumedang</span><span class="text-accent">.</span></span>
             </a>
-            <nav aria-label="Navigasi utama" class="flex w-full flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium sm:w-auto sm:gap-8">
+            <nav aria-label="Navigasi utama" class="flex w-full flex-wrap items-center gap-x-6 gap-y-3 text-sm font-medium sm:w-auto sm:gap-8 lg:hidden">
                 <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('home')])>Beranda</a>
                 <a href="{{ route('wisata.index') }}" @if(request()->routeIs('wisata.*')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('wisata.*')])>Wisata</a>
                 <a href="{{ route('umkm.index') }}" class="transition-colors hover:text-primary" @if(request()->routeIs('umkm.*')) aria-current="page" @endif>UMKM</a>
                 <a href="{{ route('home') }}#tentang" class="transition-colors hover:text-primary">Tentang</a>
             </nav>
+            <x-explore.desktop-navigation />
             <a href="{{ route('wisata.index') }}" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>
         </div>
     </header>

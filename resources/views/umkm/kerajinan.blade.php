@@ -17,6 +17,7 @@
     <div class="home-frame craft-frame">
         <header class="home-header">
             <x-explore.home-navigation class="home-header-nav" active="kerajinan" />
+            <x-explore.desktop-navigation class="col-start-2 justify-self-center" />
             <a class="home-account" @if(Route::has($accountRoute)) href="{{ route($accountRoute) }}" @else aria-disabled="true" @endif aria-label="Akun">
                 <i class="home-icon home-icon-account" aria-hidden="true"></i>
             </a>
