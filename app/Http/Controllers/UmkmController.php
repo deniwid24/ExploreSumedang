@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UmkmSearchRequest;
 use App\Models\Category;
 use App\Models\Umkm;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
@@ -67,7 +68,7 @@ class UmkmController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View|Response
     {
         abort_if(strlen($slug) > 180, 404);
 
@@ -76,6 +77,18 @@ class UmkmController extends Controller
 
         abort_unless($business->slug === $slug, 404);
 
-        return view('umkm.show', ['business' => $business]);
+        if ($business->name !== 'PNSEAFOOD'
+            || $business->district !== 'Tanjungsari'
+            || $business->category->slug !== 'kuliner'
+            || $business->is_demo) {
+            return view('umkm.show', ['business' => $business]);
+        }
+
+        $isPreview = app()->environment(['local', 'testing']) && $request->query('preview') === 'figma';
+        $data = ['business' => $business, 'isPreview' => $isPreview];
+
+        return $isPreview
+            ? response()->view('umkm.show-kuliner', $data, headers: ['Cache-Control' => 'private, no-store'])
+            : view('umkm.show-kuliner', $data);
     }
 }
