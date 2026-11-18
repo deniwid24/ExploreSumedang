@@ -11,6 +11,8 @@ use Illuminate\View\View;
 
 class DestinationController extends Controller
 {
+    private const LODGING_CATEGORY_SLUG = 'penginapan';
+
     public function index(DestinationSearchRequest $request): View|Response
     {
         $filters = $request->filters();
@@ -37,14 +39,18 @@ class DestinationController extends Controller
             'filters' => $filters,
         ];
 
+        $isLodgingCatalog = $filters['category'] === self::LODGING_CATEGORY_SLUG
+            && $data['categories']->contains(fn (Category $category): bool => $category->slug === self::LODGING_CATEGORY_SLUG);
+        $catalogView = $isLodgingCatalog ? 'wisata.penginapan' : 'wisata.index';
         $isPreview = app()->environment(['local', 'testing'])
             && $request->query('preview') === 'figma'
-            && $filters === ['q' => '', 'category' => '']
+            && $filters['q'] === ''
+            && ($filters['category'] === '' || $isLodgingCatalog)
             && $destinations->onFirstPage();
 
         return $isPreview
-            ? response()->view('wisata.index', $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
-            : view('wisata.index', $data + ['isPreview' => false]);
+            ? response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
+            : view($catalogView, $data + ['isPreview' => false]);
     }
 
     public function show(string $slug): View
