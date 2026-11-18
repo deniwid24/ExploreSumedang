@@ -15,6 +15,8 @@ class UmkmController extends Controller
 
     private const LOCAL_SERVICE_CATEGORY_SLUG = 'jasa-lokal';
 
+    private const CULINARY_CATEGORY_SLUG = 'kuliner';
+
     public function index(UmkmSearchRequest $request): View|Response
     {
         $filters = $request->filters();
@@ -74,6 +76,7 @@ class UmkmController extends Controller
         $catalogView = match ($filters['category']) {
             self::SOUVENIR_CATEGORY_SLUG => 'umkm.oleh-oleh',
             self::LOCAL_SERVICE_CATEGORY_SLUG => 'umkm.jasa-lokal',
+            self::CULINARY_CATEGORY_SLUG => 'umkm.kuliner',
             default => null,
         };
 

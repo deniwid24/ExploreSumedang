@@ -77,15 +77,15 @@ class CraftCatalogTest extends TestCase
     public function test_active_empty_craft_category_does_not_replace_the_general_or_other_category_catalogs(): void
     {
         Category::factory()->umkm()->create(['slug' => 'kerajinan']);
-        $culinary = Category::factory()->umkm()->create(['slug' => 'kuliner']);
-        $business = Umkm::factory()->for($culinary)->create(['status' => 'published', 'published_at' => now()]);
+        $otherCategory = Category::factory()->umkm()->create(['slug' => 'perdagangan']);
+        $business = Umkm::factory()->for($otherCategory)->create(['status' => 'published', 'published_at' => now()]);
 
         $result = $this->get(route('umkm.index', ['category' => 'kerajinan']))->assertOk()
             ->assertViewIs('umkm.kerajinan')->assertViewHas('craftCategoryAvailable', true);
         $this->assertSame(0, $result->viewData('businesses')->total());
 
         $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index')->assertSeeText($business->name);
-        $this->get(route('umkm.index', ['category' => $culinary->slug]))->assertOk()
+        $this->get(route('umkm.index', ['category' => $otherCategory->slug]))->assertOk()
             ->assertViewIs('umkm.index')->assertSeeText($business->name);
     }
 
