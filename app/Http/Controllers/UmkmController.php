@@ -11,6 +11,8 @@ use Illuminate\View\View;
 
 class UmkmController extends Controller
 {
+    private const SOUVENIR_CATEGORY_SLUG = 'oleh-oleh';
+
     public function index(UmkmSearchRequest $request): View|Response
     {
         $filters = $request->filters();
@@ -60,12 +62,26 @@ class UmkmController extends Controller
                 : view('umkm.kerajinan', $data);
         }
 
-        return view('umkm.index', [
+        $data = [
             'businesses' => $businesses,
             'categories' => Category::query()->where('type', 'umkm')->where('is_active', true)
                 ->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $filters,
-        ]);
+        ];
+
+        if ($filters['category'] === self::SOUVENIR_CATEGORY_SLUG
+            && $data['categories']->contains(fn (Category $category): bool => $category->slug === self::SOUVENIR_CATEGORY_SLUG)) {
+            $isPreview = app()->environment(['local', 'testing'])
+                && $request->query('preview') === 'figma'
+                && $filters['q'] === ''
+                && $businesses->onFirstPage();
+
+            return $isPreview
+                ? response()->view('umkm.oleh-oleh', $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
+                : view('umkm.oleh-oleh', $data + ['isPreview' => false]);
+        }
+
+        return view('umkm.index', $data);
     }
 
     public function show(Request $request, string $slug): View|Response

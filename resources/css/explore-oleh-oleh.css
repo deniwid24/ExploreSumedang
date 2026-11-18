@@ -1,0 +1,128 @@
+@layer components {
+    .oleh-oleh-catalog {
+        --oleh-oleh-green: #005234;
+        --oleh-oleh-ink: #121c28;
+        --oleh-oleh-muted: #404942;
+        --oleh-oleh-rust: #802b00;
+        --oleh-oleh-inset: 16px;
+        width: calc(100% - 24px);
+        max-width: 1280px;
+        margin: 7px auto 10px;
+        background: #f8f9ff;
+        color: var(--oleh-oleh-ink);
+        font: 14px/1.6 var(--font-sans);
+    }
+
+    body:has(.oleh-oleh-catalog) { background: #fff; }
+    .oleh-oleh-catalog :is(h1, h2, h3) { font-family: inherit; }
+    .oleh-oleh-catalog :disabled { cursor: not-allowed; }
+    .oleh-oleh-inset { padding-inline: var(--oleh-oleh-inset); }
+    .oleh-oleh-icon { width: 1em; height: 1em; flex: none; }
+
+    .oleh-oleh-mobile-header { display: flex; align-items: center; justify-content: flex-end; gap: 12px; height: 64px; padding-inline: var(--oleh-oleh-inset); color: var(--oleh-oleh-muted); box-shadow: 0 2px 5px #121c2806; }
+    .oleh-oleh-mobile-header > * { display: grid; place-items: center; width: 32px; height: 32px; }
+    .oleh-oleh-mobile-header a:first-child .oleh-oleh-icon { font-size: 17px; }
+    .oleh-oleh-account { border-radius: 50%; background: var(--oleh-oleh-green); color: #fff; }
+    .oleh-oleh-account .oleh-oleh-icon { font-size: 12px; }
+
+    .oleh-oleh-breadcrumb { display: flex; align-items: center; gap: 5px; padding-block: 16px 14px; color: var(--oleh-oleh-muted); font-size: 11px; line-height: 16px; letter-spacing: .025em; }
+    .oleh-oleh-breadcrumb a { display: inline-flex; align-items: center; gap: 4px; }
+    .oleh-oleh-breadcrumb [aria-current] { color: var(--oleh-oleh-green); font-weight: 700; }
+
+    .oleh-oleh-hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        background: radial-gradient(ellipse at 102% 104%, #ffdeaa49, transparent 50%), linear-gradient(135deg, #246b4a, #005234 58%);
+        color: #fff;
+        box-shadow: 0 4px 8px #121c2820;
+    }
+    .oleh-oleh-hero .oleh-oleh-hero-decoration { position: absolute; top: 8px; right: 8px; width: 73px; height: 92px; opacity: .11; pointer-events: none; }
+    .oleh-oleh-hero-content { position: relative; padding: 24px; }
+    .oleh-oleh-hero-badge { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: 18px; padding-inline: 8px; border-radius: 999px; background: var(--oleh-oleh-rust); font-size: 11px; line-height: 16px; font-weight: 650; text-transform: uppercase; }
+    .oleh-oleh-hero-badge .oleh-oleh-icon { font-size: 12px; }
+    .oleh-oleh-hero h1 { max-width: 265px; margin-top: 12px; font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.045em; }
+    .oleh-oleh-hero p { max-width: 310px; color: #a1e9bf; line-height: 23px; letter-spacing: .012em; }
+    .oleh-oleh-hero-info { display: grid; grid-template-columns: .96fr 1fr; gap: 16px; margin-top: 16.75px; margin-right: 6px; }
+    .oleh-oleh-hero-info li { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 2px 10px; border-radius: 8px; background: #fff2; font-size: 11px; line-height: 14px; letter-spacing: .02em; }
+    .oleh-oleh-hero-info li span { max-width: 90px; }
+    .oleh-oleh-hero-info .oleh-oleh-icon { color: #ffdeaa; font-size: 16px; }
+
+    .oleh-oleh-search { display: flex; align-items: center; min-height: 44px; margin-top: 16px; border-radius: 8px; background: #fff; box-shadow: 0 1px 2px #121c280d; }
+    .oleh-oleh-search button { display: grid; place-items: center; width: 40px; min-height: 44px; flex: none; color: var(--oleh-oleh-muted); font-size: 15px; }
+    .oleh-oleh-search .oleh-oleh-search-filter { color: var(--oleh-oleh-green); }
+    .oleh-oleh-search input[type="search"] { min-width: 0; flex: 1; height: 44px; }
+    .oleh-oleh-search input::placeholder { color: #707972; opacity: 1; }
+    .oleh-oleh-error { margin-top: 6px; color: #9f1239; font-size: 12px; }
+
+    .oleh-oleh-chips { display: flex; align-items: center; gap: 8px; overflow-x: auto; margin: 16px calc(-1 * var(--oleh-oleh-inset)) 28px 0; padding-right: var(--oleh-oleh-inset); scrollbar-width: none; }
+    .oleh-oleh-chips::-webkit-scrollbar { display: none; }
+    .oleh-oleh-chips > * { display: flex; align-items: center; flex: none; min-height: 28px; border-radius: 8px; padding-inline: 14px; background: #fff; color: var(--oleh-oleh-muted); font-size: 12px; font-weight: 550; letter-spacing: .035em; white-space: nowrap; }
+    .oleh-oleh-chips [aria-current] { background: var(--oleh-oleh-green); color: #fff; font-weight: 650; }
+    .oleh-oleh-chips .oleh-oleh-chip-unavailable { background: #eceff5; color: #626b65; }
+    .oleh-oleh-chips a:focus-visible { outline-offset: -3px; }
+
+    .oleh-oleh-grid { display: grid; gap: 16px; }
+    .oleh-oleh-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #121c2814; }
+    .oleh-oleh-card-photo { position: relative; aspect-ratio: 358/176; background: #e5eeff; }
+    .oleh-oleh-card-photo > :is(img, .oleh-oleh-card-placeholder) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .oleh-oleh-card-photo > span { position: absolute; }
+    .oleh-oleh-card-badge { top: 10px; right: 10px; max-width: calc(100% - 20px); min-height: 22px; padding-inline: 10px; border-radius: 999px; background: #a14114; color: #fff; font-size: 11px; line-height: 22px; font-weight: 650; letter-spacing: .02em; }
+    .oleh-oleh-tone-tahu { background: #ffc55f; color: #755100; }
+    .oleh-oleh-tone-kopi { background: var(--oleh-oleh-green); }
+    .oleh-oleh-location, .oleh-oleh-photo-fallback { display: inline-flex; align-items: center; gap: 4px; left: 10px; max-width: calc(100% - 20px); min-height: 18px; padding-inline: 8px; border-radius: 6px; background: #27313ecc; color: #eaf1ff; font-size: 11px; line-height: 18px; letter-spacing: .025em; }
+    .oleh-oleh-location { bottom: 10px; }
+    .oleh-oleh-location span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .oleh-oleh-photo-fallback { top: 10px; }
+
+    .oleh-oleh-card-body { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 16px; }
+    .oleh-oleh-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .oleh-oleh-card-heading h3 { min-width: 0; font-size: 20px; line-height: 25px; font-weight: 650; letter-spacing: -.03em; overflow-wrap: anywhere; }
+    .oleh-oleh-card-heading a:hover { text-decoration: underline; }
+    .oleh-oleh-rating { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 18px; padding-inline: 8px; border-radius: 6px; background: #ffdeaa80; color: var(--oleh-oleh-muted); font-size: 11px; line-height: 18px; }
+    .oleh-oleh-rating strong { color: #271900; }
+    .oleh-oleh-rating .oleh-oleh-icon { color: #7d5700; font-size: 13px; }
+    .oleh-oleh-description { margin-top: 4px; color: var(--oleh-oleh-muted); line-height: 21px; overflow-wrap: anywhere; }
+    .oleh-oleh-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; min-height: 26px; margin-top: 8px; color: var(--oleh-oleh-muted); font-size: 11px; line-height: 26px; letter-spacing: .025em; }
+    .oleh-oleh-price strong { color: var(--oleh-oleh-rust); font-size: 20px; line-height: 24px; letter-spacing: 0; }
+    .oleh-oleh-price span { line-height: 18px; }
+    .oleh-oleh-card-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: auto; padding-top: 20px; }
+    .oleh-oleh-card-actions > *, .oleh-oleh-ai > a { display: inline-flex; align-items: center; justify-content: center; flex: none; background: var(--oleh-oleh-green); color: #fff; }
+    .oleh-oleh-card-actions > * { gap: 6px; min-height: 40px; border-radius: 8px; padding-inline: 14px; font-weight: 650; }
+    .oleh-oleh-card-actions > :last-child { background: #dfe9fa; color: var(--oleh-oleh-green); }
+
+    .oleh-oleh-empty { padding: 32px 16px; border-radius: 12px; background: #fff; text-align: center; }
+    .oleh-oleh-empty h2 { font-size: 18px; font-weight: 650; }
+    .oleh-oleh-empty a { display: inline-block; margin-top: 12px; color: var(--oleh-oleh-green); text-decoration: underline; }
+
+    .oleh-oleh-ai { display: flex; align-items: center; gap: 16px; min-height: 96px; padding: 16px; margin-top: 24px; border-radius: 12px; background: #eef4ff; }
+    .oleh-oleh-ai-icon { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 12px; background: #ffdeaa; color: #271900; font-size: 20px; }
+    .oleh-oleh-ai h2 { font-size: 16px; line-height: 21px; font-weight: 650; letter-spacing: -.02em; }
+    .oleh-oleh-ai p { max-width: 193px; color: var(--oleh-oleh-muted); font-size: 14px; line-height: 21px; }
+    .oleh-oleh-ai > a { width: 36px; height: 36px; margin-inline-start: auto; border-radius: 50%; }
+    .oleh-oleh-mobile-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 64px; margin-top: 48.5px; box-shadow: 0 -2px 8px #121c2808; color: var(--oleh-oleh-muted); }
+    .oleh-oleh-mobile-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 2px 8px; font-size: 11px; line-height: 14px; letter-spacing: .02em; text-align: center; }
+    .oleh-oleh-mobile-nav .oleh-oleh-icon { font-size: 18px; }
+
+    @media (max-width: 767px) {
+        .oleh-oleh-title-tahu { max-width: 175px; }
+        .oleh-oleh-title-opak { max-width: 168px; }
+        .oleh-oleh-title-oncom { max-width: 211px; }
+    }
+
+    @media (min-width: 768px) {
+        .oleh-oleh-catalog { --oleh-oleh-inset: 24px; width: calc(100% - 48px); padding-bottom: 28px; }
+        .oleh-oleh-mobile-header, .oleh-oleh-mobile-nav { display: none; }
+        .oleh-oleh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .oleh-oleh-hero h1, .oleh-oleh-hero p, .oleh-oleh-ai p { max-width: none; }
+        .oleh-oleh-hero h1 { font-size: 32px; line-height: 38px; }
+        .oleh-oleh-hero-info { max-width: 320px; }
+        .oleh-oleh-search { max-width: 600px; }
+        .oleh-oleh-chips { margin-right: 0; padding-right: 0; }
+    }
+
+    @media (min-width: 1024px) {
+        .oleh-oleh-catalog { --oleh-oleh-inset: 32px; width: calc(100% - 64px); }
+        .oleh-oleh-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+}
