@@ -22,7 +22,7 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
     public function test_public_category_search_counts_only_published_records_on_the_guarded_mysql_connection(): void
     {
         $category = Category::factory()->umkm()->create(['name' => 'Kerajinan', 'slug' => 'kerajinan']);
-        Umkm::factory()->for($category)->create([
+        $business = Umkm::factory()->for($category)->create([
             'name' => 'Anyaman 100% Bambu',
             'status' => 'published',
             'published_at' => now()->subMinute(),
@@ -35,6 +35,10 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
         $this->assertSame(['kerajinan'], $cards->pluck('key')->all());
         $this->assertSame(1, $cards->sole()['publishedCount']);
         $this->assertSame(route('umkm.index', ['category' => $category->slug]), $cards->sole()['url']);
+
+        $craft = $this->get(route('umkm.index', ['category' => $category->slug, 'q' => '100%']))
+            ->assertOk()->assertViewIs('umkm.kerajinan');
+        $this->assertSame([$business->id], $craft->viewData('businesses')->modelKeys());
     }
 
     public function test_public_umkm_search_and_detail_use_the_guarded_mysql_connection(): void

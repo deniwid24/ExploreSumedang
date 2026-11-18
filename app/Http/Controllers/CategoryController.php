@@ -55,18 +55,24 @@ class CategoryController extends Controller
         $canonicalSlugs = array_column(self::CARDS, 'key');
         $cards = collect(self::CARDS)->map(function (array $card) use ($activeCategories, $canonicalSlugs): array {
             $available = $activeCategories->get($card['kind'], collect());
-            $category = $available->firstWhere('slug', $card['key'])
-                ?? $available->first(fn (Category $category): bool => ! in_array($category->slug, $canonicalSlugs, true)
+            $isCraftCatalog = $card['key'] === 'kerajinan';
+            $category = $available->firstWhere('slug', $card['key']);
+
+            if (! $isCraftCatalog && $category === null) {
+                $category = $available->first(fn (Category $category): bool => ! in_array($category->slug, $canonicalSlugs, true)
                     && Str::slug($category->name) === $card['key']);
+            }
+
             $isDestination = $card['kind'] === 'destination';
             $route = $isDestination ? 'wisata.index' : 'umkm.index';
+            $categorySlug = $isCraftCatalog ? $card['key'] : $category?->slug;
 
             return [
                 'key' => $card['key'],
                 'title' => $card['title'],
                 'description' => $card['description'],
                 'icon' => $card['key'],
-                'url' => route($route, $category ? ['category' => $category->slug] : []),
+                'url' => route($route, $categorySlug !== null ? ['category' => $categorySlug] : []),
                 'publishedCount' => $category === null ? null : (int) $category->getAttribute(
                     $isDestination ? 'public_destinations_count' : 'public_umkms_count',
                 ),

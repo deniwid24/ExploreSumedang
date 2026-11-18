@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UmkmSearchRequest;
 use App\Models\Category;
 use App\Models\Umkm;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class UmkmController extends Controller
 {
-    public function index(UmkmSearchRequest $request): View
+    public function index(UmkmSearchRequest $request): View|Response
     {
         $filters = $request->filters();
+        $isCraftCatalog = $filters['category'] === UmkmSearchRequest::CRAFT_CATEGORY_SLUG;
+        $craftCategory = null;
         $businesses = Umkm::query()->publiclyVisible()->with(['category', 'images']);
 
         if ($filters['q'] !== '') {
@@ -19,13 +22,42 @@ class UmkmController extends Controller
             $businesses->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$name.'%']);
         }
 
-        if ($filters['category'] !== '') {
+        if ($isCraftCatalog) {
+            $craftCategory = Category::query()
+                ->where('type', 'umkm')->where('is_active', true)
+                ->firstWhere('slug', UmkmSearchRequest::CRAFT_CATEGORY_SLUG);
+
+            if ($craftCategory?->slug !== UmkmSearchRequest::CRAFT_CATEGORY_SLUG) {
+                $craftCategory = null;
+            }
+
+            $businesses->where('category_id', $craftCategory?->id);
+        } elseif ($filters['category'] !== '') {
             $businesses->whereRelation('category', 'slug', $filters['category']);
         }
 
         $businesses = $businesses->latest('published_at')->latest('id')->paginate(9)->appends(array_filter($filters, fn (string $value): bool => $value !== ''));
 
-        abort_if($businesses->currentPage() > $businesses->lastPage(), 404);
+        abort_if($businesses->currentPage() > $businesses->lastPage()
+            && (! $isCraftCatalog || $craftCategory !== null), 404);
+
+        if ($isCraftCatalog) {
+            $isPreview = app()->environment(['local', 'testing'])
+                && $request->query('preview') === 'figma'
+                && $filters['q'] === ''
+                && $businesses->currentPage() === 1;
+
+            $data = [
+                'businesses' => $businesses,
+                'filters' => $filters,
+                'craftCategoryAvailable' => $craftCategory !== null,
+                'isPreview' => $isPreview,
+            ];
+
+            return $isPreview
+                ? response()->view('umkm.kerajinan', $data, headers: ['Cache-Control' => 'private, no-store'])
+                : view('umkm.kerajinan', $data);
+        }
 
         return view('umkm.index', [
             'businesses' => $businesses,

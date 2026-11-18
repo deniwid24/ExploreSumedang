@@ -4,6 +4,7 @@
     $navigationLabel = match ($active) {
         'kategori' => 'Navigasi Kategori',
         'bino-ai' => 'Navigasi Bino AI',
+        'kerajinan' => 'Navigasi Kerajinan',
         default => 'Navigasi Beranda',
     };
 @endphp

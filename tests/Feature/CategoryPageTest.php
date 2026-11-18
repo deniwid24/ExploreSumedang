@@ -47,7 +47,7 @@ class CategoryPageTest extends TestCase
 
         $this->assertSame(1, $cards['kuliner']['publishedCount']);
         $this->assertSame(route('umkm.index', ['category' => $kuliner->slug]), $cards['kuliner']['url']);
-        $this->assertSame(route('umkm.index'), $cards['kerajinan']['url']);
+        $this->assertSame(route('umkm.index', ['category' => 'kerajinan']), $cards['kerajinan']['url']);
         $this->assertNull($cards['kerajinan']['publishedCount']);
         $this->assertSame(route('wisata.index'), $cards['penginapan']['url']);
     }

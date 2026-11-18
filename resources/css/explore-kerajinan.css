@@ -1,0 +1,317 @@
+@layer components {
+    .craft-frame {
+        --home-ink: #121c28;
+        --craft-rust: #a14114;
+        --craft-blue: #dfe9fa;
+    }
+    .craft-frame .craft-icon,
+    .craft-frame .home-navigation .home-icon,
+    .craft-frame .home-icon-account {
+        display: inline-block;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        background: url('../images/kerajinan/icons.svg') no-repeat calc(-24px * var(--craft-icon)) 0 / 504px 24px;
+    }
+    .craft-frame .home-icon-account { --craft-icon: 0; }
+    .craft-icon-flame { --craft-icon: 1; }
+    .craft-icon-share { --craft-icon: 2; }
+    .craft-icon-search { --craft-icon: 3; }
+    .craft-icon-pin { --craft-icon: 4; }
+    .craft-icon-arrow-white { --craft-icon: 5; }
+    .craft-icon-arrow-green { --craft-icon: 6; }
+    .craft-icon-popular { --craft-icon: 7; }
+    .craft-icon-rating { --craft-icon: 8; }
+    .craft-icon-leaf { --craft-icon: 9; }
+    .craft-icon-artisan { --craft-icon: 10; }
+    .craft-icon-heritage { --craft-icon: 11; }
+    .craft-icon-palette { --craft-icon: 12; }
+    .craft-icon-carving { --craft-icon: 13; }
+    .craft-icon-hammer { --craft-icon: 14; }
+    .craft-icon-local { --craft-icon: 15; }
+    .craft-icon-external { --craft-icon: 16; }
+    .craft-frame .home-icon-nav-home { --craft-icon: 17; }
+    .craft-frame .home-icon-nav-category { --craft-icon: 18; }
+    .craft-frame .home-icon-nav-ai { --craft-icon: 19; }
+    .craft-frame .home-icon-nav-about { --craft-icon: 20; }
+    .craft-frame button:disabled { opacity: 1; cursor: default; }
+
+    .craft-hero {
+        min-height: 299.75px;
+        padding: 16px var(--home-inset) 24px;
+        border-radius: 0 0 32px 32px;
+        background: #eef4ff url('../images/kerajinan/hero-gradient.webp') center / 100% 100% no-repeat;
+    }
+    .craft-hero-toolbar { display: flex; min-height: 32px; align-items: center; gap: 8px; }
+    .craft-hero-badge, .craft-card-badge, .craft-card-highlight, .craft-card-rating, .craft-collaboration-badge {
+        display: inline-flex;
+        align-items: center;
+        padding-inline: 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        line-height: 18px;
+        font-weight: 500;
+        letter-spacing: .025em;
+    }
+    .craft-hero-badge {
+        gap: 1px;
+        min-height: 22px;
+        background: var(--craft-rust);
+        color: #fff;
+        font-size: 11.6px;
+    }
+    .craft-hero-badge .craft-icon { margin: -1px -5px -1px -7px; }
+    .craft-share {
+        display: grid;
+        flex: none;
+        place-items: center;
+        margin-inline-start: auto;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 2px #263c6310;
+    }
+    .craft-frame .craft-hero h1 {
+        margin-top: 12px;
+        color: var(--home-green);
+        font-size: 26px;
+        line-height: 32px;
+        font-weight: 700;
+    }
+    .craft-hero-description { margin-top: 4px; color: var(--home-muted); font-size: 15px; line-height: 22.75px; }
+    .craft-summary {
+        display: grid;
+        min-height: 62px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 17.5px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #263c6310;
+        text-align: center;
+    }
+    .craft-summary > div { display: flex; flex-direction: column-reverse; justify-content: center; }
+    .craft-summary > div + div { border-inline-start: 1px solid #e8effb; }
+    .craft-summary dt { color: var(--home-muted); font-size: 11px; line-height: 17px; font-weight: 500; letter-spacing: .02em; }
+    .craft-summary dd { color: var(--home-green); font-size: 16px; line-height: 21px; font-weight: 700; }
+    .craft-summary > div:nth-child(2) dd { color: var(--home-gold); }
+    .craft-summary > div:nth-child(3) dd { color: var(--craft-rust); }
+
+    .craft-content { margin-top: 16px; }
+    .craft-search {
+        display: flex;
+        height: 48px;
+        align-items: center;
+        gap: 8px;
+        padding-inline: 12px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #263c6314;
+    }
+    .craft-search button { display: grid; flex: none; place-items: center; }
+    .craft-search input[type="search"] { flex: 1; min-width: 0; font-size: 14px; }
+    .craft-search input::placeholder { color: #858f88; opacity: 1; }
+    .craft-filters {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        margin-top: 12px;
+        margin-inline-end: calc(-1 * var(--home-inset));
+        padding: 0 var(--home-inset) 2px 0;
+        scrollbar-width: none;
+    }
+    .craft-filters::-webkit-scrollbar { display: none; }
+    .craft-filters > * {
+        display: grid;
+        min-height: 32px;
+        flex: none;
+        place-items: center;
+        padding-inline: 16px;
+        border-radius: 8px;
+        background: #fff;
+        color: var(--home-muted);
+        box-shadow: 0 1px 2px #263c6310;
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+    .craft-filters .craft-filter-selected { min-width: 73.2px; background: var(--home-green); color: #fff; font-weight: 600; }
+    .craft-filters > :nth-child(2) { min-width: 132px; }
+    .craft-filters > :nth-child(3) { min-width: 130px; }
+
+    .craft-grid { display: grid; gap: 16px; margin-top: 18px; }
+    .craft-catalog-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        overflow: hidden;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #263c631a;
+    }
+    .craft-card-photo {
+        position: relative;
+        flex: none;
+        aspect-ratio: 358 / 192;
+        background: #eef4ff;
+    }
+    .craft-card-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+    .craft-card-photo:has(img)::after {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(0deg, #0008, transparent 55%);
+        content: '';
+    }
+    .craft-card-highlight, .craft-card-badge, .craft-card-rating { position: absolute; z-index: 1; }
+    .craft-card-highlight {
+        top: 12px;
+        right: 12px;
+        gap: 2px;
+        min-height: 22px;
+        background: #ffc55f;
+        color: var(--home-gold);
+        font-weight: 600;
+    }
+    .craft-card-highlight .craft-icon { margin: -1px -4px -1px -5px; }
+    .craft-card-heritage { background: var(--craft-rust); color: #fff; }
+    .craft-card-badge { left: 12px; bottom: 16px; max-width: calc(100% - 112px); background: #005234e6; color: #fff; }
+    .craft-card-rating {
+        right: 12px;
+        bottom: 12px;
+        min-height: 28px;
+        gap: 4px;
+        background: #231b16b8;
+        color: #eef4ff;
+        font-size: 10px;
+        letter-spacing: 0;
+    }
+    .craft-card-rating .craft-icon { margin-inline: -5px -4px; }
+    .craft-card-rating strong { color: #fff; font-size: 11px; }
+
+    .craft-card-body { display: flex; flex: 1; flex-direction: column; padding: 16px; }
+    .craft-card-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; }
+    .craft-frame .craft-card-heading h2 { font-size: 20px; line-height: 28px; overflow-wrap: anywhere; }
+    .craft-card-location, .craft-card-feature {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+        color: var(--home-muted);
+        overflow-wrap: anywhere;
+    }
+    .craft-card-location { margin-top: 1px; font-size: 14px; line-height: 20px; }
+    .craft-card-location .craft-icon, .craft-card-feature .craft-icon { margin: -2px -5px -2px -7px; }
+    .craft-card-price {
+        color: var(--home-muted);
+        text-align: right;
+        font-size: 11px;
+        line-height: 16px;
+        font-weight: 500;
+        letter-spacing: .02em;
+    }
+    .craft-card-price strong {
+        display: block;
+        color: var(--craft-rust);
+        font-size: 16px;
+        line-height: 22px;
+        font-weight: 700;
+        letter-spacing: -.015em;
+        white-space: nowrap;
+    }
+    .craft-card-description {
+        display: -webkit-box;
+        overflow: hidden;
+        margin-top: 8px;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        color: var(--home-muted);
+        font-size: 14px;
+        line-height: 20px;
+        overflow-wrap: anywhere;
+    }
+    .craft-card-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .craft-card-tags li {
+        padding-inline: 8px;
+        border-radius: 6px;
+        background: #ffedd4;
+        color: #2c1c00;
+        font-size: 11px;
+        line-height: 18px;
+        font-weight: 500;
+        letter-spacing: .01em;
+    }
+    .craft-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
+    .craft-card-feature { color: var(--home-green); font-size: 11px; line-height: 16px; font-weight: 500; letter-spacing: .02em; }
+    .craft-feature-artisan, .craft-feature-hammer { color: var(--home-gold); }
+    .craft-feature-palette { color: var(--craft-rust); }
+    .craft-card-action, .craft-partner, .craft-guide {
+        display: inline-flex;
+        min-height: 28px;
+        flex: none;
+        align-items: center;
+        gap: 1px;
+        padding-inline: 16px;
+        border-radius: 8px;
+        background: var(--craft-blue);
+        color: var(--home-green);
+        font-size: 12px;
+        line-height: 18px;
+        font-weight: 600;
+        letter-spacing: .02em;
+        white-space: nowrap;
+    }
+    .craft-card-action { margin-inline-start: auto; }
+    .craft-card-action .craft-icon, .craft-guide .craft-icon { margin-inline: -3px -6px; }
+    .craft-card-action-primary { background: #246b4a; color: #fff; }
+    .craft-empty { grid-column: 1 / -1; border-radius: 12px; background: #fff; padding: 24px; text-align: center; color: var(--home-muted); }
+
+    .craft-collaboration {
+        min-height: 192px;
+        margin-top: 24px;
+        padding: 16px;
+        border-radius: 16px;
+        background: #005234 url('../images/kerajinan/collaboration-gradient.webp') center / 100% 100% no-repeat;
+        color: #fff;
+        box-shadow: 0 3px 4px #263c6324;
+    }
+    .craft-collaboration-badge { display: flex; width: fit-content; background: #ffc55f; color: var(--home-gold); font-weight: 600; }
+    .craft-frame .craft-collaboration h2 { margin-top: 8px; font-size: 20px; line-height: 28px; font-weight: 700; }
+    .craft-collaboration p { margin-top: 6px; color: #c1e1d3; font-size: 15px; line-height: 20px; }
+    .craft-collaboration-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+    .craft-partner { min-height: 32px; background: #fff; }
+    .craft-guide { min-height: 32px; padding-inline: 0; background: transparent; color: #fff; font-weight: 500; }
+    .craft-frame .home-bottom-nav { min-height: 64px; margin-top: 72.5px; }
+
+    @media (max-width: 767px) {
+        .craft-frame { margin-top: 7px; }
+        .craft-frame .home-header { height: 64px; }
+        .craft-frame .craft-collaboration h2 { margin-top: 6px; }
+        .craft-catalog-card[data-craft-preview] .craft-card-body { min-height: 198px; }
+        .craft-catalog-card[data-craft-preview="anyaman-cikeruh"] .craft-card-body { min-height: 166px; }
+        .craft-catalog-card[data-craft-preview="rumah-batik-kasumedangan"] .craft-card-body { min-height: 202px; }
+        .craft-catalog-card[data-craft-preview="ukiran-kayu-paseh"] .craft-card-body { min-height: 170px; }
+    }
+
+    @media (min-width: 768px) {
+        .craft-hero { padding-block: 24px 30px; }
+        .craft-frame .craft-hero h1 { font-size: 30px; line-height: 38px; }
+        .craft-mobile-break { display: none; }
+        .craft-hero-description, .craft-collaboration p { max-width: 580px; }
+        .craft-filters { margin-inline-end: 0; padding-inline-end: 0; }
+        .craft-content { margin-top: 24px; padding-bottom: 24px; }
+        .craft-grid { gap: 20px; }
+        .craft-card-body, .craft-collaboration { padding: 20px; }
+        .craft-collaboration {
+            background: url('../images/kerajinan/watermark.svg') right -16px bottom -10px / 99.75px 105px no-repeat,
+                #005234 url('../images/kerajinan/collaboration-base.webp') center / 100% 100% no-repeat;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .craft-frame .craft-hero h1 { font-size: 34px; line-height: 42px; }
+        .craft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .craft-collaboration { padding: 24px; }
+    }
+}
