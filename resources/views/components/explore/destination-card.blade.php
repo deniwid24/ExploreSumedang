@@ -1,30 +1,64 @@
-@props(['destination'])
-@php($cover = $destination->images->first(fn ($image) => $image->public_url !== null))
-<article class="group flex h-full flex-col overflow-hidden rounded-2xl border border-primary/10 bg-white transition-shadow hover:shadow-lg hover:shadow-primary/5">
-    <a href="{{ route('wisata.show', $destination->slug) }}" class="relative block overflow-hidden" tabindex="-1" aria-hidden="true">
-        @if($cover)
-            <img src="{{ $cover->public_url }}" alt="" width="640" height="400" loading="lazy" class="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-105">
+@props(['destination' => null, 'sample' => null])
+
+@php
+    $cover = $destination?->images->first(fn ($image) => $image->public_url !== null);
+    $name = $sample['name'] ?? $destination->name;
+    $photo = $sample
+        ? 'data:image/webp;base64,'.base64_encode(file_get_contents(resource_path('images/wisata-catalog/preview/'.$sample['image'].'.webp')))
+        : $cover?->public_url;
+    $url = $destination ? route('wisata.show', $destination->slug) : null;
+    $price = $sample['price'] ?? match (true) {
+        $destination?->ticket_price === null => null,
+        (float) $destination->ticket_price === 0.0 => 'Gratis',
+        default => 'Rp '.number_format((float) $destination->ticket_price, str_ends_with($destination->ticket_price, '.00') ? 0 : 2, ',', '.'),
+    };
+@endphp
+
+<article class="wisata-card">
+    <div class="wisata-card-photo">
+        @if($photo)
+            <img src="{{ $photo }}" width="640" height="360" alt="{{ $cover?->alt_text ?: $name }}" loading="lazy">
         @else
-            <x-explore.landscape class="aspect-[16/10] w-full object-cover" />
-            <span class="demo-label absolute bottom-4 right-4">Ilustrasi pengganti</span>
+            <x-explore.landscape class="wisata-card-placeholder" />
+            <span class="wisata-placeholder-label">Ilustrasi pengganti</span>
         @endif
-        @if($destination->is_demo)<span class="demo-label absolute left-4 top-4">Data contoh</span>@endif
-    </a>
-    <div class="flex flex-1 flex-col p-6">
-        <p class="text-xs font-medium text-primary">{{ $destination->category->name }}</p>
-        <h3 class="mt-2 text-xl font-semibold leading-snug"><a href="{{ route('wisata.show', $destination->slug) }}" class="decoration-secondary underline-offset-4 hover:underline">{{ $destination->name }}</a></h3>
-        <p class="mt-3 flex-1 text-sm leading-7 text-ink/65">{{ \Illuminate\Support\Str::limit($destination->summary ?: $destination->description, 140) }}</p>
-        <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 pt-4 text-xs">
-            <span class="text-ink/65">
-                @if($destination->ticket_price === null)
-                    Informasi tiket belum tersedia
-                @elseif((float) $destination->ticket_price === 0.0)
-                    Gratis
+
+        @if($sample)
+            <span class="wisata-card-badge wisata-tone-{{ $sample['icon'] }}"><x-explore.wisata-icon :name="$sample['icon']" />{{ $sample['badge'] }}</span>
+            <span class="wisata-card-rating"><x-explore.wisata-icon name="star" /> <strong>{{ $sample['rating'] }}</strong> <span>({{ $sample['reviews'] }}+ ulasan)</span></span>
+        @elseif($destination->is_demo)
+            <span class="wisata-card-badge">Data contoh</span>
+        @endif
+        <button type="button" class="wisata-bookmark" disabled aria-label="Simpan destinasi belum tersedia"><x-explore.wisata-icon name="bookmark" /></button>
+        <span class="wisata-card-theme">{{ $sample['theme'] ?? $destination->category->name }}</span>
+    </div>
+    <div class="wisata-card-body">
+        <div class="wisata-card-heading">
+            <h3>{{ $name }}</h3>
+            <div class="wisata-ticket">
+                @if($price !== null)
+                    <span>{{ $sample['ticket'] ?? 'Tiket Masuk' }}</span>
+                    <strong>{{ $price }}</strong>
                 @else
-                    Rp {{ number_format((float) $destination->ticket_price, str_ends_with($destination->ticket_price, '.00') ? 0 : 2, ',', '.') }}
+                    <span>Informasi tiket belum tersedia</span>
                 @endif
-            </span>
-            <span class="font-semibold text-primary" aria-hidden="true">Jelajahi ↗</span>
+            </div>
+        </div>
+        @if($sample || $destination->district)
+            <p class="wisata-location"><x-explore.wisata-icon name="pin" />{{ $sample['location'] ?? $destination->district }}</p>
+        @endif
+        <p class="wisata-description">{{ $sample['description'] ?? ($destination->summary ?: $destination->description) }}</p>
+        <div class="wisata-card-footer">
+            @if($sample)
+                <ul class="wisata-tags">
+                    @foreach($sample['tags'] as $tag)<li>{{ $tag }}</li>@endforeach
+                </ul>
+            @endif
+            @if($url)
+                <a class="wisata-action" href="{{ $url }}" aria-label="Jelajahi {{ $name }}">Jelajahi <x-explore.wisata-icon name="arrow" /></a>
+            @else
+                <button class="wisata-action" type="button" disabled aria-label="Detail contoh belum tersedia">Jelajahi <x-explore.wisata-icon name="arrow" /></button>
+            @endif
         </div>
     </div>
 </article>

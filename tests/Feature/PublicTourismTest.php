@@ -7,6 +7,7 @@ use App\Models\Destination;
 use App\Models\DestinationImage;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
@@ -48,6 +49,44 @@ class PublicTourismTest extends TestCase
         $response->assertSee('Belum ada wisata yang dipublikasikan');
     }
 
+    #[TestWith(['local'])]
+    #[TestWith(['testing'])]
+    public function test_figma_catalog_preview_is_explicit_private_and_has_no_fabricated_detail_links(string $environment): void
+    {
+        $this->app->instance('env', $environment);
+
+        $this->get(route('wisata.index'))->assertOk()->assertDontSee('Nabawadatala Citengah');
+        $this->get(route('wisata.index', ['preview' => 'figma']))->assertOk()
+            ->assertHeaderContains('Cache-Control', 'private')
+            ->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertSeeInOrder(['Nabawadatala Citengah', 'Kampung Toga', 'Curug Cinulang', 'Tahura Gunung Palasari', 'Danau Jatigede & Al-Kamil', 'Wisata Air Gajah Depa'])
+            ->assertSee('Detail contoh belum tersedia')
+            ->assertDontSee('href="'.route('wisata.index').'/', false);
+
+        $this->get(route('wisata.index', ['preview' => 'figma', 'q' => 'Nabawadatala']))
+            ->assertOk()->assertSee('Wisata tidak ditemukan')->assertDontSee('Nabawadatala Citengah');
+    }
+
+    #[TestWith(['production'])]
+    #[TestWith(['staging'])]
+    public function test_public_catalog_uses_published_photos_prices_and_detail_links_even_with_preview_parameter(string $environment): void
+    {
+        $category = Category::factory()->destination()->create(['name' => 'Wisata Alam', 'slug' => 'alam-publik']);
+        $destination = $this->published(['name' => 'Puncak Katalog', 'ticket_price' => 7500, 'category_id' => $category->id]);
+        DestinationImage::factory()->for($destination)->create(['path' => 'destinations/puncak-katalog.jpg']);
+        $this->app->instance('env', $environment);
+
+        $this->get(route('wisata.index', ['preview' => 'figma']))->assertOk()
+            ->assertSee('Puncak Katalog')
+            ->assertSee('Rp 7.500')
+            ->assertSee('destinations/puncak-katalog.jpg')
+            ->assertSee(route('wisata.show', $destination->slug))
+            ->assertSee(route('wisata.index', ['category' => $category->slug]))
+            ->assertDontSee('28+ Destinasi Terverifikasi')
+            ->assertDontSee('310+ ulasan')
+            ->assertDontSee('data:image/webp;base64,', false);
+    }
+
     public function test_search_matches_destination_name_and_combines_with_category_filter(): void
     {
         $nature = Category::factory()->destination()->create(['slug' => 'alam']);
@@ -61,6 +100,8 @@ class PublicTourismTest extends TestCase
         $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->modelKeys());
         $this->assertSame('Bukit', $response->viewData('filters')['q']);
         $response->assertSee('Bukit Hijau')->assertDontSee('Bukit Cerita')->assertDontSee('Danau Teduh');
+        $response->assertSee(route('wisata.index', ['q' => 'Bukit', 'category' => 'budaya']))
+            ->assertSee('name="category" value="alam"', false);
     }
 
     public function test_search_does_not_interpret_sql_input_as_a_query(): void

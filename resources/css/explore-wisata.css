@@ -1,0 +1,169 @@
+@layer components {
+    .wisata-catalog {
+        --wisata-surface: #f8f9ff;
+        --wisata-ink: #121c28;
+        --wisata-muted: #404942;
+        --wisata-green: #005234;
+        --wisata-rust: #802b00;
+        --wisata-inset: 16px;
+        width: calc(100% - 24px);
+        max-width: 1280px;
+        margin: 7px auto 10px;
+        background: var(--wisata-surface);
+        color: var(--wisata-ink);
+        font: 14px/1.6 var(--font-sans);
+    }
+
+    body:has(.wisata-catalog) { background: #fff; }
+    .wisata-catalog :is(h1, h2, h3) { font-family: inherit; }
+    .wisata-icon { width: 1em; height: 1em; flex: none; }
+    .wisata-content { padding-inline: var(--wisata-inset); }
+
+    .wisata-mobile-header {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        height: 64px;
+        padding-inline: var(--wisata-inset);
+        color: var(--wisata-muted);
+        box-shadow: 0 2px 5px #121c2806;
+    }
+    .wisata-mobile-header > * { display: grid; place-items: center; width: 32px; height: 32px; }
+    .wisata-mobile-header a:first-child .wisata-icon { font-size: 17px; }
+    .wisata-account { border-radius: 50%; color: white; background: var(--wisata-green); }
+    .wisata-account .wisata-icon { font-size: 12px; }
+
+    .wisata-hero { padding-top: 16px; }
+    .wisata-hero-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .wisata-hero-badge, .wisata-region { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .025em; }
+    .wisata-hero-badge { min-height: 22px; border-radius: 999px; padding-inline: 12px; background: var(--wisata-rust); color: #fff; font-weight: 700; }
+    .wisata-hero-badge .wisata-icon { font-size: 13px; }
+    .wisata-region { color: var(--wisata-muted); }
+    .wisata-region .wisata-icon { color: var(--wisata-green); }
+    .wisata-hero h1 { max-width: 340px; margin-top: 12px; font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -.045em; }
+    .wisata-hero p { max-width: 325px; color: var(--wisata-muted); line-height: 23px; }
+
+    .wisata-search {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        margin-top: 11px;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 1px 2px #121c280d;
+    }
+    .wisata-search button { display: grid; place-items: center; width: 40px; min-height: 44px; color: var(--wisata-muted); }
+    .wisata-search .wisata-icon { font-size: 15px; }
+    .wisata-search input[type="search"] { min-width: 0; flex: 1; height: 44px; padding-right: 12px; border-radius: 0 12px 12px 0; }
+    .wisata-search input::placeholder { color: #707972; opacity: 1; }
+    .wisata-error { margin-top: 6px; color: #9f1239; font-size: 12px; }
+
+    .wisata-chips {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        overflow-x: auto;
+        margin-top: 12px;
+        margin-inline-end: calc(-1 * var(--wisata-inset));
+        padding: 0 var(--wisata-inset) 1px 0;
+        scrollbar-width: none;
+    }
+    .wisata-chips::-webkit-scrollbar { display: none; }
+    .wisata-chips > * {
+        display: flex;
+        align-items: center;
+        flex: none;
+        gap: 8px;
+        min-height: 32px;
+        padding-inline: 15px;
+        border-radius: 999px;
+        background: #fff;
+        color: var(--wisata-muted);
+        box-shadow: 0 1px 2px #121c280d;
+        font-weight: 600;
+        letter-spacing: .02em;
+        white-space: nowrap;
+    }
+    .wisata-chips a:focus-visible { outline-offset: -3px; }
+    .wisata-chips [aria-current] { background: var(--wisata-green); color: #fff; }
+    .wisata-chips .wisata-chip-unavailable { color: #626b65; background: #eceff5; }
+
+    .wisata-results { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin: 6px 0 8px; color: var(--wisata-muted); font-size: 11px; line-height: 15px; letter-spacing: .02em; }
+    .wisata-results span { display: inline-flex; align-items: center; gap: 4px; }
+    .wisata-results strong { color: var(--wisata-green); }
+
+    .wisata-grid { display: grid; gap: 16px; }
+    .wisata-card { min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px #121c2814; }
+    .wisata-card-photo { position: relative; isolation: isolate; aspect-ratio: 16/9; background: #e5eeff; }
+    .wisata-card-photo > :is(img, .wisata-card-placeholder) { width: 100%; height: 100%; object-fit: cover; }
+    .wisata-card-photo::after { position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 50%, #000a); pointer-events: none; content: ''; }
+    .wisata-card-photo > :is(span, button) { position: absolute; z-index: 2; }
+    .wisata-card-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        top: 12px;
+        left: 12px;
+        max-width: calc(100% - 64px);
+        min-height: 22px;
+        padding: 1px 10px;
+        border-radius: 999px;
+        background: var(--wisata-rust);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .025em;
+    }
+    .wisata-tone-paragliding { background: #7d5700; }
+    .wisata-tone-natural { background: #246b4a; color: #a1e9bf; }
+    .wisata-tone-history { background: #dfe9fa; color: var(--wisata-ink); }
+    .wisata-tone-family { background: #ffc55f; color: #755100; }
+    .wisata-bookmark { display: grid; width: 32px; height: 32px; place-items: center; top: 12px; right: 12px; border-radius: 50%; background: #fffc; color: var(--wisata-green); }
+    .wisata-card-rating { display: inline-flex; align-items: center; gap: 4px; bottom: 10px; left: 12px; color: #fff; font-size: 14px; line-height: 20px; }
+    .wisata-card-rating .wisata-icon { color: #ffdeaa; }
+    .wisata-card-rating span { color: #d9e3f4; font-size: 11px; }
+    .wisata-card-theme, .wisata-placeholder-label { right: 12px; bottom: 11px; border-radius: 999px; background: #121c28a6; color: #fff; padding-inline: 8px; font-size: 11px; max-width: calc(100% - 24px); overflow-wrap: anywhere; }
+    .wisata-placeholder-label { right: auto; left: 12px; bottom: auto; top: 54px; }
+    .wisata-card:has(.wisata-card-rating) .wisata-card-theme { background: #ffffff40; max-width: 48%; }
+
+    .wisata-card-body { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 16px; }
+    .wisata-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 32px; }
+    .wisata-card-heading h3 { min-width: 0; align-self: center; max-width: 225px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.04em; overflow-wrap: anywhere; }
+    .wisata-ticket { flex: none; max-width: 38%; text-align: right; color: var(--wisata-muted); font-size: 11px; line-height: 15px; overflow-wrap: anywhere; }
+    .wisata-ticket strong { display: block; color: var(--wisata-green); font-size: 16px; line-height: 18px; }
+    .wisata-location { display: flex; align-items: center; gap: 4px; color: var(--wisata-muted); font-size: 11px; line-height: 16px; }
+    .wisata-location .wisata-icon { color: var(--wisata-green); font-size: 13px; }
+    .wisata-description { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--wisata-muted); line-height: 20px; min-height: 40px; overflow-wrap: anywhere; }
+    .wisata-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: auto; padding-top: 4px; }
+    .wisata-tags { display: flex; flex-wrap: wrap; gap: 4px 8px; color: var(--wisata-muted); font-size: 11px; line-height: 18px; letter-spacing: .02em; }
+    .wisata-tags li { border-radius: 4px; background: #e5eeff; padding-inline: 8px; }
+    .wisata-action, .wisata-ai > a { display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none; min-height: 26px; border-radius: 8px; padding-inline: 12px; background: var(--wisata-green); color: #fff; font-size: 11px; font-weight: 650; letter-spacing: .02em; }
+    .wisata-action { margin-inline-start: auto; }
+    .wisata-catalog :disabled { cursor: not-allowed; }
+
+    .wisata-ai { display: flex; align-items: center; gap: 12px; min-height: 100px; padding: 16px; margin-top: 28px; border-radius: 12px; background: #eef4ff; }
+    .wisata-ai-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--wisata-green); color: #fff; font-size: 18px; }
+    .wisata-ai h2 { max-width: 175px; font-size: 16px; line-height: 19px; font-weight: 650; }
+    .wisata-ai p { max-width: 184px; color: var(--wisata-muted); font-size: 11px; line-height: 14px; letter-spacing: .02em; }
+    .wisata-ai > a { margin-inline-start: auto; }
+    .wisata-mobile-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 64px; margin-top: 40px; box-shadow: 0 -2px 8px #121c2808; color: var(--wisata-muted); }
+    .wisata-mobile-nav a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 2px 8px; font-size: 11px; line-height: 14px; letter-spacing: .02em; text-align: center; }
+    .wisata-mobile-nav .wisata-icon { font-size: 18px; }
+
+    @media (min-width: 768px) {
+        .wisata-catalog { --wisata-inset: 24px; width: calc(100% - 48px); padding-bottom: 28px; }
+        .wisata-mobile-header, .wisata-mobile-nav { display: none; }
+        .wisata-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .wisata-hero h1, .wisata-hero p { max-width: none; }
+        .wisata-hero h1 { font-size: 32px; line-height: 38px; }
+        .wisata-search { max-width: 600px; }
+        .wisata-chips { margin-inline-end: 0; padding-inline-end: 0; }
+        .wisata-ai :is(h2, p) { max-width: none; }
+    }
+
+    @media (min-width: 1024px) {
+        .wisata-catalog { --wisata-inset: 32px; width: calc(100% - 64px); }
+        .wisata-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+}
