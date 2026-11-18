@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', CategoryController::class)->name('kategori.index');
+Route::view('/bino-ai', 'bino-ai.index')->name('bino-ai.index');
 Route::get('/wisata', [DestinationController::class, 'index'])->name('wisata.index');
 Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')

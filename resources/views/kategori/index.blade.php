@@ -55,7 +55,7 @@
                     </div>
                     <p>Bino AI siap merangkum rencana perjalanan dan rekomendasi kuliner</p>
                 </div>
-                <button class="kategori-bino-arrow" type="button" disabled aria-label="Bino AI belum tersedia"><i class="kategori-icon kategori-icon-arrow" aria-hidden="true"></i></button>
+                <a class="kategori-bino-arrow" href="{{ route('bino-ai.index') }}" aria-label="Lihat pratinjau Bino AI"><i class="kategori-icon kategori-icon-arrow" aria-hidden="true"></i></a>
             </section>
 
             <section class="kategori-attribution" aria-labelledby="kategori-attribution-title">

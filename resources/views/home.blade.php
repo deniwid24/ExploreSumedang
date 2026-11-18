@@ -41,7 +41,7 @@
             <span class="home-hero-badge"><i class="home-icon home-icon-spark" aria-hidden="true"></i>ASISTEN CERDAS</span>
             <h1 id="hero-title">Jelajahi Pesona Sumedang</h1>
             <p>Temukan keindahan alam pegunungan,<br>kuliner tahu &amp; seafood, serta kerajinan...</p>
-            <button class="home-ai-button" type="button" disabled>Tanya Bino AI<i class="home-icon home-icon-arrow" aria-hidden="true"></i></button>
+            <a class="home-ai-button" href="{{ route('bino-ai.index') }}">Tanya Bino AI<i class="home-icon home-icon-arrow" aria-hidden="true"></i></a>
         </section>
 
         <section class="home-categories" id="kategori" aria-labelledby="categories-title">
