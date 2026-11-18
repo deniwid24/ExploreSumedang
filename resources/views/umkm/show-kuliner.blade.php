@@ -45,7 +45,7 @@
             </a>
             <div class="relative">
                 <p class="seafood-detail__title">Kuliner Tanjungsari</p>
-                <x-explore.desktop-navigation class="absolute top-1/2 right-full mr-6 -translate-y-1/2" />
+                <x-explore.desktop-navigation :compact="true" class="absolute top-1/2 right-full mr-4 -translate-y-1/2 xl:mr-6" />
             </div>
             <div class="seafood-header-actions">
                 <button class="seafood-round-control" type="button" disabled aria-label="Berbagi belum tersedia"><i class="seafood-icon seafood-icon--share" aria-hidden="true"></i></button>

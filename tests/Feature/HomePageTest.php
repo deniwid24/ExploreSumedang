@@ -78,12 +78,22 @@ class HomePageTest extends TestCase
     {
         $expectedLinks = [
             'Beranda' => route('home'),
+            'Kategori' => route('kategori.index'),
             'Wisata' => route('wisata.index'),
             'UMKM' => route('umkm.index'),
+            'Bino AI' => route('bino-ai.index'),
             'Tentang' => route('home').'#tentang',
         ];
 
-        foreach (['home' => 'Beranda', 'wisata.index' => 'Wisata', 'umkm.index' => 'UMKM', 'kategori.index' => null, 'bino-ai.index' => null] as $route => $current) {
+        $activeLinksByRoute = [
+            'home' => 'Beranda',
+            'kategori.index' => 'Kategori',
+            'wisata.index' => 'Wisata',
+            'umkm.index' => 'UMKM',
+            'bino-ai.index' => 'Bino AI',
+        ];
+
+        foreach ($activeLinksByRoute as $route => $current) {
             $response = $this->get(route($route))->assertOk();
             $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
             $navigation = $document->querySelector('[data-desktop-navigation]');
@@ -96,7 +106,7 @@ class HomePageTest extends TestCase
 
             $activeLinks = $navigation->querySelectorAll('[aria-current]');
             $this->assertSame($expectedLinks, $links, $route);
-            $this->assertCount($current === null ? 0 : 1, $activeLinks, $route);
+            $this->assertCount(1, $activeLinks, $route);
             $this->assertSame($current, $activeLinks->item(0)?->textContent, $route);
         }
     }
