@@ -1,0 +1,361 @@
+@layer components {
+    .about-frame {
+        --about-ink: #121c28;
+        --about-green: #005234;
+        --about-muted: #404942;
+        --about-gold: #7d5700;
+        --about-rule: #bfc9c04d;
+        margin-top: 7px;
+        color: var(--about-ink);
+    }
+
+    .about-frame :is(h2, h3) { line-height: 1.2; }
+    .about-icon { display: block; width: 18px; height: 18px; flex: none; }
+    .about-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .about-header { height: 64px; }
+    .about-header-controls { display: flex; align-items: center; gap: 8px; }
+    .about-search { display: grid; place-items: center; width: 36px; height: 36px; color: var(--about-muted); }
+    .about-search .about-icon { width: 16.5px; height: 16.5px; }
+    .about-header .home-account { color: white; }
+    .about-header .home-account .about-icon { width: 12px; height: 12px; }
+
+    .about-content { margin-top: 16px; }
+    .about-content > * + * { margin-top: 24px; }
+    .about-content > :is(.about-mission, .about-bino) { margin-top: 16px; }
+    .about-hero {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        min-height: 260px;
+        padding: 17px 16px 20px;
+        border: 1px solid var(--about-rule);
+        border-radius: 12px;
+        background:
+            linear-gradient(180deg, #f8f9ffd9, #00523466 50%, #005234eb),
+            #f8f9ff url('../images/about/landscape.webp') center / cover;
+        background-clip: padding-box;
+        box-shadow: 0 1px 2px #182e4710;
+    }
+    .about-hero-logo {
+        position: relative;
+        width: 128px;
+        height: 64px;
+        margin-top: -1px;
+        background: url('../images/about/logo.webp') center / contain no-repeat;
+    }
+    .about-hero-logo::before {
+        position: absolute;
+        inset: -1px -38px -3px;
+        background: url('../images/about/logo-glow.webp') center / contain no-repeat;
+        content: '';
+    }
+    .about-hero-pill {
+        display: flex;
+        align-items: center;
+        min-height: 24px;
+        max-width: 100%;
+        gap: 6px;
+        padding: 3px 12px;
+        border: 1px solid #00523433;
+        border-radius: 99px;
+        background: #00523466;
+        color: white;
+        font-size: 11px;
+        line-height: 16px;
+        letter-spacing: .025em;
+    }
+    .about-hero-label { margin-top: 4px; font-weight: 600; }
+    .about-hero-label::before {
+        width: 8px;
+        height: 8px;
+        flex: none;
+        border-radius: 50%;
+        background: #ffdeaa;
+        content: '';
+    }
+    .about-hero-caption { position: absolute; bottom: 19px; left: 16px; max-width: calc(100% - 32px); }
+    .about-hero-caption .about-icon { width: 15px; height: 8px; color: #ffdeaa; }
+
+    .about-panel {
+        padding: 24px;
+        border-radius: 12px;
+        background: white;
+        box-shadow: 0 1px 2px #182e470e;
+    }
+    .about-frame .about-kicker {
+        color: var(--about-gold);
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 16px;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .about-intro {
+        position: relative;
+        display: grid;
+        grid-template-columns: 24px minmax(0, 1fr);
+        gap: 8px;
+        min-height: 276px;
+        overflow: hidden;
+    }
+    .about-intro::before { position: absolute; inset: 0 auto 0 0; width: 6px; background: #f5bd58; content: ''; }
+    .about-intro > .about-icon { width: 24px; height: 24px; margin-top: 2px; color: var(--about-gold); }
+    .about-intro .about-kicker { font-size: 12px; }
+    .about-intro p { margin-top: 6px; font-size: 16px; line-height: 26px; letter-spacing: .01em; }
+
+    .about-values { position: relative; border-radius: 14px; }
+    .about-values h2, .about-complaint h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .about-values h2 { color: var(--about-green); font-size: 20px; }
+    .about-emblem {
+        display: grid;
+        width: 28px;
+        height: 28px;
+        flex: none;
+        place-items: center;
+        border-radius: 50%;
+    }
+    .about-emblem .about-icon { width: 16px; height: 14px; }
+    .about-green { background: #0052341a; color: var(--about-green); }
+    .about-gold { background: #ffdeaa66; color: var(--about-gold); }
+    .about-peach { background: #ffdbce; color: #802b00; }
+    .about-mint { background: #aaf2c8; color: var(--about-green); }
+    .about-values .about-watermark {
+        position: absolute;
+        inset: 16px 16px auto auto;
+        width: 59px;
+        height: 40px;
+        color: #0052341a;
+        pointer-events: none;
+    }
+    .about-mission .about-watermark { width: 40px; height: 45px; }
+    .about-vision { min-height: 198px; }
+    .about-vision > p:first-of-type { margin-top: 12px; font-size: 16px; line-height: 24px; }
+    .about-vision-note { display: flex; align-items: center; gap: 4px; margin-top: 24px; color: var(--about-muted); font-size: 11px; line-height: 14px; }
+    .about-vision-note .about-icon { width: 11px; height: 11px; color: var(--about-gold); }
+    .about-vision-note::after { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: #246b4a; content: ''; }
+    .about-mission { min-height: 320px; }
+    .about-mission ul { display: grid; gap: 21px; margin: 24px 6px 0; }
+    .about-mission li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 19px; }
+    .about-mission .about-gold { width: 24px; height: 24px; }
+    .about-mission .about-gold .about-icon { width: 12px; height: 10px; }
+
+    .about-bino {
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+        min-height: 112px;
+        padding: 16px;
+        border-radius: 14px;
+        background: linear-gradient(90deg, #eef4ff, #e6efff);
+        box-shadow: 0 1px 2px #182e470e;
+    }
+    .about-bino-thumbnail {
+        aspect-ratio: 1;
+        border-radius: 12px;
+        background: white url('../images/about/bino-miniature.webp') center / cover;
+        box-shadow: 0 1px 3px #182e471a;
+    }
+    .about-bino .about-kicker { color: #802b00; }
+    .about-bino h2 { margin-top: 2px; font-size: 16px; }
+    .about-bino h2 + p { margin-top: 4px; color: var(--about-muted); font-size: 12px; line-height: 16px; }
+
+    .about-contact { min-height: 966px; }
+    .about-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .about-panel-heading h2 { font-size: 20px; }
+    .about-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 99px;
+        background: #0052341a;
+        color: var(--about-green);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 14px;
+        text-align: center;
+    }
+    .about-contact-list { display: grid; gap: 12px; margin: 22px 8px 20px; }
+    .about-contact-row {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        align-items: center;
+        gap: 16px;
+        min-height: 56px;
+    }
+    .about-contact-row:nth-child(n+3) { min-height: 66px; }
+    .about-contact-row .about-emblem, .about-service-row .about-emblem { width: 44px; height: 44px; }
+    .about-contact-row .about-icon, .about-service-row .about-icon { width: 19px; height: 19px; }
+    .about-contact-row dt { color: var(--about-muted); font-size: 11px; line-height: 16px; letter-spacing: .02em; }
+    .about-contact-row dt .about-badge { margin-left: 3px; }
+    .about-contact-row dd { margin-top: 3px; color: var(--about-ink); font-size: 16px; font-weight: 500; line-height: 24px; overflow-wrap: anywhere; }
+
+    .about-complaint { padding-top: 16px; border-top: 1px solid var(--about-rule); }
+    .about-complaint h3 { font-size: 16px; }
+    .about-complaint h3 .about-emblem { width: 24px; height: 24px; }
+    .about-complaint h3 + p { margin-top: 5px; color: var(--about-muted); font-size: 14px; line-height: 23px; }
+    .about-complaint fieldset { min-width: 0; margin-top: 12px; }
+    .about-complaint legend, .about-field { font-size: 11px; font-weight: 600; line-height: 16px; }
+    .about-complaint-categories { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .about-complaint-categories label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 28px;
+        padding: 3px 11px;
+        border: 1px solid var(--about-rule);
+        border-radius: 99px;
+        background: #f8f9ff;
+        color: var(--about-muted);
+        font-size: 11px;
+        line-height: 16px;
+    }
+    .about-complaint-categories label:has(:checked) { background: #eef4ff; color: var(--about-green); }
+    .about-complaint-categories input {
+        appearance: none;
+        display: grid;
+        width: 13px;
+        height: 13px;
+        flex: none;
+        place-items: center;
+        border: 1px solid #767676;
+        border-radius: 50%;
+        background: white;
+    }
+    .about-complaint-categories input:checked { border-color: var(--about-green); }
+    .about-complaint-categories input:checked::before { width: 8px; height: 8px; border-radius: 50%; background: var(--about-green); content: ''; }
+    .about-field { display: grid; gap: 4px; margin-top: 6px; }
+    .about-field :is(input, textarea) {
+        width: 100%;
+        min-height: 38px;
+        padding: 7px 12px;
+        border: 1px solid var(--about-rule);
+        border-radius: 8px;
+        opacity: 1;
+        background: #f8f9ff;
+        color: #707972;
+        font-size: 14px;
+        font-weight: 400;
+        line-height: 23px;
+    }
+    .about-field textarea { min-height: 86px; resize: none; }
+    .about-field :is(input, textarea)::placeholder { color: #687281; opacity: 1; }
+    .about-complaint-note {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 63px;
+        margin-top: 8px;
+        padding: 8px;
+        border: 1px solid #00523433;
+        border-radius: 8px;
+        background: #eef4ff;
+        color: var(--about-muted);
+        font-size: 12px;
+        line-height: 16px;
+    }
+    .about-complaint-note .about-icon { width: 12px; height: 15px; color: var(--about-green); }
+    .about-complaint-send {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 40px;
+        margin-top: 8px;
+        border-radius: 12px;
+        background: var(--about-green);
+        color: white;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .about-complaint-send .about-icon { width: 14px; height: 12px; }
+    .about-complaint :disabled { cursor: not-allowed; }
+
+    .about-services .about-panel-heading h2 { margin-top: 4px; }
+    .about-services ul { display: grid; gap: 6px; margin-top: 14px; }
+    .about-service-row {
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr) 8px;
+        align-items: center;
+        gap: 16px;
+        min-height: 126px;
+        padding: 10px 8px;
+        border: 1px solid var(--about-rule);
+        border-radius: 8px;
+    }
+    .about-services li:nth-child(3) .about-service-row { min-height: 106px; }
+    .about-services li:nth-child(5) .about-service-row { min-height: 86px; }
+    .about-service-copy { align-self: start; }
+    .about-service-copy h3 { font-size: 16px; }
+    .about-service-copy a:hover { text-decoration: underline; }
+    .about-service-copy p { margin-top: 4px; color: var(--about-muted); font-size: 14px; line-height: 20px; }
+    .about-service-row .about-chevron { width: 7px; height: 10px; color: #707972; }
+    .about-service-row:has([aria-disabled]) .about-chevron { opacity: .55; }
+
+    .about-footer { margin: 24px var(--home-inset) 0; text-align: center; }
+    .about-footer h2 {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: var(--about-muted);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .about-footer h2::before, .about-footer h2::after { width: 24px; height: 1px; background: #bfc9c0; content: ''; }
+    .about-partners { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 310px; margin: 16px auto 0; }
+    .about-partners li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: white;
+        box-shadow: 0 1px 2px #182e470e;
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .about-partners .about-icon { width: 14px; height: 14px; }
+    .about-preview-note { margin-top: 6px; color: #707972; font-size: 10px; line-height: 12px; }
+    .about-copyright { margin-top: 18px; color: #707972; font-size: 11px; line-height: 16px; }
+    .about-frame .home-bottom-nav { min-height: 64px; margin-top: 59px; padding-block: 8px; }
+    .about-frame .home-navigation .home-icon {
+        background-image: url('../images/about/navigation.svg');
+        background-size: 96px 24px;
+    }
+    .about-frame .home-icon-nav-home { --icon-index: 0; }
+    .about-frame .home-icon-nav-category { --icon-index: 1; }
+    .about-frame .home-icon-nav-ai { --icon-index: 2; }
+    .about-frame .home-icon-nav-about { --icon-index: 3; }
+
+    @media (min-width: 768px) {
+        .about-header-controls { grid-column: 3; justify-self: end; }
+        .about-content, .about-footer {
+            max-width: 800px;
+            margin-inline: auto;
+            width: calc(100% - 2 * var(--home-inset));
+        }
+        .about-content { margin-top: 24px; }
+        .about-hero { min-height: 306px; }
+        .about-intro { min-height: auto; }
+        .about-contact, .about-mission { min-height: auto; }
+        .about-contact-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .about-contact-list .about-contact-row { min-height: 72px; }
+        .about-services .about-service-row { min-height: 88px; }
+        .about-service-copy { align-self: center; }
+        .about-footer { padding-bottom: 30px; }
+    }
+
+    @media (min-width: 1024px) {
+        .about-header { height: 72px; }
+        .about-hero { min-height: 340px; }
+    }
+}

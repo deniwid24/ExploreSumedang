@@ -7,7 +7,7 @@
         ['label' => 'Wisata', 'href' => route('wisata.index'), 'active' => request()->routeIs('wisata.*')],
         ['label' => 'UMKM', 'href' => route('umkm.index'), 'active' => request()->routeIs('umkm.*')],
         ['label' => 'Bino AI', 'href' => route('bino-ai.index'), 'active' => request()->routeIs('bino-ai.index')],
-        ['label' => 'Tentang', 'href' => route('home').'#tentang', 'active' => false],
+        ['label' => 'Tentang', 'href' => route('about.index'), 'active' => request()->routeIs('about.index')],
     ];
 @endphp
 
@@ -21,26 +21,3 @@
             class="decoration-secondary decoration-2 underline-offset-8 [&[aria-current]]:underline">{{ $item['label'] }}</a>
     @endforeach
 </nav>
-
-@if(request()->routeIs('home'))
-    <script>
-        (() => {
-            const navigation = document.currentScript.previousElementSibling;
-            const home = navigation.querySelector('a:first-child');
-            const about = navigation.querySelector('a:last-child');
-
-            function updateCurrentLink() {
-                if (window.location.hash === '#tentang') {
-                    home.removeAttribute('aria-current');
-                    about.setAttribute('aria-current', 'location');
-                } else {
-                    about.removeAttribute('aria-current');
-                    home.setAttribute('aria-current', 'page');
-                }
-            }
-
-            updateCurrentLink();
-            window.addEventListener('hashchange', updateCurrentLink);
-        })();
-    </script>
-@endif

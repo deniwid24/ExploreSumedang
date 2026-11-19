@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/css/style.css', 'resources/js/app.js', 'resources/css/mahasiswa.css', 'resources/js/mahasiswa.js', 'resources/css/explore.css', 'resources/css/explore-home.css', 'resources/css/explore-kategori.css', 'resources/css/explore-bino.css', 'resources/css/explore-kerajinan.css', 'resources/css/explore-kuliner-detail.css', 'resources/css/explore-wisata.css', 'resources/css/explore-penginapan.css', 'resources/css/explore-oleh-oleh.css', 'resources/css/explore-jasa-lokal.css', 'resources/css/explore-kuliner.css'],
+            input: ['resources/css/app.css', 'resources/css/style.css', 'resources/js/app.js', 'resources/css/mahasiswa.css', 'resources/js/mahasiswa.js', 'resources/css/explore.css', 'resources/css/explore-home.css', 'resources/css/explore-kategori.css', 'resources/css/explore-bino.css', 'resources/css/explore-kerajinan.css', 'resources/css/explore-kuliner-detail.css', 'resources/css/explore-wisata.css', 'resources/css/explore-penginapan.css', 'resources/css/explore-oleh-oleh.css', 'resources/css/explore-jasa-lokal.css', 'resources/css/explore-kuliner.css', 'resources/css/explore-about.css'],
             refresh: true,
             fonts: [
                 bunny('Instrument Sans', {

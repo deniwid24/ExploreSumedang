@@ -119,7 +119,7 @@
             <a href="{{ route('home') }}"><x-explore.wisata-icon name="home" />Beranda</a>
             <a href="{{ route('kategori.index') }}"><x-explore.wisata-icon name="category" />Kategori</a>
             <a href="{{ route('bino-ai.index') }}"><x-explore.wisata-icon name="bino" />Bino AI</a>
-            <a href="{{ route('home') }}#tentang"><x-explore.wisata-icon name="about" />Tentang</a>
+            <a href="{{ route('about.index') }}"><x-explore.wisata-icon name="about" />Tentang</a>
         </nav>
     </div>
 @endsection

@@ -123,7 +123,7 @@
             <a href="{{ route('home') }}"><x-explore.kuliner-icon name="home" />Beranda</a>
             <a href="{{ route('kategori.index') }}"><x-explore.kuliner-icon name="category" />Kategori</a>
             <a href="{{ route('bino-ai.index') }}"><x-explore.kuliner-icon name="bino" />Bino AI</a>
-            <a href="{{ route('home') }}#tentang"><x-explore.kuliner-icon name="about" />Tentang</a>
+            <a href="{{ route('about.index') }}"><x-explore.kuliner-icon name="about" />Tentang</a>
         </nav>
     </div>
 @endsection

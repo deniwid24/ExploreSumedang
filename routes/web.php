@@ -14,6 +14,7 @@ Route::get('/wisata', [DestinationController::class, 'index'])->name('wisata.ind
 Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('wisata.show');
+Route::view('/tentang', 'about.index')->middleware('cache.headers:private;no_store')->name('about.index');
 Route::get('/umkm', [UmkmController::class, 'index'])->name('umkm.index');
 Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')

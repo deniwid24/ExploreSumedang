@@ -102,7 +102,7 @@
             <a href="{{ route('home') }}"><x-explore.penginapan-icon name="home" />Beranda</a>
             <a href="{{ route('kategori.index') }}"><x-explore.penginapan-icon name="category" />Kategori</a>
             <a href="{{ route('bino-ai.index') }}"><x-explore.penginapan-icon name="bino" />Bino AI</a>
-            <a href="{{ route('home') }}#tentang"><x-explore.penginapan-icon name="about" />Tentang</a>
+            <a href="{{ route('about.index') }}"><x-explore.penginapan-icon name="about" />Tentang</a>
         </nav>
     </div>
 @endsection

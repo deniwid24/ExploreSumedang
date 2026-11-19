@@ -25,7 +25,7 @@
                 <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('home')])>Beranda</a>
                 <a href="{{ route('wisata.index') }}" @if(request()->routeIs('wisata.*')) aria-current="page" @endif @class(['transition-colors hover:text-primary', 'text-primary underline decoration-secondary decoration-2 underline-offset-8' => request()->routeIs('wisata.*')])>Wisata</a>
                 <a href="{{ route('umkm.index') }}" class="transition-colors hover:text-primary" @if(request()->routeIs('umkm.*')) aria-current="page" @endif>UMKM</a>
-                <a href="{{ route('home') }}#tentang" class="transition-colors hover:text-primary">Tentang</a>
+                <a href="{{ route('about.index') }}" class="transition-colors hover:text-primary">Tentang</a>
             </nav>
             <x-explore.desktop-navigation />
             <a href="{{ route('wisata.index') }}" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>

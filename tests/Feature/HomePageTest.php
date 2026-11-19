@@ -82,7 +82,7 @@ class HomePageTest extends TestCase
             'Wisata' => route('wisata.index'),
             'UMKM' => route('umkm.index'),
             'Bino AI' => route('bino-ai.index'),
-            'Tentang' => route('home').'#tentang',
+            'Tentang' => route('about.index'),
         ];
 
         $activeLinksByRoute = [
@@ -91,6 +91,7 @@ class HomePageTest extends TestCase
             'wisata.index' => 'Wisata',
             'umkm.index' => 'UMKM',
             'bino-ai.index' => 'Bino AI',
+            'about.index' => 'Tentang',
         ];
 
         foreach ($activeLinksByRoute as $route => $current) {
