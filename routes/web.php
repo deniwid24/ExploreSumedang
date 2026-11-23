@@ -6,7 +6,9 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MahasiswaController;
+use App\Http\Controllers\PartnerApplicationController;
 use App\Http\Controllers\UmkmController;
+use App\Http\Middleware\EnsurePartnerRegistrationAvailable;
 use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
 
@@ -40,4 +42,10 @@ Route::middleware('auth:web')->group(function (): void {
         ->middleware(RequireRole::class.':admin')->name('admin.dashboard');
     Route::view('/mitra/dashboard', 'auth.dashboard', ['heading' => 'Dashboard mitra'])
         ->middleware(RequireRole::class.':mitra')->name('mitra.dashboard');
+});
+
+Route::middleware(EnsurePartnerRegistrationAvailable::class)->name('partner-applications.')->group(function (): void {
+    Route::get('/daftar-mitra', [PartnerApplicationController::class, 'create'])->name('create');
+    Route::post('/daftar-mitra', [PartnerApplicationController::class, 'store'])
+        ->middleware('throttle:5,1,partner-registration')->name('store');
 });
