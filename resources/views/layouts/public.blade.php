@@ -28,7 +28,18 @@
                 <a href="{{ route('about.index') }}" class="transition-colors hover:text-primary">Tentang</a>
             </nav>
             <x-explore.desktop-navigation />
-            <a href="{{ route('wisata.index') }}" class="hidden rounded-full bg-primary px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-ink lg:inline-flex">Mulai jelajah <span class="ml-4" aria-hidden="true">↗</span></a>
+            <nav aria-label="Navigasi akun" class="flex flex-wrap items-center gap-4 text-sm font-semibold">
+                @auth('web')
+                    <a href="{{ route('dashboard') }}" class="text-primary hover:underline">Akun saya</a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="rounded-full border border-primary/25 px-4 py-2 text-primary hover:bg-primary/10">Keluar</button>
+                    </form>
+                @else
+                    <a href="{{ route('login') }}" class="text-primary hover:underline" @if(request()->routeIs('login')) aria-current="page" @endif>Masuk</a>
+                    <a href="{{ route('register') }}" class="rounded-full bg-primary px-4 py-2 text-white hover:bg-ink" @if(request()->routeIs('register')) aria-current="page" @endif>Daftar</a>
+                @endauth
+            </nav>
         </div>
     </header>
     @show

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\UmkmController;
+use App\Http\Middleware\RequireRole;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -20,3 +23,21 @@ Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('umkm.show');
 Route::resource('mahasiswa', MahasiswaController::class)->except('show');
+
+Route::middleware('guest:web')->group(function (): void {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+    Route::view('/register', 'auth.register')->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.store');
+});
+
+Route::middleware('auth:web')->group(function (): void {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::view('/akun', 'auth.dashboard', ['heading' => 'Akun saya'])
+        ->middleware(RequireRole::class.':user')->name('account');
+    Route::view('/admin/dashboard', 'auth.dashboard', ['heading' => 'Dashboard admin'])
+        ->middleware(RequireRole::class.':admin')->name('admin.dashboard');
+    Route::view('/mitra/dashboard', 'auth.dashboard', ['heading' => 'Dashboard mitra'])
+        ->middleware(RequireRole::class.':mitra')->name('mitra.dashboard');
+});

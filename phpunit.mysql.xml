@@ -10,6 +10,7 @@
         <testsuite name="MySql">
             <file>tests/MySql/MySqlConnectionTest.php</file>
             <file>tests/MySql/ExploreMySqlSchemaTest.php</file>
+            <file>tests/MySql/MySqlAuthenticationTest.php</file>
         </testsuite>
     </testsuites>
     <source>

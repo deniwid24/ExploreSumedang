@@ -4,6 +4,7 @@
 @source '../views/home.blade.php';
 @source '../views/wisata';
 @source '../views/umkm';
+@source '../views/auth';
 @source '../views/components/explore';
 
 @theme {
