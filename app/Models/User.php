@@ -30,6 +30,12 @@ class User extends Authenticatable
         return $this->hasMany(Umkm::class, 'owner_id');
     }
 
+    public function hasPendingPartnerApplication(): bool
+    {
+        return PartnerApplication::query()->whereBelongsTo($this)
+            ->where('status', PartnerApplication::STATUS_PENDING)->exists();
+    }
+
     /**
      * Get the attributes that should be cast.
      *

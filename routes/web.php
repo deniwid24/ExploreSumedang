@@ -7,9 +7,11 @@ use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PartnerApplicationController;
+use App\Http\Controllers\PartnerEmailVerificationController;
 use App\Http\Controllers\UmkmController;
 use App\Http\Middleware\EnsurePartnerRegistrationAvailable;
 use App\Http\Middleware\RequireRole;
+use App\Http\Middleware\ThrottlePartnerEmailVerification;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -36,6 +38,14 @@ Route::middleware('guest:web')->group(function (): void {
 Route::middleware('auth:web')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('verifikasi-email')->name('partner-email-verification.')->group(function (): void {
+        Route::get('/', [PartnerEmailVerificationController::class, 'show'])->name('show');
+        Route::post('/', [PartnerEmailVerificationController::class, 'store'])
+            ->middleware(ThrottlePartnerEmailVerification::class)->name('store');
+        Route::post('/kirim-ulang', [PartnerEmailVerificationController::class, 'resend'])->name('resend');
+    });
+
     Route::view('/akun', 'auth.dashboard', ['heading' => 'Akun saya'])
         ->middleware(RequireRole::class.':user')->name('account');
     Route::view('/admin/dashboard', 'auth.dashboard', ['heading' => 'Dashboard admin'])

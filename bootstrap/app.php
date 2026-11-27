@@ -1,12 +1,16 @@
 <?php
 
+use App\Http\Middleware\DiscardPartnerEmailVerificationQuery;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,14 +19,59 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->append(DiscardPartnerEmailVerificationQuery::class);
+        $middleware->trimStrings(except: ['otp']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->dontFlash(['owner_whatsapp', 'business_name', 'business_address']);
+        $exceptions->dontFlash(['owner_whatsapp', 'business_name', 'business_address', 'otp']);
+
+        $exceptions->report(function (Throwable $exception): ?bool {
+            if (! DiscardPartnerEmailVerificationQuery::appliesTo(request())) {
+                return null;
+            }
+
+            Log::warning('Verifikasi email mitra gagal diproses.');
+
+            return false;
+        });
+
+        $exceptions->render(function (Throwable $exception, Request $request): ?Response {
+            if (! DiscardPartnerEmailVerificationQuery::appliesTo($request)) {
+                return null;
+            }
+
+            if ($exception instanceof AuthenticationException) {
+                return $request->expectsJson() ? null : to_route('login');
+            }
+
+            if ($exception instanceof ValidationException) {
+                return $request->expectsJson()
+                    ? null
+                    : to_route('partner-email-verification.show')->withErrors($exception->errors());
+            }
+
+            $status = $exception instanceof HttpExceptionInterface ? $exception->getStatusCode() : 503;
+            $headers = ['Cache-Control' => 'private, no-store'];
+            if ($exception instanceof HttpExceptionInterface) {
+                $headers += $exception->getHeaders();
+            }
+
+            $message = match ($status) {
+                403, 404 => 'Verifikasi email tidak tersedia untuk akun ini.',
+                405 => 'Metode permintaan tidak didukung.',
+                419 => 'Sesi formulir berakhir. Buka kembali halaman verifikasi email.',
+                429 => 'Terlalu banyak percobaan. Silakan coba lagi nanti.',
+                default => 'Verifikasi email belum dapat diproses. Silakan coba lagi nanti.',
+            };
+
+            return $request->expectsJson()
+                ? response()->json(['message' => $message], $status, $headers)
+                : response($message, $status, $headers);
+        });
 
         $exceptions->report(function (QueryException $exception): ?bool {
             if (! request()->routeIs('partner-applications.*')) {

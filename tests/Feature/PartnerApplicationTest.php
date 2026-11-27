@@ -25,6 +25,7 @@ class PartnerApplicationTest extends TestCase
         parent::setUp();
 
         config([
+            'mail.default' => 'array',
             'partner-registration.enabled' => true,
             'partner-registration.terms_version' => self::TERMS_VERSION,
             'partner-registration.terms_url' => 'https://example.test/partner-terms',
@@ -68,8 +69,7 @@ class PartnerApplicationTest extends TestCase
             'status' => 'approved',
             'user_id' => $otherUser->id,
             'terms_accepted_at' => '2000-01-01',
-        ])->assertRedirectToRoute('partner-applications.create')
-            ->assertSessionHas('partner_application_submitted', true);
+        ])->assertRedirectToRoute('partner-email-verification.show');
 
         $user = User::query()->where('email', 'pemilik@example.test')->sole();
         $application = PartnerApplication::query()->sole();
@@ -90,7 +90,8 @@ class PartnerApplicationTest extends TestCase
         $this->assertTrue($application->terms_accepted_at->equalTo(now()));
         $this->assertDatabaseCount('umkms', 0);
         $this->assertDatabaseCount('destinations', 0);
-        $this->get(route('partner-applications.create'))->assertSee('Pengajuan diterima dan menunggu peninjauan.');
+        $this->get(route('partner-email-verification.show'))->assertOk()
+            ->assertSee('Pengajuan mitra Anda masih menunggu peninjauan.');
         $this->get(route('admin.dashboard'))->assertForbidden();
         $this->get(route('mitra.dashboard'))->assertForbidden();
     }
@@ -103,7 +104,7 @@ class PartnerApplicationTest extends TestCase
         $this->post(route('partner-applications.store'), array_replace($payload, [
             'password' => $password,
             'password_confirmation' => $password,
-        ]))->assertRedirectToRoute('partner-applications.create');
+        ]))->assertRedirectToRoute('partner-email-verification.show');
 
         $stored = User::query()->sole()->password;
         $this->assertNotSame($password, $stored);

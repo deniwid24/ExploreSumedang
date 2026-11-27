@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\PartnerEmailVerification;
 use App\Http\PartnerRegistration;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\StorePartnerApplicationRequest;
@@ -13,7 +14,9 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class PartnerApplicationController extends Controller
 {
@@ -26,8 +29,11 @@ class PartnerApplicationController extends Controller
         ])->header('Cache-Control', 'private, no-store');
     }
 
-    public function store(StorePartnerApplicationRequest $request, PartnerRegistration $registration): RedirectResponse
-    {
+    public function store(
+        StorePartnerApplicationRequest $request,
+        PartnerRegistration $registration,
+        PartnerEmailVerification $verification,
+    ): RedirectResponse {
         $existingAccount = $request->user('web');
         $credentials = $existingAccount === null ? [
             'name' => $request->validated('name'),
@@ -69,6 +75,23 @@ class PartnerApplicationController extends Controller
             Auth::guard('web')->login($user);
             $request->session()->forget('url.intended');
             $request->session()->regenerate();
+        }
+
+        if (! $user->hasVerifiedEmail()) {
+            DB::afterCommit(function () use ($request, $user, $verification): void {
+                try {
+                    $notice = $verification->issue($user, $request->ip(), replace: false);
+                } catch (Throwable) {
+                    Log::warning('Challenge verifikasi email mitra belum dapat diterbitkan.');
+                    $notice = PartnerEmailVerification::DELIVERY_FAILED;
+                }
+
+                if ($notice !== null) {
+                    $request->session()->flash('partner_email_notice', $notice);
+                }
+            });
+
+            return to_route('partner-email-verification.show');
         }
 
         return to_route('partner-applications.create')->with('partner_application_submitted', true);
