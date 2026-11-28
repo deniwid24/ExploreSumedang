@@ -28,7 +28,7 @@
     $registrationAvailable ??= auth('web')->guest() && $partnerRegistration->isAvailable();
 @endphp
 
-<x-explore.v2-shell :title="trim($__env->yieldContent('title', 'Beranda'))" theme="public">
+<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public">
     <header class="es-public-header">
         <div class="es-container es-public-header__bar">
             <div class="es-public-header__brand">

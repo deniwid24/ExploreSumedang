@@ -1,0 +1,40 @@
+@props(['images', 'name'])
+
+@php
+    $photos = $images->map(fn ($image) => [
+        'url' => $image->public_url,
+        'alt' => $image->alt_text,
+        'caption' => $image->caption,
+    ])->filter(fn (array $photo) => $photo['url'] !== null)->values();
+@endphp
+
+<section class="es-media-gallery" aria-label="Galeri foto" data-es-gallery>
+    @forelse($photos as $photo)
+        <figure class="es-media-gallery__photo" data-es-gallery-slide>
+            <a class="es-media-gallery__image" href="{{ $photo['url'] }}" target="_blank" rel="noopener noreferrer">
+                <img src="{{ $photo['url'] }}" width="960" height="720" alt="{{ filled($photo['alt']) ? $photo['alt'] : 'Foto '.$name.' '.$loop->iteration }}"
+                    @if(!$loop->first) loading="lazy" @endif decoding="async">
+            </a>
+            @if(filled($photo['caption']))
+                <figcaption>{{ $photo['caption'] }}</figcaption>
+            @endif
+        </figure>
+    @empty
+        <div class="es-media-gallery__placeholder">
+            <x-explore.landscape />
+            <p>Foto belum tersedia</p>
+        </div>
+    @endforelse
+
+    @if($photos->count() > 1)
+        <div class="es-media-gallery__controls" data-es-gallery-controls hidden>
+            <x-explore.button variant="secondary" icon type="button" aria-label="Foto sebelumnya" data-es-gallery-prev>
+                <span aria-hidden="true">←</span>
+            </x-explore.button>
+            <p role="status" aria-atomic="true" data-es-gallery-status>Foto 1 dari {{ $photos->count() }}</p>
+            <x-explore.button variant="secondary" icon type="button" aria-label="Foto berikutnya" data-es-gallery-next>
+                <span aria-hidden="true">→</span>
+            </x-explore.button>
+        </div>
+    @endif
+</section>

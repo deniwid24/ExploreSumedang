@@ -11,7 +11,7 @@ class AboutPageTest extends TestCase
 {
     public function test_guest_can_open_about_without_a_database_and_navigate_with_plain_links(): void
     {
-        config(['database.default' => 'unavailable', 'database.connections' => []]);
+        config(['database.default' => 'unavailable', 'database.connections' => [], 'partner-registration.enabled' => false]);
 
         $response = $this->get(route('about.index'))
             ->assertOk()
@@ -20,46 +20,54 @@ class AboutPageTest extends TestCase
                 'Mengenal Platform',
                 'Visi',
                 'Misi',
+                'Layanan Kami',
                 'Kenali Bino AI',
                 'Kontak Kami',
-                'Formulir Pesan Pengaduan',
-                'Layanan Kami',
+                'Kontak publik belum tersedia.',
             ])
+            ->assertSeeText('Platform independen karya kelompok mahasiswa')
             ->assertDontSeeText('Didukung Oleh')
             ->assertDontSee('mailto:', false);
 
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
-        $this->assertCount(3, $document->querySelectorAll('nav'));
-        foreach ($document->querySelectorAll('nav') as $navigation) {
-            $current = $navigation->querySelectorAll('[aria-current]');
-            $this->assertCount(1, $current);
-            $this->assertSame('Tentang', trim($current->item(0)->textContent));
-            $this->assertSame('page', $current->item(0)->getAttribute('aria-current'));
-            $this->assertSame(route('about.index'), $current->item(0)->getAttribute('href'));
-        }
+        $current = $document->querySelectorAll('nav[aria-label="Navigasi utama"] [aria-current="page"]');
+        $this->assertCount(1, $current);
+        $this->assertSame('Tentang Kami', trim($current->item(0)->textContent));
+        $this->assertSame(route('about.index'), $current->item(0)->getAttribute('href'));
 
-        $services = $document->querySelector('.about-services');
+        $services = $document->querySelector('.es-about__services');
         $this->assertCount(2, $services->querySelectorAll('a'));
         $this->assertSame(route('kategori.index'), $services->querySelectorAll('a')->item(0)->getAttribute('href'));
-        $this->assertSame(route('bino-ai.index'), $services->querySelectorAll('a')->item(1)->getAttribute('href'));
-        $this->assertCount(3, $services->querySelectorAll('[aria-disabled="true"]'));
+        $this->assertSame(route('wisata.index'), $services->querySelectorAll('a')->item(1)->getAttribute('href'));
+        $this->assertSame(route('bino-ai.index'), $document->querySelector('.es-about__bino a')->getAttribute('href'));
+        $this->assertNotNull($document->querySelector('footer#tentang'));
     }
 
     #[DataProvider('previewEnvironments')]
-    public function test_figma_contact_examples_and_support_badges_are_local_preview_only(string $environment, bool $showsExamples): void
+    public function test_only_development_can_view_the_private_complaint_preview_without_unapproved_claims(string $environment, bool $showsPreview): void
     {
         $this->app->instance('env', $environment);
 
         $response = $this->get(route('about.index', ['preview' => 'figma']))->assertOk();
 
-        $response->assertSeeText('Belum tersedia')->assertDontSee('mailto:', false)->assertDontSee('tel:', false);
+        foreach ([
+            '24/7',
+            'Disparbudpora',
+            'Dekranasda',
+            'UMKM Juara',
+            'Pesona Indonesia',
+            'Portal Resmi',
+            'Penginapan',
+        ] as $example) {
+            $response->assertDontSee($example);
+        }
 
-        if ($showsExamples) {
-            $response->assertSeeText('Contoh Figma')->assertSeeText('Contoh Lencana');
-            $this->assertTrue($response->headers->hasCacheControlDirective('private'));
-            $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $response->assertHeaderContains('Cache-Control', 'private')->assertHeaderContains('Cache-Control', 'no-store');
+
+        if ($showsPreview) {
+            $response->assertSeeText('Pratinjau formulir pengaduan');
         } else {
-            $response->assertDontSeeText('Contoh Lencana');
+            $response->assertDontSeeText('Pratinjau formulir pengaduan')->assertDontSee('about-preview-message');
         }
     }
 
@@ -79,12 +87,14 @@ class AboutPageTest extends TestCase
         $response = $this->get(route('about.index'))
             ->assertOk()
             ->assertSeeText('Fitur pengaduan belum tersedia.')
-            ->assertDontSee('<form', false);
+            ->assertDontSee('<form', false)
+            ->assertDontSee('about-preview-message');
 
-        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
-        $this->assertCount(6, $document->querySelectorAll('.about-complaint fieldset[disabled] input'));
-        $this->assertCount(1, $document->querySelectorAll('.about-complaint fieldset[disabled] textarea'));
-        $this->assertCount(1, $document->querySelectorAll('.about-complaint button[type="button"][disabled]'));
+        $preview = $this->get(route('about.index', ['preview' => 'figma']))->assertOk()->assertDontSee('<form', false);
+        $document = HTMLDocument::createFromString($preview->getContent(), LIBXML_NOERROR);
+        $this->assertCount(2, $document->querySelectorAll('.es-about__complaint fieldset[disabled] input'));
+        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint fieldset[disabled] textarea'));
+        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint button[type="button"][disabled]'));
 
         $this->post(route('about.index'), ['message' => 'Test'])->assertMethodNotAllowed();
     }

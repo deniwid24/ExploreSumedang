@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicMapsUrl;
 use Database\Factories\DestinationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Destination extends Model
 {
     /** @use HasFactory<DestinationFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasPublicMapsUrl, SoftDeletes;
 
     protected $attributes = ['status' => 'draft'];
 

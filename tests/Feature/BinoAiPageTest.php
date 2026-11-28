@@ -10,7 +10,7 @@ class BinoAiPageTest extends TestCase
 {
     #[TestWith(['local'])]
     #[TestWith(['testing'])]
-    public function test_development_environments_render_the_figma_conversation(string $environment): void
+    public function test_development_environments_render_a_labeled_private_example(string $environment): void
     {
         $this->app->instance('env', $environment);
         Http::preventStrayRequests();
@@ -18,17 +18,22 @@ class BinoAiPageTest extends TestCase
         $this->get(route('bino-ai.index'))
             ->assertOk()
             ->assertViewIs('bino-ai.index')
+            ->assertHeaderContains('Cache-Control', 'private')
+            ->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSeeTextInOrder([
-                'Aktif',
+                'Layanan percakapan Bino AI belum tersedia.',
+                'Contoh percakapan',
                 'Sampurasun',
                 'tempat sejuk',
-                'Kampung Ladang & River Citengah',
-                'Saung Tahu Renyah Citengah',
-                'Contoh Rekomendasi',
+                'Jelajahi wisata',
+                'Jelajahi kategori',
             ])
-            ->assertSeeText('640 ulasan')
-            ->assertSeeText('15.000')
-            ->assertSeeText('Contoh informasi pada pratinjau Bino AI');
+            ->assertDontSeeText('Aktif')
+            ->assertDontSeeText('640 ulasan')
+            ->assertDontSeeText('15.000')
+            ->assertDontSeeText('Dinas Pariwisata Sumedang')
+            ->assertDontSeeText('Hotel Keluarga')
+            ->assertDontSeeText('Penginapan');
     }
 
     #[TestWith(['production'])]
@@ -38,9 +43,11 @@ class BinoAiPageTest extends TestCase
         $this->app->instance('env', $environment);
         Http::preventStrayRequests();
 
-        $this->get(route('bino-ai.index'))
+        $this->get(route('bino-ai.index', ['preview' => 'figma']))
             ->assertOk()
             ->assertSeeText('Bino AI')
+            ->assertSeeText('Layanan percakapan Bino AI belum tersedia.')
+            ->assertDontSeeText('Contoh percakapan')
             ->assertDontSeeText('Aktif')
             ->assertDontSeeText('Sampurasun')
             ->assertDontSeeText('Kampung Ladang & River Citengah')
@@ -48,15 +55,18 @@ class BinoAiPageTest extends TestCase
             ->assertDontSeeText('640 ulasan')
             ->assertDontSeeText('15.000')
             ->assertDontSeeText('Rekomendasi Terverifikasi')
-            ->assertDontSeeText('Dinas Pariwisata Sumedang');
+            ->assertDontSeeText('Dinas Pariwisata Sumedang')
+            ->assertDontSeeText('Hotel Keluarga')
+            ->assertDontSeeText('Penginapan');
     }
 
     public function test_bino_ai_is_the_current_page_and_links_to_home_and_categories(): void
     {
         $response = $this->get(route('bino-ai.index'))
             ->assertOk()
-            ->assertSee('aria-label="Navigasi Bino AI"', false)
+            ->assertSee('aria-label="Navigasi utama"', false)
             ->assertSee('href="'.route('home').'"', false)
+            ->assertSee('href="'.route('wisata.index').'"', false)
             ->assertSee('href="'.route('kategori.index').'"', false);
 
         $href = preg_quote(route('bino-ai.index'), '~');
@@ -77,7 +87,8 @@ class BinoAiPageTest extends TestCase
             );
         }
 
-        $this->assertMatchesRegularExpression('~<input\b[^>]*\sdisabled(?:\s|>)~', $response->getContent());
+        $this->assertMatchesRegularExpression('~<textarea\b[^>]*\sdisabled(?:\s|>)~', $response->getContent());
+        $response->assertSee('for="bino-message"', false)->assertDontSee('type="submit"', false);
     }
 
     public function test_bino_ai_page_rejects_post_requests(): void

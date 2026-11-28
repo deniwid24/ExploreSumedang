@@ -55,3 +55,24 @@ shell?.querySelectorAll('[data-es-password-toggle]').forEach((toggle) => {
         toggle.setAttribute('aria-pressed', String(reveal));
     });
 });
+
+shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
+    const controls = gallery.querySelector('[data-es-gallery-controls]');
+    if (!controls) return;
+
+    const slides = Array.from(gallery.querySelectorAll('[data-es-gallery-slide]'));
+    const status = controls.querySelector('[data-es-gallery-status]');
+    let current = 0;
+
+    const show = (position) => {
+        slides[current].hidden = true;
+        current = (position + slides.length) % slides.length;
+        slides[current].hidden = false;
+        status.textContent = `Foto ${current + 1} dari ${slides.length}`;
+    };
+
+    slides.slice(1).forEach((slide) => { slide.hidden = true; });
+    controls.querySelector('[data-es-gallery-prev]').addEventListener('click', () => show(current - 1));
+    controls.querySelector('[data-es-gallery-next]').addEventListener('click', () => show(current + 1));
+    controls.hidden = false;
+});

@@ -107,13 +107,18 @@ class PublicCatalog
             'summary' => $record->summary,
             'image' => $cover ? ['url' => $cover->public_url, 'alt' => $cover->alt_text ?? ''] : null,
             'badge' => $record->is_demo ? 'Data demo' : null,
-            'price' => match (true) {
-                $price === null => null,
-                (float) $price === 0.0 => 'Gratis',
-                default => 'Rp '.number_format((float) $price, str_ends_with($price, '.00') ? 0 : 2, ',', '.'),
-            },
+            'price' => self::ticketPrice($price),
             'whatsappUrl' => $destination ? null : $record->whatsapp_url,
             'mapsUrl' => $destination ? null : $record->maps_url,
         ];
+    }
+
+    public static function ticketPrice(?string $price): ?string
+    {
+        return match (true) {
+            $price === null => null,
+            (float) $price === 0.0 => 'Gratis',
+            default => 'Rp '.number_format((float) $price, str_ends_with($price, '.00') ? 0 : 2, ',', '.'),
+        };
     }
 }

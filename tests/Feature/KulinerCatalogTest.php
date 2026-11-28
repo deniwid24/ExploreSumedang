@@ -97,7 +97,8 @@ class KulinerCatalogTest extends TestCase
         $detailUrl = route('umkm.show', $business->slug);
 
         $this->get($liveUrl)->assertOk()->assertSee('href="'.$detailUrl.'"', false);
-        $this->get($detailUrl)->assertOk()->assertViewIs('umkm.show-kuliner')->assertViewHas('isPreview', false);
+        $this->get($detailUrl)->assertOk()->assertViewIs('umkm.show')->assertViewHas('isPreview', false)
+            ->assertDontSeeText('Menu & Produk Unggulan Toko');
         $this->get($liveUrl.'&preview=figma')->assertOk()
             ->assertSeeText('PNSEAFOOD Tanjungsari')
             ->assertDontSee('href="'.$detailUrl.'"', false)

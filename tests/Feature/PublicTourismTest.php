@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\DestinationImage;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -209,13 +210,20 @@ class PublicTourismTest extends TestCase
             'longitude' => '107.9210000',
         ]);
         DestinationImage::factory()->for($destination)->create(['path' => 'destinations/example.jpg', 'alt_text' => 'Galeri destinasi contoh', 'caption' => 'Foto contoh']);
+        DestinationImage::factory()->for($destination)->create(['path' => 'destinations/gallery.jpg', 'sort_order' => 1, 'alt_text' => null]);
 
         $response = $this->get(route('wisata.show', $destination->slug))->assertOk()->assertViewIs('wisata.show');
 
         $response->assertSee('Bukit Contoh')->assertSee('Deskripsi destinasi contoh.')->assertSee('Panorama Alam')
             ->assertSee('Alamat demonstrasi Sumedang')->assertSee('15.000')->assertSee('08:00')->assertSee('17:00')
             ->assertSee('Galeri destinasi contoh')->assertSee('Foto contoh')->assertSee('destinations/example.jpg', false)
-            ->assertSee('Lihat di Google Maps');
+            ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=-6.8580000%2C107.9210000"', false)
+            ->assertSee('aria-label="Kembali ke katalog wisata"', false)
+            ->assertSee('aria-label="Foto berikutnya"', false)
+            ->assertSeeText('Foto 1 dari 2')
+            ->assertSee('alt="Foto Bukit Contoh 2"', false)
+            ->assertSeeText('Belum ada rating')
+            ->assertDontSeeText('Buka Sekarang');
         $this->assertTrue($response->viewData('destination')->relationLoaded('category'));
         $this->assertTrue($response->viewData('destination')->relationLoaded('images'));
     }
@@ -224,7 +232,24 @@ class PublicTourismTest extends TestCase
     {
         $destination = $this->published(['ticket_price' => null, 'opening_hours' => null, 'latitude' => null, 'longitude' => null]);
 
-        $this->get(route('wisata.show', $destination->slug))->assertOk()->assertSee('Belum tersedia')->assertDontSee('Lihat di Google Maps');
+        $this->get(route('wisata.show', $destination->slug))->assertOk()
+            ->assertSee('Belum tersedia')
+            ->assertSeeText('Foto belum tersedia')
+            ->assertSeeText('Informasi fasilitas belum tersedia.')
+            ->assertSeeText('Kontak publik belum tersedia.')
+            ->assertDontSee('Lihat di Google Maps');
+    }
+
+    public function test_detail_omits_invalid_coordinates_and_creator_contact(): void
+    {
+        $creator = User::factory()->create(['email' => 'creator-private@example.test']);
+        $destination = $this->published(['created_by' => $creator->id, 'latitude' => 91, 'longitude' => 107]);
+
+        $this->get(route('wisata.show', $destination->slug))->assertOk()
+            ->assertSeeText('Koordinat belum tersedia.')
+            ->assertSeeText('Kontak publik belum tersedia.')
+            ->assertDontSee($creator->email)
+            ->assertDontSee('https://www.google.com/maps/search/');
     }
 
     public function test_a_zero_ticket_price_is_presented_as_free(): void
@@ -305,7 +330,8 @@ class PublicTourismTest extends TestCase
         DestinationImage::factory()->for($destination)->create(['disk' => 'local', 'path' => 'private-record.jpg', 'sort_order' => 0]);
         DestinationImage::factory()->for($destination)->create(['disk' => 'public', 'path' => '../private-record.jpg', 'sort_order' => 1]);
 
-        $this->get(route('wisata.show', $destination->slug))->assertOk()->assertDontSee('private-record.jpg');
+        $this->get(route('wisata.show', $destination->slug))->assertOk()->assertSeeText('Foto belum tersedia')
+            ->assertDontSee('private-record.jpg')->assertDontSee('data-es-gallery-next', false);
     }
 
     /** @param array<string, mixed> $attributes */

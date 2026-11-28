@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
+use App\Models\User;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
@@ -89,6 +90,10 @@ class PublicUmkmTest extends TestCase
             ->assertSee('href="https://wa.me/6281234567890"', false)
             ->assertSee('href="https://example.test/profil"', false)
             ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=-6.8500000%2C107.9200000"', false)
+            ->assertSee('href="'.route('umkm.index', ['category' => $business->category->slug]).'" aria-label="Kembali ke katalog usaha"', false)
+            ->assertSeeText('Foto 1 dari 2')
+            ->assertSeeText('Katalog produk dan menu belum tersedia.')
+            ->assertSeeText('Belum ada rating')
             ->assertSee('Senin')->assertSee('08:00')->assertSee('17:00');
     }
 
@@ -173,6 +178,18 @@ class PublicUmkmTest extends TestCase
         $this->get(route('umkm.show', $empty->slug))->assertOk()
             ->assertSee('Foto belum tersedia')->assertDontSee('Hubungi via WhatsApp')
             ->assertDontSee('Lihat di Google Maps')->assertDontSee('Jam operasional');
+    }
+
+    public function test_public_contact_does_not_use_account_fields_or_invalid_phone_data(): void
+    {
+        $owner = User::factory()->create(['email' => 'owner-private@example.test']);
+        $business = $this->published(['owner_id' => $owner->id, 'contact_phone' => 'private@example.test']);
+
+        $this->get(route('umkm.show', $business->slug))->assertOk()
+            ->assertSeeText('Kontak publik belum tersedia.')
+            ->assertDontSee($owner->email)
+            ->assertDontSee($business->contact_phone)
+            ->assertDontSee('https://wa.me/');
     }
 
     /** @param array<string, mixed> $attributes */

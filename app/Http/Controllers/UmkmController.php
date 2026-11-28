@@ -122,18 +122,16 @@ class UmkmController extends Controller
 
         abort_unless($business->slug === $slug, 404);
 
-        if ($business->name !== 'PNSEAFOOD'
-            || $business->district !== 'Tanjungsari'
-            || $business->category->slug !== 'kuliner'
-            || $business->is_demo) {
-            return view('umkm.show', ['business' => $business]);
-        }
-
-        $isPreview = app()->environment(['local', 'testing']) && $request->query('preview') === 'figma';
+        $isPreview = app()->environment(['local', 'testing'])
+            && $request->query('preview') === 'figma'
+            && $business->name === 'PNSEAFOOD'
+            && $business->district === 'Tanjungsari'
+            && $business->category->slug === 'kuliner'
+            && ! $business->is_demo;
         $data = ['business' => $business, 'isPreview' => $isPreview];
 
         return $isPreview
             ? response()->view('umkm.show-kuliner', $data, headers: ['Cache-Control' => 'private, no-store'])
-            : view('umkm.show-kuliner', $data);
+            : view('umkm.show', $data);
     }
 }

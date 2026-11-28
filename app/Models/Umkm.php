@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasPublicMapsUrl;
 use Database\Factories\UmkmFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Umkm extends Model
 {
     /** @use HasFactory<UmkmFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasPublicMapsUrl, SoftDeletes;
 
     protected $table = 'umkms';
 
@@ -50,9 +51,9 @@ class Umkm extends Model
     protected function whatsappUrl(): Attribute
     {
         return Attribute::make(get: function (): ?string {
-            $phone = trim((string) $this->contact_phone);
+            $phone = $this->public_phone;
 
-            if (! preg_match('/\A\+?[0-9][0-9 ().-]*\z/', $phone)) {
+            if ($phone === null) {
                 return null;
             }
 
@@ -69,18 +70,14 @@ class Umkm extends Model
     }
 
     /** @return Attribute<string|null, never> */
-    protected function mapsUrl(): Attribute
+    protected function publicPhone(): Attribute
     {
         return Attribute::make(get: function (): ?string {
-            $latitude = $this->getRawOriginal('latitude');
-            $longitude = $this->getRawOriginal('longitude');
+            $phone = trim((string) $this->contact_phone);
+            $digits = preg_replace('/[^0-9]/', '', $phone);
 
-            if (! is_numeric($latitude) || ! is_numeric($longitude)
-                || abs((float) $latitude) > 90 || abs((float) $longitude) > 180) {
-                return null;
-            }
-
-            return 'https://www.google.com/maps/search/?api=1&query='.rawurlencode($this->latitude.','.$this->longitude);
+            return preg_match('/\A\+?[0-9][0-9 ().-]*\z/', $phone)
+                && strlen($digits) >= 7 && strlen($digits) <= 15 ? $phone : null;
         });
     }
 

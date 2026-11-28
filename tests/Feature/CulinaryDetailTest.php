@@ -61,11 +61,12 @@ class CulinaryDetailTest extends TestCase
 
         $this->get(route('umkm.show', ['slug' => $business->slug, 'preview' => 'figma']))
             ->assertOk()
-            ->assertViewIs('umkm.show-kuliner')
+            ->assertViewIs('umkm.show')
             ->assertViewHas('isPreview', false)
             ->assertSeeText($business->description)
             ->assertSeeText($business->address)
             ->assertSeeText('09.00–14.00')
+            ->assertSeeText('Katalog produk dan menu belum tersedia.')
             ->assertDontSeeText('Menu & Produk Unggulan Toko')
             ->assertDontSeeText('REKOMENDASI BINO AI')
             ->assertDontSeeText('ulasan terverifikasi')
@@ -81,9 +82,10 @@ class CulinaryDetailTest extends TestCase
 
         $this->get(route('umkm.show', ['slug' => $business->slug] + $query))
             ->assertOk()
-            ->assertViewIs('umkm.show-kuliner')
+            ->assertViewIs('umkm.show')
             ->assertViewHas('isPreview', false)
-            ->assertDontSeeText('Menu & Produk Unggulan Toko');
+            ->assertDontSeeText('Menu & Produk Unggulan Toko')
+            ->assertDontSee('data:image/webp;base64,', false);
     }
 
     #[TestWith([['name' => 'PnSeafood'], []], 'business name')]
