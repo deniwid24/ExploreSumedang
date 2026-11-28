@@ -1,0 +1,109 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Destination;
+use App\Models\User;
+use Dom\HTMLDocument;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\MessageBag;
+use Illuminate\Support\ViewErrorBag;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Concerns\UsesIsolatedDatabase;
+use Tests\TestCase;
+
+class ExploreV2LayoutTest extends TestCase
+{
+    use UsesIsolatedDatabase;
+
+    public function test_public_layout_shows_partner_registration_only_when_available(): void
+    {
+        $category = Category::factory()->destination()->create(['slug' => 'wisata-alam']);
+        $destination = Destination::factory()->for($category)->create(['status' => 'published', 'published_at' => now()->subDay()]);
+        $details = route('wisata.show', $destination->slug);
+        $registration = route('partner-applications.create');
+
+        $response = $this->get($details)->assertOk()->assertDontSee($registration);
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $this->assertNotNull($document->querySelector('body.es-v2--public'));
+        $this->assertNotNull($document->querySelector('a.es-skip[href="#konten"]'));
+        $this->assertNotNull($document->querySelector('button[aria-controls="es-main-drawer"][aria-expanded="false"]'));
+        $this->assertNotNull($document->querySelector('dialog#es-main-drawer[aria-labelledby]'));
+        $this->assertNull($document->querySelector('.es-public-header a[href*="penginapan"]'));
+
+        config([
+            'partner-registration.enabled' => true,
+            'partner-registration.terms_version' => 'test-1',
+            'partner-registration.terms_url' => 'https://example.com/syarat',
+            'partner-registration.category_slugs.destination' => [$category->slug],
+        ]);
+
+        $this->get($details)->assertOk()->assertSee($registration);
+        $this->actingAs(User::factory()->create())->get($details)
+            ->assertOk()
+            ->assertDontSee($registration)
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee('name="_token"', false);
+    }
+
+    public function test_login_uses_the_auth_layout_and_preserves_its_form_contract(): void
+    {
+        $response = $this->get(route('login'))->assertOk();
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $form = $document->querySelector('body.es-v2--auth form');
+
+        $this->assertNotNull($form);
+        $this->assertSame('POST', $form->getAttribute('method'));
+        $this->assertSame(route('login.store'), $form->getAttribute('action'));
+        $this->assertNotNull($form->querySelector('input[name="_token"]'));
+        $this->assertNotNull($form->querySelector('input[name="remember"][type="checkbox"]:not([checked])'));
+        $this->assertNotNull($form->querySelector('input#password[type="password"][autocomplete="current-password"]:not([value])'));
+        $this->assertNotNull($form->querySelector('button[type="button"][aria-controls="password"][aria-pressed="false"][hidden]'));
+    }
+
+    #[TestWith(['admin'])]
+    #[TestWith(['mitra'])]
+    public function test_workspace_renders_navigation_once_with_only_existing_destinations(string $role): void
+    {
+        $user = User::factory()->create(['role' => $role]);
+        $response = $this->actingAs($user)->get(route($role.'.dashboard'))->assertOk();
+
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $this->assertNotNull($document->querySelector('body.es-v2--'.$role));
+        $this->assertSame($user->name, $document->querySelector('.es-workspace__identity')->textContent);
+        $links = $document->querySelectorAll('.es-workspace__navigation a');
+        $this->assertCount(1, $links);
+        $this->assertSame(route($role.'.dashboard'), $links->item(0)->getAttribute('href'));
+        $this->assertSame('page', $links->item(0)->getAttribute('aria-current'));
+        $logout = $document->querySelector('.es-workspace__menu form');
+        $this->assertSame('POST', $logout->getAttribute('method'));
+        $this->assertSame(route('logout'), $logout->getAttribute('action'));
+        $this->assertNotNull($logout->querySelector('input[name="_token"]'));
+    }
+
+    public function test_field_components_preserve_semantics_and_escape_values(): void
+    {
+        view()->share('errors', (new ViewErrorBag)->put('default', new MessageBag(['note' => ['Catatan tidak valid.']])));
+
+        $html = Blade::render(<<<'BLADE'
+            <x-explore.auth-field name="group" id="group-id" label="Kategori" control="select"
+                :options="['wisata' => 'Wisata']" value="wisata" disabled required />
+            <x-explore.auth-field name="note" id="note-id" label="Catatan" control="textarea"
+                hint="Tulis catatan singkat." :value="$note" aria-describedby="extra" />
+            <x-explore.status-badge tone="warning">Menunggu</x-explore.status-badge>
+            <x-explore.table-region label="Data usaha"><table><tr><th>Usaha</th></tr></table></x-explore.table-region>
+            BLADE, ['note' => 'Nama <lokal>'], deleteCachedView: true);
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+        $this->assertNotNull($document->querySelector('label[for="group-id"]'));
+        $this->assertNotNull($document->querySelector('select#group-id[name="group"][disabled][required] option[selected]'));
+        $note = $document->querySelector('textarea#note-id');
+        $this->assertSame('Nama <lokal>', $note->textContent);
+        $this->assertSame('true', $note->getAttribute('aria-invalid'));
+        $this->assertSame('extra note-id-hint note-id-error', $note->getAttribute('aria-describedby'));
+        $this->assertSame('Catatan tidak valid.', $document->querySelector('#note-id-error')->textContent);
+        $this->assertNotNull($document->querySelector('.es-badge.es-tone--warning'));
+        $this->assertNotNull($document->querySelector('[role="region"][tabindex="0"][aria-label="Data usaha"] table'));
+    }
+}

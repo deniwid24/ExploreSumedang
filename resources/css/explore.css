@@ -1,6 +1,6 @@
 @import 'tailwindcss' source(none);
 
-@source '../views/layouts/public.blade.php';
+@source '../views/layouts';
 @source '../views/home.blade.php';
 @source '../views/wisata';
 @source '../views/umkm';

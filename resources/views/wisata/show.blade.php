@@ -1,4 +1,6 @@
-@extends('layouts.public')
+@extends('layouts.public-v2')
+@section('back-url', route('wisata.index'))
+@section('back-label', 'Kembali ke katalog wisata')
 @section('title', $destination->name)
 @section('content')
     <article class="explore-container py-9 sm:py-14">
