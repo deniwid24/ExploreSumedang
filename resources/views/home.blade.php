@@ -3,40 +3,47 @@
 @section('title', 'Beranda')
 
 @section('content')
-    <div class="es-container es-catalog-page">
+    <div class="es-container es-catalog-page es-home-page">
         <x-explore.search-form compact catalog-route="kategori.index" prefix="beranda"
-            search-label="Cari nama wisata atau usaha di rekomendasi" search-placeholder="Cari di rekomendasi"
+            search-label="Cari nama wisata atau usaha di rekomendasi" search-placeholder="Cari wisata, kuliner, kerajinan..."
             search-button="Cari rekomendasi" aria-label="Pencarian rekomendasi" />
 
         <x-explore.catalog-categories :items="$catalogCategories" />
 
         <section class="es-home-hero" aria-labelledby="beranda-title">
             <h1 id="beranda-title">Jelajahi Pesona Sumedang</h1>
-            <p>Temukan tempat wisata, kuliner, oleh-oleh, dan kerajinan lokal.</p>
+            <p>Jelajahi keindahan alam Sumedang, kuliner khas, kerajinan lokal, dan oleh-oleh. Temukan tempat dan usaha yang sudah tayang di katalog ExploreSumedang.</p>
             <a class="es-button es-button--secondary" href="{{ route('bino-ai.index') }}">Tanya Bino AI <span aria-hidden="true">→</span></a>
         </section>
 
         <section class="es-catalog-section" aria-labelledby="pilihan-title">
             <div class="es-catalog-heading">
-                <h2 id="pilihan-title">Rekomendasi Pilihan</h2>
-                <a class="es-button es-button--secondary" href="{{ route('kategori.index') }}">Lihat kategori</a>
+                <div>
+                    <h2 id="pilihan-title">Rekomendasi Pilihan</h2>
+                    <p>Wisata dan usaha yang sudah tayang</p>
+                </div>
+                <a class="es-home-all" href="{{ route('kategori.index') }}">Lihat semua<span aria-hidden="true">›</span></a>
             </div>
-            <x-explore.catalog-grid :cards="$cards" />
+            <x-explore.catalog-grid :cards="$cards" :home-labels="array_column($catalogCategories, 'label', 'key')" />
+        </section>
+
+        <section class="es-home-fact" aria-labelledby="fact-title">
+            <span class="es-home-fact__icon" aria-hidden="true"><x-explore.figma-icon name="lamp" /></span>
+            <div>
+                <h2 id="fact-title">Tahukah Anda?</h2>
+                <p>Waduk Jatigede di Sumedang menampung air dari Sungai Cimanuk. Airnya dimanfaatkan untuk irigasi dan penyediaan air baku.</p>
+            </div>
         </section>
 
         @guest('web')
             <section class="es-home-partner" aria-labelledby="kemitraan-title">
                 <div>
-                    <h2 id="kemitraan-title">Promosikan usaha Anda</h2>
-                    @if($registrationAvailable)
-                        <p>Ajukan kemitraan untuk menampilkan usaha lokal Anda di ExploreSumedang.</p>
-                    @else
-                        <p>Pendaftaran mitra belum dibuka.</p>
-                    @endif
+                    <span class="es-home-partner__badge">UMKM Naik Kelas</span>
+                    <h2 id="kemitraan-title">Ingin Usaha Anda Lebih Terkenal?</h2>
+                    <p>Promosikan kuliner, destinasi wisata, atau toko Anda melalui katalog ExploreSumedang.</p>
                 </div>
-                @if($registrationAvailable)
-                    <a class="es-button es-button--primary" href="{{ route('partner-applications.create') }}">Daftar Mitra</a>
-                @endif
+                <x-explore.partner-registration-link :available="$registrationAvailable" status-id="home-partner-status"
+                    class="es-button es-button--primary" show-chevron />
             </section>
         @endguest
     </div>

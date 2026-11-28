@@ -1,4 +1,4 @@
-@props(['card', 'showContact' => false])
+@props(['card', 'showContact' => false, 'homeLabels' => null])
 
 <article class="es-card es-catalog-card" data-object-type="{{ $card['objectType'] }}" data-object-id="{{ $card['objectId'] }}">
     <a class="es-catalog-card__link" href="{{ $card['detailUrl'] }}" aria-labelledby="kartu-{{ $card['objectType'] }}-{{ $card['objectId'] }}">
@@ -11,7 +11,7 @@
                     <span>Foto belum tersedia</span>
                 </div>
             @endif
-            <x-explore.status-badge tone="success" :class="'es-catalog-card__category es-catalog-card__category--'.$card['categoryKey']">{{ $card['category'] }}</x-explore.status-badge>
+            <x-explore.status-badge tone="success" :class="'es-catalog-card__category es-catalog-card__category--'.$card['categoryKey']">{{ $homeLabels[$card['categoryKey']] ?? $card['category'] }}</x-explore.status-badge>
         </div>
         <div class="es-catalog-card__body">
             <h3 id="kartu-{{ $card['objectType'] }}-{{ $card['objectId'] }}">{{ $card['title'] }}</h3>
@@ -26,13 +26,22 @@
             @if($showContact && $card['summary'])
                 <p class="es-catalog-card__summary">{{ $card['summary'] }}</p>
             @endif
-            @if($card['price'])
+            @if($homeLabels === null && $card['price'])
                 <p class="es-catalog-card__price"><span>Tiket masuk</span> {{ $card['price'] }}</p>
             @endif
             @if($card['badge'])
                 <x-explore.status-badge tone="warning">{{ $card['badge'] }}</x-explore.status-badge>
             @endif
         </div>
+        @if($homeLabels !== null)
+            <div class="es-home-card-meta">
+                @if($card['price'])
+                    <p class="es-catalog-card__price"><span>Tiket masuk</span> {{ $card['price'] }}</p>
+                @else
+                    <p>Belum ada rating</p>
+                @endif
+            </div>
+        @endif
     </a>
 
     @if($showContact && ($card['whatsappUrl'] || $card['mapsUrl']))

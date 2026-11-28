@@ -17,8 +17,9 @@ class ExploreV2LayoutTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_public_layout_shows_partner_registration_only_when_available(): void
+    public function test_public_layout_shows_partner_registration_link_or_availability_disclosure(): void
     {
+        config(['partner-registration.enabled' => false]);
         $category = Category::factory()->destination()->create(['slug' => 'wisata-alam']);
         $destination = Destination::factory()->for($category)->create(['status' => 'published', 'published_at' => now()->subDay()]);
         $details = route('wisata.show', $destination->slug);
@@ -29,7 +30,17 @@ class ExploreV2LayoutTest extends TestCase
         $this->assertNotNull($document->querySelector('body.es-v2--public'));
         $this->assertNotNull($document->querySelector('a.es-skip[href="#konten"]'));
         $this->assertNotNull($document->querySelector('button[aria-controls="es-main-drawer"][aria-expanded="false"]'));
-        $this->assertNotNull($document->querySelector('dialog#es-main-drawer[aria-labelledby]'));
+        $drawer = $document->querySelector('dialog#es-main-drawer[aria-labelledby]');
+        $this->assertNotNull($drawer);
+        $this->assertSame('Menu Navigasi', trim($drawer->querySelector('h2')->textContent));
+        $this->assertSame(route('home'), $drawer->querySelector('.es-brand')->getAttribute('href'));
+        $this->assertSame(route('login'), $document->querySelector('.es-public-login')->getAttribute('href'));
+        $menu = $document->querySelector('nav[aria-label="Navigasi utama"] > ul');
+        $entry = $menu->querySelector('li:last-child details:not([open])');
+        $this->assertSame('Daftar Mitra', trim($entry->querySelector('summary')->textContent));
+        $this->assertSame('Tentang Kami & Layanan', trim($menu->querySelector('li:nth-last-child(2) a')->textContent));
+        $this->assertNotNull($entry->querySelector('summary[aria-describedby="nav-partner-status"] .es-figma-icon--partner'));
+        $this->assertSame('Pendaftaran mitra belum dibuka.', $entry->querySelector('#nav-partner-status')->textContent);
         $this->assertNull($document->querySelector('.es-public-header a[href*="penginapan"]'));
 
         config([
@@ -39,7 +50,12 @@ class ExploreV2LayoutTest extends TestCase
             'partner-registration.category_slugs.destination' => [$category->slug],
         ]);
 
-        $this->get($details)->assertOk()->assertSee($registration);
+        $available = $this->get($details)->assertOk()->assertSee($registration);
+        $document = HTMLDocument::createFromString($available->getContent(), LIBXML_NOERROR);
+        $link = $document->querySelector('nav[aria-label="Navigasi utama"] > ul > li:last-child a.es-partner-registration__trigger');
+        $this->assertSame($registration, $link->getAttribute('href'));
+        $this->assertNotNull($link->querySelector('.es-figma-icon--partner'));
+        $this->assertNull($document->getElementById('nav-partner-status'));
         $this->actingAs(User::factory()->create())->get($details)
             ->assertOk()
             ->assertDontSee($registration)

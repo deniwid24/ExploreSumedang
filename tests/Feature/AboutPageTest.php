@@ -32,7 +32,7 @@ class AboutPageTest extends TestCase
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
         $current = $document->querySelectorAll('nav[aria-label="Navigasi utama"] [aria-current="page"]');
         $this->assertCount(1, $current);
-        $this->assertSame('Tentang Kami', trim($current->item(0)->textContent));
+        $this->assertSame('Tentang Kami & Layanan', trim($current->item(0)->textContent));
         $this->assertSame(route('about.index'), $current->item(0)->getAttribute('href'));
 
         $services = $document->querySelector('.es-about__services');

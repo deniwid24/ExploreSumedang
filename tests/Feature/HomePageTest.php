@@ -22,10 +22,11 @@ class HomePageTest extends TestCase
         $this->get(route('home'))->assertOk()->assertViewIs('home')
             ->assertSeeInOrder([
                 'role="search"', 'aria-label="Kategori utama"', 'Jelajahi Pesona Sumedang', 'Tanya Bino AI',
-                'Rekomendasi Pilihan', 'Belum ada rekomendasi', 'Promosikan usaha Anda',
+                'Rekomendasi Pilihan', 'Belum ada rekomendasi', 'Tahukah Anda?', 'Ingin Usaha Anda Lebih Terkenal?',
             ], false)
             ->assertSee('Pendaftaran mitra belum dibuka.')
-            ->assertDontSee('Tahukah Anda?')
+            ->assertSeeText('Sungai Cimanuk')
+            ->assertDontSee(route('partner-applications.create'))
             ->assertDontSee('Portal Resmi')
             ->assertDontSee('/mahasiswa')
             ->assertDontSee('KampusData')
@@ -56,6 +57,7 @@ class HomePageTest extends TestCase
             ->assertDontSee('images/home/nabawadatala.webp')
             ->assertDontSee('Usaha Draf')
             ->assertDontSee('Usaha Diarsipkan')
+            ->assertSeeText('Belum ada rating')
             ->assertDontSee('120+ ulasan')
             ->assertDontSee('Terverifikasi');
 
@@ -67,18 +69,29 @@ class HomePageTest extends TestCase
     public function test_partner_cta_uses_availability_and_only_links_to_partner_registration(): void
     {
         config([
-            'partner-registration.enabled' => true,
+            'partner-registration.enabled' => false,
             'partner-registration.terms_version' => 'test-v2',
             'partner-registration.terms_url' => 'https://example.test/terms',
             'partner-registration.category_slugs.umkm' => ['kuliner'],
         ]);
 
         $href = 'href="'.route('partner-applications.create').'"';
-        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
         Category::factory()->umkm()->create(['slug' => 'kuliner']);
-        $this->get(route('home'))->assertOk()
+        $closed = $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        $document = HTMLDocument::createFromString($closed->getContent(), LIBXML_NOERROR);
+        $summary = $document->querySelector('.es-home-partner details:not([open]) > summary[aria-describedby="home-partner-status"]');
+        $this->assertSame('Daftar Mitra', $summary->querySelector('span:nth-child(2)')->textContent);
+        $this->assertSame('Pendaftaran mitra belum dibuka.', $document->getElementById('home-partner-status')->textContent);
+
+        config(['partner-registration.enabled' => true, 'partner-registration.category_slugs.umkm' => ['tidak-ada']]);
+        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        config(['partner-registration.category_slugs.umkm' => ['kuliner']]);
+        $available = $this->get(route('home'))->assertOk()
             ->assertSee($href, false)->assertSeeText('Daftar Mitra')
             ->assertDontSee('href="'.route('register').'"', false);
+        $document = HTMLDocument::createFromString($available->getContent(), LIBXML_NOERROR);
+        $this->assertSame(route('partner-applications.create'), $document->querySelector('.es-home-partner a.es-partner-registration__trigger')->getAttribute('href'));
+        $this->assertNull($document->getElementById('home-partner-status'));
 
         config(['partner-registration.terms_url' => 'http://example.test/terms']);
         $this->get(route('home'))->assertOk()->assertDontSee($href, false);
@@ -98,7 +111,7 @@ class HomePageTest extends TestCase
             'Beranda' => route('home'),
             'Kategori' => route('kategori.index'),
             'Bino AI' => route('bino-ai.index'),
-            'Tentang Kami' => route('about.index'),
+            'Tentang Kami & Layanan' => route('about.index'),
             'Wisata' => route('wisata.index'),
             'Kuliner' => route('umkm.index', ['category' => 'kuliner']),
             'Oleh-Oleh' => route('umkm.index', ['category' => 'oleh-oleh']),

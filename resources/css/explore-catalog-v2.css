@@ -17,8 +17,7 @@
     line-height: 1.3;
 }
 
-.es-v2 .es-catalog-intro p,
-.es-v2 .es-home-partner p {
+.es-v2 .es-catalog-intro p {
     margin-block-start: var(--es-space-2);
     color: var(--es-muted);
 }
@@ -163,43 +162,6 @@
 .es-v2 .es-catalog-icon--wisata { --es-sprite-index: 6; }
 .es-v2 .es-catalog-icon--kerajinan { --es-sprite-index: 7; }
 .es-v2 .es-catalog-icon--oleh-oleh { --es-sprite-index: 8; }
-
-.es-v2 .es-home-hero,
-.es-v2 .es-home-partner {
-    padding: clamp(1.25rem, 1rem + 2.5vw, 2.75rem);
-    border-radius: var(--es-radius-card);
-}
-
-.es-v2 .es-home-hero {
-    color: var(--es-surface);
-    background: linear-gradient(160deg, #446B58, var(--es-sidebar-deep) 85%);
-}
-
-.es-v2 .es-home-hero h1 {
-    max-inline-size: 17ch;
-}
-
-.es-v2 .es-home-hero .es-button {
-    border-radius: 1.5rem;
-}
-
-.es-v2 .es-home-hero p {
-    max-inline-size: 40ch;
-    margin-block: var(--es-space-2) var(--es-space-4);
-}
-
-.es-v2 .es-home-hero :focus-visible {
-    outline-color: var(--es-surface);
-}
-
-.es-v2 .es-home-partner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--es-space-4);
-    background: var(--es-success-surface);
-}
 
 .es-v2 .es-catalog-section {
     display: grid;
