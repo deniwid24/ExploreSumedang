@@ -63,18 +63,15 @@ class KulinerCatalogTest extends TestCase
         $draft = Umkm::factory()->for($category)->create(['name' => 'Warung Privat']);
 
         $this->get(route('umkm.index', ['category' => 'kuliner', 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.kuliner')
+            ->assertOk()->assertViewIs('catalog.index')
             ->assertSeeText('Warung Publik')
             ->assertSeeText('Jalan Pasar, Cimalaka')
             ->assertSeeText('Hidangan warung dari katalog.')
             ->assertSee('umkm/warung-publik.webp')
-            ->assertSeeText('Harga belum tersedia')
-            ->assertSeeText('Menampilkan 1 usaha kuliner')
-            ->assertSeeText('Urutan: Terbaru')
-            ->assertSee('placeholder="Cari nama usaha kuliner..."', false)
+            ->assertSeeText('Menampilkan 1–1 dari 1 usaha kuliner')
+            ->assertSee('placeholder="Cari nama usaha kuliner"', false)
             ->assertSee('href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer"', false)
             ->assertSee('href="'.route('umkm.show', 'warung-publik').'"', false)
-            ->assertSeeText('Detail Kuliner')
             ->assertDontSeeText('Warung Privat')
             ->assertDontSeeText('Sentra Resmi')
             ->assertDontSeeText('35+ Sentra Kuliner Terverifikasi')
@@ -122,8 +119,7 @@ class KulinerCatalogTest extends TestCase
             ->assertSee('&lt;strong&gt;Warung&lt;/strong&gt;', false)
             ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
             ->assertDontSee('<img src=x onerror=alert(1)>', false)
-            ->assertDontSee('href="https://wa.me/', false)
-            ->assertSee('disabled aria-label="Hubungi WA belum tersedia"', false);
+            ->assertDontSee('href="https://wa.me/', false);
     }
 
     #[TestWith([null], 'missing category')]
@@ -150,11 +146,11 @@ class KulinerCatalogTest extends TestCase
         $this->get(route('kategori.index'))->assertOk()->assertSee('href="'.$canonicalUrl.'"', false);
         $this->get(route('umkm.index', ['category' => $alias->slug, 'preview' => 'figma']))
             ->assertOk()->assertViewIs('umkm.index');
-        $this->get($canonicalUrl)->assertOk()->assertViewIs('umkm.kuliner')
+        $this->get($canonicalUrl)->assertOk()->assertViewIs('catalog.index')
             ->assertSeeText('Belum ada usaha kuliner yang dipublikasikan');
         $this->get($canonicalUrl.'&q=tidak-ada')->assertOk()->assertSeeText('Usaha kuliner tidak ditemukan')
             ->assertSee('href="'.$canonicalUrl.'">Reset pencarian', false)
-            ->assertSee('href="'.$canonicalUrl.'" aria-current="true">Semua', false);
+            ->assertSee('aria-current="page"', false);
     }
 
     public function test_name_search_keeps_the_canonical_category_on_nine_item_pages(): void
@@ -169,9 +165,9 @@ class KulinerCatalogTest extends TestCase
 
         $filters = ['category' => 'kuliner', 'q' => 'Warung'];
         $response = $this->get(route('umkm.index', $filters + ['preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.kuliner')->assertViewHas('isPreview', false)
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
             ->assertSee('name="category" value="kuliner"', false)
-            ->assertSee('aria-label="Halaman katalog kuliner"', false)
+            ->assertSee('aria-label="Halaman katalog usaha kuliner"', false)
             ->assertSee('rel="next"', false)
             ->assertDontSeeText('Warung Luar Kategori')
             ->assertDontSeeText('Dapur Uji');

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\DestinationImage;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -29,21 +30,24 @@ class PublicTourismTest extends TestCase
         $newest = $this->published(['name' => 'Wisata Terbaru', 'published_at' => now()->subDay()]);
         Destination::factory()->create(['name' => 'Draft Rahasia']);
 
-        $response = $this->get(route('home'))->assertOk()->assertViewIs('home');
-
-        $this->assertSame([$newest->id, $second->id, $middle->id], $response->viewData('destinations')->modelKeys());
-        $response->assertSee('Wisata Terbaru')->assertDontSee($oldest->name)->assertDontSee('Draft Rahasia');
-        foreach ($response->viewData('destinations') as $destination) {
-            $this->assertTrue($destination->relationLoaded('category'));
-            $this->assertTrue($destination->relationLoaded('images'));
+        $previousLazyLoadingSetting = Model::preventsLazyLoading();
+        Model::preventLazyLoading();
+        try {
+            $response = $this->get(route('home'))->assertOk()->assertViewIs('home');
+        } finally {
+            Model::preventLazyLoading($previousLazyLoadingSetting);
         }
+
+        $this->assertSame([$newest->id, $second->id, $middle->id], $response->viewData('cards')->pluck('objectId')->all());
+        $response->assertSee('Wisata Terbaru')->assertDontSee($oldest->name)->assertDontSee('Draft Rahasia');
+        $this->assertSame(route('wisata.show', $newest->slug), $response->viewData('cards')->first()['detailUrl']);
     }
 
     public function test_catalog_has_an_empty_state_before_any_destination_is_published(): void
     {
         Destination::factory()->create();
 
-        $response = $this->get(route('wisata.index'))->assertOk()->assertViewIs('wisata.index');
+        $response = $this->get(route('wisata.index'))->assertOk()->assertViewIs('catalog.index');
 
         $this->assertSame(0, $response->viewData('destinations')->total());
         $response->assertSee('Belum ada wisata yang dipublikasikan');
@@ -81,7 +85,7 @@ class PublicTourismTest extends TestCase
             ->assertSee('Rp 7.500')
             ->assertSee('destinations/puncak-katalog.jpg')
             ->assertSee(route('wisata.show', $destination->slug))
-            ->assertSee(route('wisata.index', ['category' => $category->slug]))
+            ->assertSee('value="'.$category->slug.'"', false)
             ->assertDontSee('28+ Destinasi Terverifikasi')
             ->assertDontSee('310+ ulasan')
             ->assertDontSee('data:image/webp;base64,', false);
@@ -100,8 +104,7 @@ class PublicTourismTest extends TestCase
         $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->modelKeys());
         $this->assertSame('Bukit', $response->viewData('filters')['q']);
         $response->assertSee('Bukit Hijau')->assertDontSee('Bukit Cerita')->assertDontSee('Danau Teduh');
-        $response->assertSee(route('wisata.index', ['q' => 'Bukit', 'category' => 'budaya']))
-            ->assertSee('name="category" value="alam"', false);
+        $response->assertSee('value="budaya"', false)->assertSee('value="alam" selected', false);
     }
 
     public function test_search_does_not_interpret_sql_input_as_a_query(): void
@@ -112,6 +115,16 @@ class PublicTourismTest extends TestCase
 
         $this->assertSame(0, $response->viewData('destinations')->total());
         $response->assertSee('Wisata tidak ditemukan');
+    }
+
+    public function test_search_treats_wildcards_as_literal_characters(): void
+    {
+        $matching = $this->published(['name' => 'Alam 100% Asri']);
+        $this->published(['name' => 'Alam 100 Asri']);
+
+        $response = $this->get(route('wisata.index', ['q' => '100%']))->assertOk();
+
+        $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->modelKeys());
     }
 
     public function test_catalog_pagination_retains_valid_search_and_category_filters(): void
@@ -256,7 +269,7 @@ class PublicTourismTest extends TestCase
         $home = $this->get(route('home'))->assertOk();
         $catalog = $this->get(route('wisata.index'))->assertOk();
 
-        $this->assertFalse($home->viewData('destinations')->contains('id', $destination->id));
+        $this->assertFalse($home->viewData('cards')->contains('objectId', $destination->id));
         $this->assertSame(0, $catalog->viewData('destinations')->total());
         $this->get(route('wisata.show', $destination->slug))->assertNotFound();
     }

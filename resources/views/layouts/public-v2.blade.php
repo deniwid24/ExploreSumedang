@@ -17,7 +17,15 @@
             'current' => request()->routeIs('umkm.index') && request()->query('category') === $slug,
         ];
     }
-    $registrationAvailable = auth('web')->guest() && $partnerRegistration->isAvailable();
+    if (isset($catalogCategories)) {
+        $catalogLinks = [];
+        foreach ($catalogCategories as $category) {
+            if ($category['href'] !== null) {
+                $catalogLinks[] = $category + ['current' => ($catalogKey ?? null) === $category['key']];
+            }
+        }
+    }
+    $registrationAvailable ??= auth('web')->guest() && $partnerRegistration->isAvailable();
 @endphp
 
 <x-explore.v2-shell :title="trim($__env->yieldContent('title', 'Beranda'))" theme="public">
@@ -60,7 +68,7 @@
     <x-explore.drawer id="es-main-drawer" />
     <main id="konten" class="es-public-main" tabindex="-1">@yield('content')</main>
 
-    <footer class="es-public-footer">
+    <footer class="es-public-footer" id="tentang">
         <div class="es-container es-public-footer__content">
             <div>
                 <a href="{{ route('home') }}">ExploreSumedang</a>

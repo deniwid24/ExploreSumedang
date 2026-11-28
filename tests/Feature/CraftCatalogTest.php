@@ -40,7 +40,7 @@ class CraftCatalogTest extends TestCase
         $detailUrl = route('umkm.show', $match->slug);
         $response = $this->get(route('umkm.index', ['category' => 'kerajinan', 'q' => ' 100% ']))
             ->assertOk()
-            ->assertViewIs('umkm.kerajinan')
+            ->assertViewIs('catalog.index')
             ->assertViewHas('craftCategoryAvailable', true)
             ->assertSeeText($match->name)
             ->assertSee('/storage/umkms/craft.webp')
@@ -65,13 +65,12 @@ class CraftCatalogTest extends TestCase
         }
 
         $url = route('umkm.index', ['category' => 'kerajinan']);
-        $result = $this->get($url)->assertOk()->assertViewIs('umkm.kerajinan')
+        $result = $this->get($url)->assertOk()->assertViewIs('catalog.index')
             ->assertViewHas('craftCategoryAvailable', false)->assertDontSeeText('Anyaman Cikeruh');
         $this->assertSame(0, $result->viewData('businesses')->total());
 
-        $directory = $this->get(route('kategori.index'))->assertOk()->viewData('cards')->firstWhere('key', 'kerajinan');
-        $this->assertSame($url, $directory['url']);
-        $this->assertNull($directory['publishedCount']);
+        $directory = $this->get(route('kategori.index'))->assertOk()->viewData('catalogCategories');
+        $this->assertNull(collect($directory)->firstWhere('key', 'kerajinan')['href']);
     }
 
     public function test_active_empty_craft_category_does_not_replace_the_general_or_other_category_catalogs(): void
@@ -81,7 +80,7 @@ class CraftCatalogTest extends TestCase
         $business = Umkm::factory()->for($otherCategory)->create(['status' => 'published', 'published_at' => now()]);
 
         $result = $this->get(route('umkm.index', ['category' => 'kerajinan']))->assertOk()
-            ->assertViewIs('umkm.kerajinan')->assertViewHas('craftCategoryAvailable', true);
+            ->assertViewIs('catalog.index')->assertViewHas('craftCategoryAvailable', true);
         $this->assertSame(0, $result->viewData('businesses')->total());
 
         $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index')->assertSeeText($business->name);

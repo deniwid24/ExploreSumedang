@@ -53,11 +53,10 @@ class SouvenirCatalogTest extends TestCase
         Umkm::factory()->for($category)->create(['name' => 'Toko Pribadi']);
 
         $this->get(route('umkm.index', ['category' => $category->slug, 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.oleh-oleh')
+            ->assertOk()->assertViewIs('catalog.index')
             ->assertSeeText('Toko Publik')
             ->assertSeeText('Jalan Pasar, Pamulihan')
             ->assertSeeText('Ringkasan usaha dari katalog.')
-            ->assertSeeText('Harga belum tersedia')
             ->assertSee('umkm/toko-publik.webp')
             ->assertSee(route('umkm.show', $business->slug))
             ->assertSee('href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer"', false)
@@ -92,9 +91,7 @@ class SouvenirCatalogTest extends TestCase
             ->assertDontSee('<img src=x onerror=alert(3)>', false)
             ->assertDontSee('javascript:alert(1)', false)
             ->assertDontSee('href="https://wa.me/', false)
-            ->assertDontSee('href="https://www.google.com/maps/search/', false)
-            ->assertSee('disabled aria-label="WhatsApp belum tersedia"', false)
-            ->assertSee('disabled aria-label="Rute belum tersedia"', false);
+            ->assertDontSee('href="https://www.google.com/maps/search/', false);
     }
 
     #[TestWith([null], 'missing')]
@@ -122,8 +119,8 @@ class SouvenirCatalogTest extends TestCase
             ->assertOk()->assertViewIs('umkm.index');
 
         $url = route('umkm.index', ['category' => 'oleh-oleh']);
-        $this->get($url)->assertOk()->assertViewIs('umkm.oleh-oleh')->assertSeeText('Belum ada usaha oleh-oleh yang dipublikasikan');
-        $this->get($url.'&q=tidak-ada')->assertOk()->assertSeeText('Oleh-oleh tidak ditemukan')
+        $this->get($url)->assertOk()->assertViewIs('catalog.index')->assertSeeText('Belum ada usaha oleh-oleh yang dipublikasikan');
+        $this->get($url.'&q=tidak-ada')->assertOk()->assertSeeText('Usaha oleh-oleh tidak ditemukan')
             ->assertSee('href="'.$url.'">Reset pencarian', false);
     }
 
@@ -139,7 +136,7 @@ class SouvenirCatalogTest extends TestCase
 
         $filters = ['category' => $category->slug, 'q' => 'Ubi'];
         $response = $this->get(route('umkm.index', $filters + ['preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.oleh-oleh')->assertViewHas('isPreview', false)
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
             ->assertDontSeeText('Ubi Luar Kategori')
             ->assertSee('name="category" value="oleh-oleh"', false)
             ->assertSee('rel="next"', false);
@@ -147,7 +144,7 @@ class SouvenirCatalogTest extends TestCase
         $this->assertSame(10, $businesses->total());
         $this->assertCount(9, $businesses->items());
 
-        $this->get($businesses->nextPageUrl())->assertOk()->assertViewIs('umkm.oleh-oleh')
+        $this->get($businesses->nextPageUrl())->assertOk()->assertViewIs('catalog.index')
             ->assertSeeText('Ubi 1')->assertDontSeeText('Ubi 10');
         $this->get(route('umkm.index', $filters + ['page' => 3]))->assertNotFound();
     }

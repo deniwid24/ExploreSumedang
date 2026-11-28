@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\PublicCatalog;
 use App\Http\Requests\UmkmSearchRequest;
 use App\Models\Category;
-use App\Models\Umkm;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -17,12 +18,13 @@ class UmkmController extends Controller
 
     private const CULINARY_CATEGORY_SLUG = 'kuliner';
 
-    public function index(UmkmSearchRequest $request): View|Response
+    public function index(UmkmSearchRequest $request, PublicCatalog $catalog): View|Response
     {
         $filters = $request->filters();
         $isCraftCatalog = $filters['category'] === UmkmSearchRequest::CRAFT_CATEGORY_SLUG;
         $craftCategory = null;
-        $businesses = Umkm::query()->publiclyVisible()->with(['category', 'images']);
+        $isV2Catalog = isset(PublicCatalog::BUSINESSES[$filters['category']]);
+        $businesses = $catalog->businesses(includeLodging: ! $isV2Catalog && $filters['category'] !== '');
 
         if ($filters['q'] !== '') {
             $name = strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']);
@@ -63,12 +65,14 @@ class UmkmController extends Controller
 
             return $isPreview
                 ? response()->view('umkm.kerajinan', $data, headers: ['Cache-Control' => 'private, no-store'])
-                : view('umkm.kerajinan', $data);
+                : $this->catalogView($catalog, $data);
         }
 
         $data = [
             'businesses' => $businesses,
             'categories' => Category::query()->where('type', 'umkm')->where('is_active', true)
+                ->when($filters['category'] === '', fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
+                ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $filters,
         ];
@@ -87,19 +91,33 @@ class UmkmController extends Controller
                 && $filters['q'] === ''
                 && $businesses->onFirstPage();
 
-            return $isPreview
-                ? response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
+            if ($isPreview) {
+                return response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store']);
+            }
+
+            return $isV2Catalog
+                ? $this->catalogView($catalog, $data + ['isPreview' => false])
                 : view($catalogView, $data + ['isPreview' => false]);
         }
 
         return view('umkm.index', $data);
     }
 
-    public function show(Request $request, string $slug): View|Response
+    private function catalogView(PublicCatalog $catalog, array $data): View
+    {
+        return view('catalog.index', $data + [
+            'catalogKey' => $data['filters']['category'],
+            'catalogCategories' => $catalog->categories(),
+            'paginator' => $data['businesses'],
+            'cards' => $data['businesses']->getCollection()->map($catalog->card(...)),
+        ]);
+    }
+
+    public function show(Request $request, string $slug, PublicCatalog $catalog): View|Response
     {
         abort_if(strlen($slug) > 180, 404);
 
-        $business = Umkm::query()->publiclyVisible()->with(['category', 'images'])
+        $business = $catalog->businesses(includeLodging: true)
             ->where('slug', $slug)->firstOrFail();
 
         abort_unless($business->slug === $slug, 404);

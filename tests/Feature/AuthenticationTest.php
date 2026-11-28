@@ -14,9 +14,9 @@ class AuthenticationTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_public_navigation_and_forms_offer_login_and_registration(): void
+    public function test_public_navigation_offers_login_and_legacy_auth_forms_keep_csrf(): void
     {
-        $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertSee(route('register'));
+        $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertDontSee(route('register'));
         $this->get(route('login'))->assertOk()->assertSee('autocomplete="current-password"', false)->assertSee('name="_token"', false);
         $this->get(route('register'))->assertOk()->assertSee('name="password_confirmation"', false)->assertSee('name="_token"', false);
     }

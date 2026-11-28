@@ -73,8 +73,7 @@ class LodgingCatalogTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('category');
 
-        $cards = $this->get(route('kategori.index'))->assertOk()->viewData('cards')->keyBy('key');
-        $this->assertSame(route('wisata.index'), $cards['penginapan']['url']);
+        $this->get(route('kategori.index'))->assertOk()->assertDontSeeText('Penginapan');
     }
 
     public function test_lodging_view_is_selected_only_by_the_exact_slug(): void
@@ -82,11 +81,11 @@ class LodgingCatalogTest extends TestCase
         Category::factory()->destination()->create(['slug' => 'penginapan']);
         $other = Category::factory()->destination()->create(['name' => 'Penginapan', 'slug' => 'penginapan-lain']);
 
-        $cards = $this->get(route('kategori.index'))->assertOk()->viewData('cards')->keyBy('key');
-        $this->assertSame(route('wisata.index', ['category' => 'penginapan']), $cards['penginapan']['url']);
-        $this->get($cards['penginapan']['url'])->assertOk()->assertViewIs('wisata.penginapan');
+        $url = route('wisata.index', ['category' => 'penginapan']);
+        $this->get(route('kategori.index'))->assertOk()->assertDontSee($url);
+        $this->get($url)->assertOk()->assertViewIs('wisata.penginapan');
 
-        $this->get(route('wisata.index'))->assertOk()->assertViewIs('wisata.index');
+        $this->get(route('wisata.index'))->assertOk()->assertViewIs('catalog.index');
         $this->get(route('wisata.index', ['category' => $other->slug, 'preview' => 'figma']))
             ->assertOk()->assertViewIs('wisata.index')->assertViewHas('isPreview', false);
     }

@@ -118,13 +118,13 @@ class JasaLokalCatalogTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('category');
     }
 
-    public function test_directory_prefers_the_canonical_slug_and_alternate_slug_uses_the_general_view(): void
+    public function test_directory_omits_local_services_and_direct_routes_remain_available(): void
     {
         $alias = Category::factory()->umkm()->create(['slug' => 'jasa-lokal-alias', 'name' => 'Jasa Lokal']);
         Category::factory()->umkm()->create(['slug' => 'jasa-lokal']);
         $categoryUrl = route('umkm.index', ['category' => 'jasa-lokal']);
 
-        $this->get(route('kategori.index'))->assertOk()->assertSee('href="'.$categoryUrl.'"', false);
+        $this->get(route('kategori.index'))->assertOk()->assertDontSee('href="'.$categoryUrl.'"', false);
         $this->get(route('umkm.index', ['category' => $alias->slug, 'preview' => 'figma']))
             ->assertOk()->assertViewIs('umkm.index');
         $this->get($categoryUrl)->assertOk()->assertSeeText('Belum ada penyedia jasa yang dipublikasikan');

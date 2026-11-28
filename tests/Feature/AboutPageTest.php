@@ -94,13 +94,14 @@ class AboutPageTest extends TestCase
         $this->mock(HomeController::class, function ($mock): void {
             $mock->shouldReceive('__invoke')->once()->andReturnUsing(fn () => view('home', [
                 'cards' => collect(),
-                'categories' => collect(),
+                'catalogCategories' => [],
+                'registrationAvailable' => false,
             ]));
         });
 
         $response = $this->get(route('home'))->assertOk();
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
         $this->assertCount(1, $document->querySelectorAll('[id="tentang"]'));
-        $this->assertSame('Tahukah Anda?', $document->getElementById('fact-title')->textContent);
+        $this->assertNotNull($document->querySelector('#tentang a[href="'.route('about.index').'"]'));
     }
 }

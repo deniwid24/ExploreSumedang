@@ -5,8 +5,9 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Umkm;
+use App\Models\UmkmImage;
+use App\Models\User;
 use Dom\HTMLDocument;
-use Illuminate\Support\Facades\Route;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
@@ -14,101 +15,111 @@ class HomePageTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_public_home_renders_the_figma_sections_in_order(): void
+    public function test_public_home_follows_the_v2_section_order(): void
     {
-        $response = $this->get(route('home'))->assertOk()->assertViewIs('home')
-            ->assertSeeInOrder([
-                'Jelajahi Pesona Sumedang',
-                'Kategori Cepat',
-                'UMKM Naik Kelas',
-                'Rekomendasi & Terfavorit',
-                'Tahukah Anda?',
-                'Navigasi Beranda',
-            ])
-            ->assertSee('Belum ada rekomendasi yang dipublikasikan.')
-            ->assertDontSee('Navigasi utama')
-            ->assertDontSee('/mahasiswa')
-            ->assertDontSee('KampusData');
+        config(['partner-registration.enabled' => false]);
 
-        if (Route::has('login') && Route::has('register')) {
-            $response->assertSee(route('login'))->assertSee(route('register'));
-        } else {
-            $this->assertMatchesRegularExpression('/class="home-account"\s+aria-disabled="true"/', $response->getContent());
-            $this->assertMatchesRegularExpression('/class="home-register"\s+aria-disabled="true"/', $response->getContent());
-        }
+        $this->get(route('home'))->assertOk()->assertViewIs('home')
+            ->assertSeeInOrder([
+                'role="search"', 'aria-label="Kategori utama"', 'Jelajahi Pesona Sumedang', 'Tanya Bino AI',
+                'Rekomendasi Pilihan', 'Belum ada rekomendasi', 'Promosikan usaha Anda',
+            ], false)
+            ->assertSee('Pendaftaran mitra belum dibuka.')
+            ->assertDontSee('Tahukah Anda?')
+            ->assertDontSee('Portal Resmi')
+            ->assertDontSee('/mahasiswa')
+            ->assertDontSee('KampusData')
+            ->assertDontSee(route('register'));
     }
 
-    public function test_home_places_public_records_in_reference_order_without_inventing_review_data(): void
+    public function test_home_uses_distinct_public_record_identities_and_their_own_media_without_mock_ratings(): void
     {
-        $culinary = Category::factory()->umkm()->create(['name' => 'Kuliner', 'slug' => 'kuliner']);
+        $culinary = Category::factory()->umkm()->create(['slug' => 'kuliner']);
         $tourism = Destination::factory()->create([
             'name' => 'Nabawadatala', 'district' => 'Citengah', 'status' => 'published', 'published_at' => now(),
         ]);
         $business = Umkm::factory()->for($culinary)->create([
             'name' => 'PNSEAFOOD', 'district' => 'Tanjungsari', 'status' => 'published', 'published_at' => now(),
         ]);
-        Umkm::factory()->for($culinary)->create(['name' => 'Kopi Geulis']);
-        Umkm::factory()->for($culinary)->create([
-            'name' => 'Anyaman Cikeruh', 'district' => 'Lokasi berbeda', 'status' => 'published', 'published_at' => now(),
-        ]);
+        UmkmImage::factory()->for($business)->create(['disk' => 'local', 'path' => 'umkm/private-photo.webp']);
+        UmkmImage::factory()->for($business)->create(['path' => 'umkm/attached-photo.webp', 'sort_order' => 1]);
+        Umkm::factory()->for($culinary)->create(['name' => 'Usaha Draf']);
+        Umkm::factory()->for($culinary)->create(['name' => 'Usaha Diarsipkan', 'status' => 'archived', 'published_at' => now()->subDay()]);
 
-        $this->get(route('home'))->assertOk()
-            ->assertSeeInOrder([$business->name, $tourism->name])
-            ->assertSee(route('umkm.index', ['category' => $culinary->slug]))
+        $response = $this->get(route('home'))->assertOk()
             ->assertSee(route('umkm.show', $business->slug))
             ->assertSee(route('wisata.show', $tourism->slug))
-            ->assertSee('images/home/pnseafood.webp')
-            ->assertSee('images/home/nabawadatala.webp')
-            ->assertSee('Anyaman Cikeruh')
-            ->assertDontSee('images/home/anyaman-cikeruh.webp')
-            ->assertDontSee('Kopi Geulis')
+            ->assertSee('umkm/attached-photo.webp')
+            ->assertDontSee('umkm/private-photo.webp')
+            ->assertSee('Foto belum tersedia')
+            ->assertDontSee('images/home/pnseafood.webp')
+            ->assertDontSee('images/home/nabawadatala.webp')
+            ->assertDontSee('Usaha Draf')
+            ->assertDontSee('Usaha Diarsipkan')
             ->assertDontSee('120+ ulasan')
             ->assertDontSee('Terverifikasi');
+
+        $cards = $response->viewData('cards');
+        $this->assertSame(['destination', 'umkm'], $cards->pluck('objectType')->all());
+        $this->assertSame([$tourism->id, $business->id], $cards->pluck('objectId')->all());
     }
 
-    public function test_catalogs_keep_the_public_shell_and_home_css_is_only_loaded_on_home(): void
+    public function test_partner_cta_uses_availability_and_only_links_to_partner_registration(): void
     {
-        $this->get(route('wisata.index'))->assertOk()
-            ->assertSee('Navigasi utama')->assertDontSee('explore-home');
-        $this->get(route('umkm.index'))->assertOk()
-            ->assertSee('Navigasi utama')->assertDontSee('explore-home');
+        config([
+            'partner-registration.enabled' => true,
+            'partner-registration.terms_version' => 'test-v2',
+            'partner-registration.terms_url' => 'https://example.test/terms',
+            'partner-registration.category_slugs.umkm' => ['kuliner'],
+        ]);
+
+        $href = 'href="'.route('partner-applications.create').'"';
+        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        Category::factory()->umkm()->create(['slug' => 'kuliner']);
+        $this->get(route('home'))->assertOk()
+            ->assertSee($href, false)->assertSeeText('Daftar Mitra')
+            ->assertDontSee('href="'.route('register').'"', false);
+
+        config(['partner-registration.terms_url' => 'http://example.test/terms']);
+        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        config(['partner-registration.terms_url' => 'https://example.test/terms']);
+        $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()
+            ->assertDontSee($href, false)
+            ->assertSee('action="'.route('logout').'"', false)
+            ->assertSee('name="_token"', false);
     }
 
-    public function test_desktop_navigation_links_and_current_page_follow_the_public_route(): void
+    public function test_v2_primary_navigation_links_track_the_active_page(): void
     {
-        $expectedLinks = [
+        foreach (['kuliner', 'oleh-oleh', 'kerajinan'] as $slug) {
+            Category::factory()->umkm()->create(['slug' => $slug]);
+        }
+        $links = [
             'Beranda' => route('home'),
             'Kategori' => route('kategori.index'),
-            'Wisata' => route('wisata.index'),
-            'UMKM' => route('umkm.index'),
             'Bino AI' => route('bino-ai.index'),
-            'Tentang' => route('about.index'),
+            'Tentang Kami' => route('about.index'),
+            'Wisata' => route('wisata.index'),
+            'Kuliner' => route('umkm.index', ['category' => 'kuliner']),
+            'Oleh-Oleh' => route('umkm.index', ['category' => 'oleh-oleh']),
+            'Kerajinan' => route('umkm.index', ['category' => 'kerajinan']),
         ];
 
-        $activeLinksByRoute = [
-            'home' => 'Beranda',
-            'kategori.index' => 'Kategori',
-            'wisata.index' => 'Wisata',
-            'umkm.index' => 'UMKM',
-            'bino-ai.index' => 'Bino AI',
-            'about.index' => 'Tentang',
-        ];
-
-        foreach ($activeLinksByRoute as $route => $current) {
-            $response = $this->get(route($route))->assertOk();
+        foreach (['Beranda', 'Kategori', 'Wisata', 'Kuliner', 'Oleh-Oleh', 'Kerajinan'] as $current) {
+            $response = $this->get($links[$current])->assertOk()->assertDontSee('explore-home');
             $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
-            $navigation = $document->querySelector('[data-desktop-navigation]');
-            $this->assertNotNull($navigation, $route);
+            $navigation = $document->querySelector('nav[aria-label="Navigasi utama"]');
+            $this->assertNotNull($navigation, $current);
 
-            $links = [];
+            $actual = [];
             foreach ($navigation->querySelectorAll('a') as $link) {
-                $links[trim($link->textContent)] = $link->getAttribute('href');
+                $actual[trim($link->textContent)] = $link->getAttribute('href');
             }
 
-            $activeLinks = $navigation->querySelectorAll('[aria-current]');
-            $this->assertSame($expectedLinks, $links, $route);
-            $this->assertCount(1, $activeLinks, $route);
-            $this->assertSame($current, $activeLinks->item(0)?->textContent, $route);
+            $active = $navigation->querySelectorAll('[aria-current="page"]');
+            $this->assertSame($links, $actual, $current);
+            $this->assertCount(1, $active, $current);
+            $this->assertSame($current, trim($active->item(0)->textContent), $current);
         }
     }
 }

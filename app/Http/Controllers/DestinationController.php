@@ -2,24 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\PublicCatalog;
 use App\Http\Requests\DestinationSearchRequest;
 use App\Models\Category;
-use App\Models\Destination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class DestinationController extends Controller
 {
-    private const LODGING_CATEGORY_SLUG = 'penginapan';
-
-    public function index(DestinationSearchRequest $request): View|Response
+    public function index(DestinationSearchRequest $request, PublicCatalog $catalog): View|Response
     {
         $filters = $request->filters();
-        $destinations = Destination::query()->publiclyVisible()->with(['category', 'images']);
+        $isLodgingCatalog = $filters['category'] === PublicCatalog::LODGING;
+        $legacyLodging = $isLodgingCatalog || ($filters['category'] !== ''
+            && PublicCatalog::lodgingCategories(Category::query()->where('type', 'destination')->where('is_active', true))
+                ->where('slug', $filters['category'])->exists());
+        $destinations = $catalog->destinations(includeLodging: $legacyLodging);
 
         if ($filters['q'] !== '') {
-            $destinations->where('name', 'like', '%'.$filters['q'].'%');
+            $name = strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']);
+            $destinations->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$name.'%']);
         }
 
         if ($filters['category'] !== '') {
@@ -35,12 +38,12 @@ class DestinationController extends Controller
         $data = [
             'destinations' => $destinations,
             'categories' => Category::query()->where('type', 'destination')->where('is_active', true)
+                ->when(! $legacyLodging, fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
+                ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $filters,
         ];
 
-        $isLodgingCatalog = $filters['category'] === self::LODGING_CATEGORY_SLUG
-            && $data['categories']->contains(fn (Category $category): bool => $category->slug === self::LODGING_CATEGORY_SLUG);
         $catalogView = $isLodgingCatalog ? 'wisata.penginapan' : 'wisata.index';
         $isPreview = app()->environment(['local', 'testing'])
             && $request->query('preview') === 'figma'
@@ -48,17 +51,29 @@ class DestinationController extends Controller
             && ($filters['category'] === '' || $isLodgingCatalog)
             && $destinations->onFirstPage();
 
-        return $isPreview
-            ? response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store'])
-            : view($catalogView, $data + ['isPreview' => false]);
+        if ($isPreview) {
+            return response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store']);
+        }
+
+        if ($legacyLodging) {
+            return view($catalogView, $data + ['isPreview' => false]);
+        }
+
+        return view('catalog.index', $data + [
+            'catalogKey' => 'wisata',
+            'catalogCategories' => $catalog->categories(),
+            'paginator' => $destinations,
+            'cards' => $destinations->getCollection()->map($catalog->card(...)),
+            'isPreview' => false,
+        ]);
     }
 
-    public function show(string $slug): View
+    public function show(string $slug, PublicCatalog $catalog): View
     {
         abort_if(strlen($slug) > 180, 404);
 
         return view('wisata.show', [
-            'destination' => Destination::query()->publiclyVisible()->with(['category', 'images'])
+            'destination' => $catalog->destinations(includeLodging: true)
                 ->where('slug', $slug)->firstOrFail(),
         ]);
     }

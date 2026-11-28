@@ -12,9 +12,8 @@ class PublicUmkmTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_catalog_has_an_empty_state_and_home_links_to_it(): void
+    public function test_generic_legacy_catalog_keeps_its_empty_state(): void
     {
-        $this->get(route('home'))->assertOk()->assertSee('href="'.route('umkm.index').'"', false);
         $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index')
             ->assertSee('Belum ada UMKM yang dipublikasikan');
     }
