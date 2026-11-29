@@ -63,6 +63,7 @@ shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
     const slides = Array.from(gallery.querySelectorAll('[data-es-gallery-slide]'));
     const markers = controls.querySelectorAll('[data-es-gallery-marker]');
     const status = controls.querySelector('[data-es-gallery-status]');
+    const counter = controls.querySelector('[data-es-gallery-counter]');
     let current = 0;
 
     const show = (position) => {
@@ -72,6 +73,7 @@ shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
         slides[current].hidden = false;
         markers[current]?.classList.add('is-current');
         status.textContent = `Foto ${current + 1} dari ${slides.length}`;
+        if (counter) counter.textContent = `${current + 1} / ${slides.length} Foto`;
     };
 
     slides.slice(1).forEach((slide) => { slide.hidden = true; });
@@ -79,3 +81,35 @@ shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
     controls.querySelector('[data-es-gallery-next]').addEventListener('click', () => show(current + 1));
     controls.hidden = false;
 });
+
+const detailDock = shell?.querySelector('[data-es-detail-dock]');
+const detailActions = shell?.querySelector('#aksi-detail');
+
+if (detailDock && detailActions) {
+    const dockableViewport = window.matchMedia('(width < 48rem) and (height >= 25rem)');
+    const scrollport = shell.querySelector('[data-es-detail-scrollport]');
+    const skipLink = shell.querySelector('[data-es-detail-skip]');
+    const actionStart = document.createComment('Detail actions');
+    detailActions.before(actionStart);
+
+    const updateDetailDock = () => {
+        const docked = dockableViewport.matches;
+        const previousFocus = document.activeElement;
+        const restoreFocus = detailActions.contains(previousFocus) || previousFocus === skipLink;
+        const scrollTop = shell.classList.contains('es-detail-docked') ? scrollport.scrollTop : window.scrollY;
+
+        if (docked) detailDock.append(detailActions);
+        else actionStart.after(detailActions);
+
+        detailDock.hidden = skipLink.hidden = !docked;
+        shell.classList.toggle('es-detail-docked', docked);
+        if (docked) scrollport.tabIndex = 0;
+        else scrollport.removeAttribute('tabindex');
+        if (docked) scrollport.scrollTo({ top: scrollTop, behavior: 'instant' });
+        else window.scrollTo({ top: scrollTop, behavior: 'instant' });
+        if (restoreFocus) (previousFocus === skipLink && !docked ? detailActions : previousFocus).focus({ preventScroll: true });
+    };
+
+    dockableViewport.addEventListener('change', updateDetailDock);
+    updateDetailDock();
+}

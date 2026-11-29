@@ -36,11 +36,15 @@
                 </div>
             @endif
             <x-explore.button variant="secondary" icon type="button" aria-label="Foto sebelumnya" data-es-gallery-prev>
-                <span aria-hidden="true">‹</span>
+                <x-explore.figma-icon name="previous" detail />
             </x-explore.button>
-            <p role="status" aria-atomic="true" data-es-gallery-status>Foto 1 dari {{ $photos->count() }}</p>
+            <p class="es-media-gallery__counter">
+                <x-explore.figma-icon name="camera" detail />
+                <span class="sr-only" role="status" aria-atomic="true" data-es-gallery-status>Foto 1 dari {{ $photos->count() }}</span>
+                <span aria-hidden="true" data-es-gallery-counter>1 / {{ $photos->count() }} Foto</span>
+            </p>
             <x-explore.button variant="secondary" icon type="button" aria-label="Foto berikutnya" data-es-gallery-next>
-                <span aria-hidden="true">›</span>
+                <x-explore.figma-icon name="next" detail />
             </x-explore.button>
         </div>
     @endif

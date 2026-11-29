@@ -30,6 +30,7 @@
     $catalogHeader = trim($__env->yieldContent('catalog-header'));
     $catalogDirectory = $catalogHeader === 'directory';
     $catalogListing = $catalogHeader !== '' && !$catalogDirectory;
+    $detailHeader = $__env->hasSection('detail-header');
     $registrationMessage = auth('web')->check() && $partnerRegistration->isAvailable()
         ? 'Keluar dari akun untuk mengajukan pendaftaran mitra.'
         : 'Pendaftaran mitra belum dibuka.';
@@ -37,12 +38,13 @@
     $referenceHeader = $hasBackLink || request()->routeIs('kategori.index', 'bino-ai.index', 'about.index');
 @endphp
 
-<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome" :local-fonts="$catalogHeader !== ''">
+<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome" :local-fonts="$catalogHeader !== '' || $detailHeader">
     <header @class([
         'es-public-header',
         'es-public-header--home' => $isHome,
-        'es-public-header--reference' => $referenceHeader && $catalogHeader === '',
-        'es-public-header--back' => $hasBackLink && !$catalogListing,
+        'es-public-header--reference' => $referenceHeader && $catalogHeader === '' && !$detailHeader,
+        'es-public-header--back' => $hasBackLink && !$catalogListing && !$detailHeader,
+        'es-public-header--detail' => $detailHeader,
         'es-public-header--catalog-directory' => $catalogDirectory,
         'es-public-header--catalog-listing' => $catalogListing,
         'es-public-header--catalog-craft' => $catalogHeader === 'kerajinan',
@@ -50,7 +52,9 @@
         <div class="es-container es-public-header__bar">
             @if($hasBackLink)
                 <a class="es-button es-button--secondary es-button--icon es-public-header__back" href="{{ trim($__env->yieldContent('back-url')) }}" aria-label="{{ trim($__env->yieldContent('back-label', 'Kembali')) }}">
-                    @if($catalogListing)
+                    @if($detailHeader)
+                        <x-explore.figma-icon name="back" detail />
+                    @elseif($catalogListing)
                         <img src="{{ asset('images/kategori/'.($catalogHeader === 'kerajinan' ? 'back-kerajinan.svg' : 'back.svg')) }}" alt="">
                     @else
                         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -60,7 +64,7 @@
                 </a>
                 @unless($catalogListing)<x-explore.drawer-trigger id="es-main-drawer" />@endunless
             @endif
-            <div class="es-public-header__brand"><x-explore.brand :original="$isHome || $catalogHeader !== ''" /></div>
+            <div class="es-public-header__brand"><x-explore.brand :original="$isHome || $catalogHeader !== '' || $detailHeader" /></div>
             <div class="es-public-header__dock" data-es-drawer-dock>
                 <div class="es-public-header__menu" data-es-drawer-content>
                     <nav class="es-public-header__navigation" aria-label="Navigasi utama">
@@ -94,6 +98,10 @@
     </header>
 
     <x-explore.drawer id="es-main-drawer" public :catalog-directory="$catalogDirectory" />
+    @if($detailHeader)
+        <a class="es-skip" href="#aksi-detail" data-es-detail-skip hidden>Lewati ke rute dan kontak</a>
+        <div class="es-detail-scrollport" data-es-detail-scrollport role="region" aria-label="Konten detail">
+    @endif
     <main id="konten" class="es-public-main" tabindex="-1">@yield('content')</main>
 
     <footer class="es-public-footer" id="tentang">
@@ -105,4 +113,8 @@
             <a href="{{ route('about.index') }}">Tentang Kami</a>
         </div>
     </footer>
+    @if($detailHeader)
+        </div>
+        <div class="es-detail-dock" data-es-detail-dock hidden></div>
+    @endif
 </x-explore.v2-shell>

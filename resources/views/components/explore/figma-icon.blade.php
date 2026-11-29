@@ -1,6 +1,8 @@
-@props(['name', 'original' => false])
+@props(['name', 'original' => false, 'detail' => false])
 
-@if($original)
+@if($detail)
+    <img class="es-detail-icon" src="{{ asset('images/kategori/detail/'.$name.'.svg') }}" alt="" aria-hidden="true">
+@elseif($original)
     @php
         $assetName = in_array($name, ['home', 'category', 'bino', 'about', 'partner'], true) ? 'nav-'.$name : $name;
     @endphp
