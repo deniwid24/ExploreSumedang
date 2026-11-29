@@ -1,6 +1,9 @@
-@props(['paginator', 'itemLabel' => 'wisata', 'navigationLabel' => 'Halaman katalog wisata'])
+@props(['paginator', 'itemLabel' => 'wisata', 'navigationLabel' => 'Halaman katalog wisata', 'compactSinglePage' => false])
 @if($paginator->total() > 0)
-    <div class="mt-9 flex flex-col items-center justify-between gap-5 border-t border-primary/10 pt-6 text-sm sm:flex-row">
+    <div @class([
+        'sr-only' => $compactSinglePage && !$paginator->hasPages(),
+        'mt-9 flex flex-col items-center justify-between gap-5 border-t border-primary/10 pt-6 text-sm sm:flex-row' => !$compactSinglePage || $paginator->hasPages(),
+    ])>
         <p class="text-ink/65">Menampilkan {{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }} dari {{ $paginator->total() }} {{ $itemLabel }}</p>
         @if($paginator->hasPages())
             <nav aria-label="{{ $navigationLabel }}" class="flex flex-wrap items-center justify-center gap-3">

@@ -28,12 +28,19 @@
 
     @if($photos->count() > 1)
         <div class="es-media-gallery__controls" data-es-gallery-controls hidden>
+            @if($photos->count() <= 8)
+                <div class="es-media-gallery__markers" aria-hidden="true">
+                    @foreach($photos as $photo)
+                        <span data-es-gallery-marker @class(['is-current' => $loop->first])></span>
+                    @endforeach
+                </div>
+            @endif
             <x-explore.button variant="secondary" icon type="button" aria-label="Foto sebelumnya" data-es-gallery-prev>
-                <span aria-hidden="true">←</span>
+                <span aria-hidden="true">‹</span>
             </x-explore.button>
             <p role="status" aria-atomic="true" data-es-gallery-status>Foto 1 dari {{ $photos->count() }}</p>
             <x-explore.button variant="secondary" icon type="button" aria-label="Foto berikutnya" data-es-gallery-next>
-                <span aria-hidden="true">→</span>
+                <span aria-hidden="true">›</span>
             </x-explore.button>
         </div>
     @endif

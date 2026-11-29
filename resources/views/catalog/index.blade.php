@@ -2,10 +2,10 @@
 
 @php
     $catalogTitles = [
-        'wisata' => ['Wisata Sumedang', 'Jelajahi destinasi wisata yang dapat Anda kunjungi.', 'wisata', 'wisata'],
-        'kuliner' => ['Kuliner Sumedang', 'Temukan tempat makan dan usaha kuliner lokal.', 'usaha kuliner', 'kuliner'],
-        'kerajinan' => ['Kerajinan Sumedang', 'Kenali usaha dan sentra kerajinan lokal.', 'usaha kriya', 'Kerajinan'],
-        'oleh-oleh' => ['Oleh-Oleh Sumedang', 'Temukan toko oleh-oleh dan buah tangan lokal.', 'usaha oleh-oleh', 'oleh-oleh'],
+        'wisata' => ['Destinasi Wisata Unggulan', 'Jelajahi keindahan alam Priangan, curug asri, dan rekreasi keluarga Sumedang', 'wisata', 'wisata'],
+        'kuliner' => ['Kuliner Khas Unggulan', 'Nikmati kelezatan kuliner otentik khas Tatar Sumedang dan rumah makan pilihan', 'usaha kuliner', 'kuliner'],
+        'kerajinan' => ['Kerajinan & Kriya Unggulan', 'Sentuhan seni dan kreativitas karya pengrajin lokal Sumedang, dari anyaman bambu bernilai seni hingga keramik tanah liat Priangan', 'usaha kriya', 'Kerajinan'],
+        'oleh-oleh' => ['Oleh-Oleh Khas Unggulan', 'Bawa pulang kelezatan ubi madu Cilembu, keripik gurih, dan aneka buah tangan khas Priangan Sumedang', 'usaha oleh-oleh', 'oleh-oleh'],
     ];
     [$heading, $description, $itemLabel, $emptyLabel] = $catalogTitles[$catalogKey];
     $isTourism = $catalogKey === 'wisata';
@@ -15,17 +15,22 @@
 @endphp
 
 @section('title', $heading)
+@section('catalog-header', $catalogKey)
 @section('back-url', route('kategori.index'))
 @section('back-label', 'Kembali ke kategori')
 
 @section('content')
-    <div class="es-container es-catalog-page">
+    <div class="es-container es-catalog-page es-public-catalog es-public-catalog--listing es-public-catalog--{{ $catalogKey }}">
         <x-explore.search-form compact :catalog-route="$catalogRoute" prefix="katalog" :filters="$filters"
-            :categories="$isTourism ? $categories : []" :fixed-category="$category['category'] ?? null"
+            :catalog-search-icon="$catalogKey === 'kerajinan' ? 'search-kerajinan' : 'search'"
+            :categories="$isTourism ? $categories : []" :filter-disclosure="$isTourism" :fixed-category="$category['category'] ?? null"
             :search-label="'Cari nama '.$itemLabel" :search-placeholder="'Cari nama '.$itemLabel"
             :search-button="'Cari '.$itemLabel" :aria-label="'Pencarian '.$itemLabel" />
 
-        <x-explore.catalog-categories :items="$catalogCategories" :current="$catalogKey" />
+        <div>
+            <p class="es-public-catalog__switch-title">Eksplor Kategori</p>
+            <x-explore.catalog-categories :items="$catalogCategories" :current="$catalogKey" compact />
+        </div>
 
         <section class="es-catalog-section" aria-labelledby="judul-katalog">
             <header class="es-catalog-intro">
@@ -41,11 +46,14 @@
             @if(!($craftCategoryAvailable ?? true))
                 <x-explore.empty-state empty-title="Kategori Kerajinan belum tersedia" empty-message="Jelajahi kategori lain sambil menunggu katalog Kerajinan tersedia." />
             @else
-                <x-explore.catalog-grid :cards="$cards" :show-contact="!$isTourism"
+                <x-explore.catalog-grid :cards="$cards" :show-contact="!$isTourism" :catalog-variant="$catalogKey" show-meta
                     :empty-title="$searching ? ucfirst($itemLabel).' tidak ditemukan' : 'Belum ada '.($isTourism ? 'wisata' : 'usaha '.$emptyLabel).' yang dipublikasikan'"
                     :empty-message="$searching ? 'Coba nama lain atau reset pencarian.' : 'Kunjungi kembali halaman ini untuk melihat pilihan yang tersedia.'" />
-                <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel" :navigation-label="'Halaman katalog '.$itemLabel" />
+                <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel" :navigation-label="'Halaman katalog '.$itemLabel" compact-single-page />
             @endif
         </section>
+        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI">
+            <x-explore.figma-icon name="bino" original />
+        </a>
     </div>
 @endsection

@@ -105,7 +105,9 @@ class PublicTourismTest extends TestCase
         $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->modelKeys());
         $this->assertSame('Bukit', $response->viewData('filters')['q']);
         $response->assertSee('Bukit Hijau')->assertDontSee('Bukit Cerita')->assertDontSee('Danau Teduh');
-        $response->assertSee('value="budaya"', false)->assertSee('value="alam" selected', false);
+        $response->assertSee('value="budaya"', false)->assertSee('value="alam" selected', false)
+            ->assertSee('aria-label="Ubah filter jenis wisata yang aktif"', false)
+            ->assertSeeText('Terapkan filter');
     }
 
     public function test_search_does_not_interpret_sql_input_as_a_query(): void
@@ -220,6 +222,7 @@ class PublicTourismTest extends TestCase
             ->assertSee('href="https://www.google.com/maps/search/?api=1&amp;query=-6.8580000%2C107.9210000"', false)
             ->assertSee('aria-label="Kembali ke katalog wisata"', false)
             ->assertSee('aria-label="Foto berikutnya"', false)
+            ->assertSee('data-es-gallery-marker', false)
             ->assertSeeText('Foto 1 dari 2')
             ->assertSee('alt="Foto Bukit Contoh 2"', false)
             ->assertSeeText('Belum ada rating')

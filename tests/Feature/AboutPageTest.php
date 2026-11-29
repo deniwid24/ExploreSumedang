@@ -20,12 +20,12 @@ class AboutPageTest extends TestCase
                 'Mengenal Platform',
                 'Visi',
                 'Misi',
-                'Layanan Kami',
                 'Kenali Bino AI',
                 'Kontak Kami',
                 'Kontak publik belum tersedia.',
+                'Layanan Kami',
             ])
-            ->assertSeeText('Platform independen karya kelompok mahasiswa')
+            ->assertSeeText('Proyek independen kelompok mahasiswa')
             ->assertDontSeeText('Didukung Oleh')
             ->assertDontSee('mailto:', false);
 

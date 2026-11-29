@@ -1,28 +1,35 @@
 @extends('layouts.public-v2')
 
 @section('title', 'Kategori dan Rekomendasi')
+@section('catalog-header', 'directory')
 
 @section('content')
-    <div class="es-container es-catalog-page">
-        <x-explore.search-form compact catalog-route="kategori.index" prefix="kategori"
+    <div class="es-container es-catalog-page es-public-catalog es-public-catalog--directory">
+        <x-explore.search-form compact original-icon catalog-route="kategori.index" prefix="kategori"
             :filters="['q' => $query]" search-label="Cari nama wisata atau usaha di rekomendasi"
-            search-placeholder="Cari di rekomendasi" search-button="Cari rekomendasi" aria-label="Pencarian rekomendasi" />
+            search-placeholder="Cari nama wisata atau usaha" search-button="Cari rekomendasi" aria-label="Pencarian rekomendasi" />
 
         <section aria-labelledby="kategori-title">
             <h1 id="kategori-title">Eksplor Kategori</h1>
-            <x-explore.catalog-categories :items="$catalogCategories" />
+            <x-explore.catalog-categories :items="$catalogCategories" compact />
         </section>
 
         <section class="es-catalog-section" aria-labelledby="rekomendasi-title">
             <div class="es-catalog-heading">
-                <h2 id="rekomendasi-title">{{ $query === '' ? 'Rekomendasi Pilihan' : 'Hasil pencarian rekomendasi' }}</h2>
+                <div>
+                    <h2 id="rekomendasi-title">{{ $query === '' ? 'Rekomendasi Pilihan' : 'Hasil pencarian rekomendasi' }}</h2>
+                    @if($query === '')<p>Temukan produk lokal dan destinasi di Sumedang.</p>@endif
+                </div>
                 @if($query !== '')
                     <a class="es-button es-button--secondary" href="{{ route('kategori.index') }}">Reset pencarian</a>
                 @endif
             </div>
-            <x-explore.catalog-grid :cards="$cards"
+            <x-explore.catalog-grid :cards="$cards" :home-labels="array_column($catalogCategories, 'label', 'key')" catalog-variant="directory"
                 :empty-title="$query === '' ? 'Belum ada rekomendasi' : 'Tidak ada rekomendasi yang cocok'"
                 :empty-message="$query === '' ? 'Wisata dan usaha yang sudah dipublikasikan akan muncul di sini.' : 'Coba nama lain atau jelajahi katalog melalui kategori di atas.'" />
         </section>
+        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI">
+            <x-explore.figma-icon name="bino" original />
+        </a>
     </div>
 @endsection

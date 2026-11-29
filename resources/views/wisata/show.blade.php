@@ -12,8 +12,19 @@
             <p class="es-public-muted">Informasi fasilitas belum tersedia.</p>
         </section>
 
+        <x-slot:guide>
+            <section class="es-card es-reference-guide" aria-labelledby="detail-bino">
+                <img src="{{ asset('images/bino-ai/mascot.webp') }}" width="56" height="56" alt="">
+                <div>
+                    <h2 id="detail-bino">Bino AI</h2>
+                    <p>Panduan jelajah Sumedang. Layanan percakapan belum tersedia.</p>
+                    <a class="es-reference-link" href="{{ route('bino-ai.index') }}">Lihat Bino AI <span aria-hidden="true">›</span></a>
+                </div>
+            </section>
+        </x-slot:guide>
+
         <x-slot:facts>
-            <section class="es-section-stack" aria-labelledby="detail-tickets">
+            <section class="es-section-stack es-detail__highlight" aria-labelledby="detail-tickets">
                 <h2 id="detail-tickets">Tiket masuk</h2>
                 <p class="es-detail__price">{{ \App\Http\PublicCatalog::ticketPrice($destination->ticket_price) ?? 'Belum tersedia' }}</p>
             </section>

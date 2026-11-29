@@ -61,13 +61,16 @@ shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
     if (!controls) return;
 
     const slides = Array.from(gallery.querySelectorAll('[data-es-gallery-slide]'));
+    const markers = controls.querySelectorAll('[data-es-gallery-marker]');
     const status = controls.querySelector('[data-es-gallery-status]');
     let current = 0;
 
     const show = (position) => {
         slides[current].hidden = true;
+        markers[current]?.classList.remove('is-current');
         current = (position + slides.length) % slides.length;
         slides[current].hidden = false;
+        markers[current]?.classList.add('is-current');
         status.textContent = `Foto ${current + 1} dari ${slides.length}`;
     };
 
