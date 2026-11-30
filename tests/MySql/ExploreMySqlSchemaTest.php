@@ -21,23 +21,37 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
 
     public function test_public_category_search_counts_only_published_records_on_the_guarded_mysql_connection(): void
     {
+        $this->freezeTime();
+
         $category = Category::factory()->umkm()->create(['name' => 'Kerajinan', 'slug' => 'kerajinan']);
         $business = Umkm::factory()->for($category)->create([
             'name' => 'Anyaman 100% Bambu',
             'status' => 'published',
             'published_at' => now()->subMinute(),
         ]);
+        Umkm::factory()->for($category)->create([
+            'name' => 'Anyaman 100 Bambu',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
         Umkm::factory()->for($category)->create(['name' => 'Anyaman 100% Draf']);
 
-        $response = $this->get(route('kategori.index', ['q' => '100%']))->assertOk();
-        $cards = $response->viewData('cards');
+        $craftUrl = route('umkm.index', ['category' => $category->slug]);
+        $response = $this->get(route('kategori.index', ['q' => '100%']))
+            ->assertOk()->assertViewIs('kategori.index');
+        $craftCategory = array_column($response->viewData('catalogCategories'), null, 'key')['kerajinan'];
+        $recommendation = $response->viewData('cards')->sole();
 
-        $this->assertSame(['kerajinan'], $cards->pluck('key')->all());
-        $this->assertSame(1, $cards->sole()['publishedCount']);
-        $this->assertSame(route('umkm.index', ['category' => $category->slug]), $cards->sole()['url']);
+        $this->assertSame(2, $craftCategory['publishedCount']);
+        $this->assertSame($craftUrl, $craftCategory['href']);
+        $this->assertSame('kerajinan', $recommendation['categoryKey']);
+        $this->assertSame('umkm', $recommendation['objectType']);
+        $this->assertSame($business->id, $recommendation['objectId']);
+        $this->assertSame(route('umkm.show', $business->slug), $recommendation['detailUrl']);
 
         $craft = $this->get(route('umkm.index', ['category' => $category->slug, 'q' => '100%']))
-            ->assertOk()->assertViewIs('umkm.kerajinan');
+            ->assertOk()->assertViewIs('catalog.index');
+        $this->assertSame('kerajinan', $craft->viewData('catalogKey'));
         $this->assertSame([$business->id], $craft->viewData('businesses')->modelKeys());
     }
 
