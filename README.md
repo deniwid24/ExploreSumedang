@@ -1,58 +1,112 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ExploreSumedang
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+ExploreSumedang adalah proyek Ujian Akhir Semester (UAS) mata kuliah **Pemrograman Berbasis Web** di **Universitas Sebelas April**. Aplikasi web ini membantu pengunjung menemukan destinasi wisata, kuliner, oleh-oleh, dan kerajinan di Sumedang serta melihat informasi usaha lokal yang tersedia.
 
-## About Laravel
+Proyek ini mengembangkan katalog berbasis data dengan antarmuka responsif. Katalog membantu pengunjung menemukan informasi lokasi, jam operasional, harga, dan kontak usaha ketika data tersebut tersedia. Alur pengajuan mitra disiapkan untuk mendukung pengelolaan informasi usaha pada tahap berikutnya.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur yang sudah tersedia
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Beranda, halaman kategori, dan halaman Tentang dengan navigasi responsif.
+- Katalog dan detail destinasi wisata serta UMKM. Katalog menampilkan data berstatus publik dan menyediakan pencarian, filter kategori, serta paginasi sesuai halaman. Detail dapat menampilkan galeri, lokasi, dan informasi operasional yang tersedia.
+- Pendaftaran akun pengguna, login, logout, dan halaman akun atau dashboard dasar sesuai peran pengguna, admin, dan mitra.
+- Pengajuan mitra dengan status awal menunggu peninjauan dan verifikasi email melalui kode OTP. Pengajuan perlu diaktifkan melalui konfigurasi dengan syarat yang valid dan kategori yang memenuhi ketentuan. Pengiriman OTP nyata memerlukan konfigurasi mailer yang sesuai.
+- Pratinjau antarmuka Bino AI untuk pengembangan dan demonstrasi lokal.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Status pengembangan
 
-## Learning Laravel
+Proyek berada pada tahap progres UAS. Alur persetujuan pengajuan mitra, penetapan kepemilikan usaha atau destinasi, serta dashboard operasional admin dan mitra masih dalam pengembangan. Pengelolaan katalog oleh admin dan mitra, produk atau menu, rating dan moderasi ulasan, laporan, serta layanan percakapan Bino AI masih tercantum dalam rencana pengembangan. Rincian tersedia di [dokumen kebutuhan produk](docs/PRD.md) dan [spesifikasi desain](docs/DESIGN.md).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+| Branch | Cakupan |
+| --- | --- |
+| `main` | Baseline aplikasi sebelum redesign V2, termasuk katalog, autentikasi berbasis peran, pengajuan mitra, dan verifikasi email OTP. |
+| `redesign/ui-ux-v2` | Branch aktif progres UAS dengan fondasi desain V2, tata letak responsif, dan pembaruan halaman publik, katalog, serta halaman detail. |
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Teknologi
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- PHP 8.5 dan Laravel 13 dengan Blade serta Eloquent ORM.
+- SQLite atau MySQL untuk penyimpanan lokal. Suite pengujian standar memakai SQLite dalam memori.
+- JavaScript, CSS, Tailwind CSS 4, Vite 8, dan npm untuk aset antarmuka.
+- Composer untuk dependensi PHP dan PHPUnit 12 untuk pengujian.
 
-## Agentic Development
+## Struktur aplikasi
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+| Lokasi | Isi |
+| --- | --- |
+| `app/Http/` | Controller, validasi request, dan middleware. |
+| `app/Models/` | Model Eloquent dan relasi data. |
+| `routes/` | Rute web dan perintah konsol. |
+| `resources/` | Template Blade, JavaScript, CSS, font, dan aset desain. |
+| `public/` | Titik masuk web dan aset publik. |
+| `database/` | Migration, factory, dan seeder. |
+| `tests/` | Suite unit, fitur, dan integrasi MySQL terpisah. |
+| `docs/` | Spesifikasi kebutuhan produk dan desain V2. |
+
+## Instalasi lokal
+
+Siapkan PHP 8.5, Composer, ekstensi `pdo_sqlite` untuk SQLite dan pengujian, serta `pdo_mysql` jika memakai MySQL. Vite memerlukan Node.js 20.19+ pada seri 20 atau Node.js 22.12 ke atas.
+
+Pada salinan baru, jalankan perintah berikut dari root proyek.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate --no-interaction
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Di PowerShell, gunakan `Copy-Item .env.example .env` untuk menyalin konfigurasi dan `npm.cmd` jika eksekusi skrip PowerShell dibatasi.
 
-## Contributing
+### Database
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+**SQLite.** Pertahankan `DB_CONNECTION=sqlite` dari `.env.example`. Buat berkas kosong `database/database.sqlite` jika belum ada.
 
-## Code of Conduct
+```bash
+php -r "if (!file_exists('database/database.sqlite')) { touch('database/database.sqlite'); }"
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+**MySQL.** Siapkan skema dan akun pengembangan lokal tersendiri. Aktifkan pengaturan MySQL pada `.env` yang disalin dari template. Isi `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` sesuai lingkungan lokal. Simpan nilai kredensial di `.env` lokal yang diabaikan Git.
 
-## Security Vulnerabilities
+Setelah memastikan koneksi mengarah ke database pengembangan lokal, siapkan skema.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan migrate --no-interaction
+```
 
-## License
+Untuk demonstrasi lokal, seeder katalog berikut mengisi contoh destinasi dan usaha pada database pengembangan.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+php artisan db:seed --class=DestinationSeeder --no-interaction
+php artisan db:seed --class=UmkmSeeder --no-interaction
+```
+
+### Menjalankan aplikasi dan Vite
+
+Jalankan server Laravel pada terminal pertama.
+
+```bash
+php artisan serve --host=127.0.0.1 --no-interaction
+```
+
+Jalankan Vite pada terminal kedua untuk memuat perubahan aset saat pengembangan.
+
+```bash
+npm run dev
+```
+
+Buka `http://127.0.0.1:8000`. Untuk memakai aset hasil build, jalankan `npm run build` dan gunakan server Laravel. Build dengan cache font kosong memerlukan akses ke penyedia font yang dikonfigurasi pada Vite.
+
+## Pengujian terisolasi
+
+Aktifkan `pdo_sqlite` dan siapkan aset Vite dengan `npm run build`. Jalankan suite standar dengan konfigurasi aplikasi tanpa cache.
+
+```bash
+php vendor/bin/phpunit
+```
+
+`phpunit.xml` menggunakan SQLite `:memory:`, cache dan sesi `array`, mailer `array`, serta antrean sinkron. Pengujian memakai skema dan data sementara. Gunakan terminal tanpa variabel lingkungan mailer, antrean, atau layanan eksternal yang mengubah konfigurasi pengujian.
+
+Suite integrasi MySQL bersifat opsional. Salin `.env.mysql-testing.example` menjadi `.env.mysql-testing`, isi password akun pengujian secara lokal, lalu jalankan suite hanya pada skema pengujian khusus dengan hak akses terbatas.
+
+```bash
+php vendor/bin/phpunit -c phpunit.mysql.xml
+```
