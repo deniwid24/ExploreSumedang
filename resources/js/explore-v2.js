@@ -1,6 +1,17 @@
 const shell = document.querySelector('.es-v2');
 const drawerTrigger = shell?.querySelector('[data-es-drawer-trigger]');
 
+if (shell?.querySelector('.es-bino-composer') && window.visualViewport) {
+    const viewport = window.visualViewport;
+    const updateComposerLayout = () => {
+        const viewportObscured = viewport.height + 80 < document.documentElement.clientHeight;
+        shell.toggleAttribute('data-es-bino-in-flow', viewport.scale !== 1 || viewportObscured);
+    };
+
+    viewport.addEventListener('resize', updateComposerLayout);
+    updateComposerLayout();
+}
+
 if (drawerTrigger) {
     const drawer = document.getElementById(drawerTrigger.getAttribute('aria-controls'));
     const dock = shell.querySelector('[data-es-drawer-dock]');

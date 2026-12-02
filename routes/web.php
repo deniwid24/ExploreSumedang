@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BinoAiController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DestinationController;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', CategoryController::class)->name('kategori.index');
-Route::view('/bino-ai', 'bino-ai.index')->middleware('cache.headers:private;no_store')->name('bino-ai.index');
+Route::get('/bino-ai', BinoAiController::class)->middleware('cache.headers:private;no_store')->name('bino-ai.index');
 Route::get('/wisata', [DestinationController::class, 'index'])->name('wisata.index');
 Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')

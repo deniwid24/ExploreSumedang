@@ -17,13 +17,18 @@ class AboutPageTest extends TestCase
             ->assertOk()
             ->assertViewIs('about.index')
             ->assertSeeInOrder([
-                'Mengenal Platform',
-                'Visi',
-                'Misi',
+                'Tentang Platform',
+                'Visi Utama',
+                'Misi Strategis',
+                'Dipandu Bino AI',
                 'Kenali Bino AI',
-                'Kontak Kami',
-                'Kontak publik belum tersedia.',
-                'Layanan Kami',
+                'Hubungi & Pengaduan Kami',
+                'Surat elektronik',
+                'Instagram',
+                'WhatsApp',
+                'Alamat pengelola',
+                'Dukungan & kemitraan',
+                'Informasi kemitraan belum tersedia.',
             ])
             ->assertSeeText('Proyek independen kelompok mahasiswa')
             ->assertDontSeeText('Didukung Oleh')
@@ -35,12 +40,17 @@ class AboutPageTest extends TestCase
         $this->assertSame('Tentang Kami & Layanan', trim($current->item(0)->textContent));
         $this->assertSame(route('about.index'), $current->item(0)->getAttribute('href'));
 
-        $services = $document->querySelector('.es-about__services');
+        $services = $document->querySelector('.es-about__profile');
         $this->assertCount(2, $services->querySelectorAll('a'));
-        $this->assertSame(route('kategori.index'), $services->querySelectorAll('a')->item(0)->getAttribute('href'));
-        $this->assertSame(route('wisata.index'), $services->querySelectorAll('a')->item(1)->getAttribute('href'));
+        $this->assertSame(route('wisata.index'), $services->querySelectorAll('a')->item(0)->getAttribute('href'));
+        $this->assertSame(route('kategori.index'), $services->querySelectorAll('a')->item(1)->getAttribute('href'));
         $this->assertSame(route('bino-ai.index'), $document->querySelector('.es-about__bino a')->getAttribute('href'));
         $this->assertNotNull($document->querySelector('footer#tentang'));
+        $this->assertCount(4, $document->querySelectorAll('.es-about__contacts dd'));
+        foreach ($document->querySelectorAll('.es-about__contacts dd') as $contact) {
+            $this->assertSame('Belum tersedia', $contact->textContent);
+        }
+        $this->assertCount(0, $document->querySelectorAll('.es-about__contacts a'));
     }
 
     #[DataProvider('previewEnvironments')]
@@ -94,7 +104,7 @@ class AboutPageTest extends TestCase
         $document = HTMLDocument::createFromString($preview->getContent(), LIBXML_NOERROR);
         $this->assertCount(2, $document->querySelectorAll('.es-about__complaint fieldset[disabled] input'));
         $this->assertCount(1, $document->querySelectorAll('.es-about__complaint fieldset[disabled] textarea'));
-        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint button[type="button"][disabled]'));
+        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint-button[type="button"][disabled]'));
 
         $this->post(route('about.index'), ['message' => 'Test'])->assertMethodNotAllowed();
     }

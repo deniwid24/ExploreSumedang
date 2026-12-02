@@ -35,14 +35,17 @@
         ? 'Keluar dari akun untuk mengajukan pendaftaran mitra.'
         : 'Pendaftaran mitra belum dibuka.';
     $hasBackLink = trim($__env->yieldContent('back-url')) !== '';
-    $referenceHeader = $hasBackLink || request()->routeIs('kategori.index', 'bino-ai.index', 'about.index');
+    $isAbout = request()->routeIs('about.index');
+    $informationHeader = $isAbout || request()->routeIs('bino-ai.index');
+    $referenceHeader = $hasBackLink || $informationHeader || request()->routeIs('kategori.index');
 @endphp
 
-<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome" :local-fonts="$catalogHeader !== '' || $detailHeader">
+<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome" :local-fonts="$catalogHeader !== '' || $detailHeader || $informationHeader">
     <header @class([
         'es-public-header',
         'es-public-header--home' => $isHome,
         'es-public-header--reference' => $referenceHeader && $catalogHeader === '' && !$detailHeader,
+        'es-public-header--information' => $informationHeader,
         'es-public-header--back' => $hasBackLink && !$catalogListing && !$detailHeader,
         'es-public-header--detail' => $detailHeader,
         'es-public-header--catalog-directory' => $catalogDirectory,
@@ -64,7 +67,7 @@
                 </a>
                 @unless($catalogListing)<x-explore.drawer-trigger id="es-main-drawer" />@endunless
             @endif
-            <div class="es-public-header__brand"><x-explore.brand :original="$isHome || $catalogHeader !== '' || $detailHeader" /></div>
+            <div class="es-public-header__brand"><x-explore.brand :original="$isHome || $catalogHeader !== '' || $detailHeader || $informationHeader" /></div>
             <div class="es-public-header__dock" data-es-drawer-dock>
                 <div class="es-public-header__menu" data-es-drawer-content>
                     <nav class="es-public-header__navigation" aria-label="Navigasi utama">
@@ -92,7 +95,8 @@
                 </div>
             </div>
             @unless($hasBackLink)
-                <x-explore.drawer-trigger id="es-main-drawer" :original="$isHome || $catalogDirectory" />
+                <x-explore.drawer-trigger id="es-main-drawer" :original="$isHome || $catalogDirectory || $informationHeader"
+                    :icon-src="$isAbout ? asset('images/about-v2/mobile-menu.svg') : null" />
             @endunless
         </div>
     </header>
@@ -104,15 +108,19 @@
     @endif
     <main id="konten" class="es-public-main" tabindex="-1">@yield('content')</main>
 
-    <footer class="es-public-footer" id="tentang">
-        <div class="es-container es-public-footer__content">
-            <div>
-                <a href="{{ route('home') }}">ExploreSumedang</a>
-                <p>Informasi wisata dan promosi usaha lokal Sumedang. Proyek independen kelompok mahasiswa.</p>
+    @hasSection('public-footer')
+        @yield('public-footer')
+    @else
+        <footer class="es-public-footer" id="tentang">
+            <div class="es-container es-public-footer__content">
+                <div>
+                    <a href="{{ route('home') }}">ExploreSumedang</a>
+                    <p>Informasi wisata dan promosi usaha lokal Sumedang. Proyek independen kelompok mahasiswa.</p>
+                </div>
+                <a href="{{ route('about.index') }}">Tentang Kami</a>
             </div>
-            <a href="{{ route('about.index') }}">Tentang Kami</a>
-        </div>
-    </footer>
+        </footer>
+    @endif
     @if($detailHeader)
         </div>
         <div class="es-detail-dock" data-es-detail-dock hidden></div>
