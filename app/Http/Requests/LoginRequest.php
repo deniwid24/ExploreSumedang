@@ -7,7 +7,15 @@ use Illuminate\Support\Str;
 
 class LoginRequest extends FormRequest
 {
-    protected $redirectRoute = 'login';
+    public function portal(): string
+    {
+        return $this->routeIs('admin.login.store') ? 'admin.login' : 'login';
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return route($this->portal());
+    }
 
     protected function prepareForValidation(): void
     {

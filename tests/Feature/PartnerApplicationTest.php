@@ -46,7 +46,7 @@ class PartnerApplicationTest extends TestCase
         $this->get(route('partner-applications.create'))
             ->assertOk()
             ->assertSee('name="_token"', false)
-            ->assertSee('<input type="checkbox" name="terms_accepted" value="1" required>', false)
+            ->assertSee('type="checkbox" name="terms_accepted" value="1" required', false)
             ->assertSee('https://example.test/partner-terms')
             ->assertSee(self::TERMS_VERSION)
             ->assertSee($allowedUmkm->name)
@@ -55,7 +55,11 @@ class PartnerApplicationTest extends TestCase
             ->assertDontSee($inactive->name);
     }
 
-    public function test_new_applicant_is_logged_in_with_a_pending_private_application(): void
+    #[TestWith(['0812-3456-7890'])]
+    #[TestWith(['812-3456-7890'])]
+    #[TestWith(['62812-3456-7890'])]
+    #[TestWith(['+62 812-3456-7890'])]
+    public function test_new_applicant_is_logged_in_with_a_pending_private_application(string $whatsapp): void
     {
         $category = $this->eligibleCategory();
         $otherUser = User::factory()->create();
@@ -63,13 +67,14 @@ class PartnerApplicationTest extends TestCase
         $this->withSession(['_token' => 'before-registration']);
         $previousSessionId = session()->getId();
         $payload = $this->guestFields($category);
+        $payload['owner_whatsapp'] = $whatsapp;
 
         $this->post(route('partner-applications.store'), $payload + [
             'role' => 'admin',
             'status' => 'approved',
             'user_id' => $otherUser->id,
             'terms_accepted_at' => '2000-01-01',
-        ])->assertRedirectToRoute('partner-email-verification.show');
+        ])->assertRedirectToRoute('partner-email-verification.check');
 
         $user = User::query()->where('email', 'pemilik@example.test')->sole();
         $application = PartnerApplication::query()->sole();
@@ -91,7 +96,7 @@ class PartnerApplicationTest extends TestCase
         $this->assertDatabaseCount('umkms', 0);
         $this->assertDatabaseCount('destinations', 0);
         $this->get(route('partner-email-verification.show'))->assertOk()
-            ->assertSee('Pengajuan mitra Anda masih menunggu peninjauan.');
+            ->assertSeeText('pengajuan mitra Anda tetap menunggu peninjauan');
         $this->get(route('admin.dashboard'))->assertForbidden();
         $this->get(route('mitra.dashboard'))->assertForbidden();
     }
@@ -104,7 +109,7 @@ class PartnerApplicationTest extends TestCase
         $this->post(route('partner-applications.store'), array_replace($payload, [
             'password' => $password,
             'password_confirmation' => $password,
-        ]))->assertRedirectToRoute('partner-email-verification.show');
+        ]))->assertRedirectToRoute('partner-email-verification.check');
 
         $stored = User::query()->sole()->password;
         $this->assertNotSame($password, $stored);

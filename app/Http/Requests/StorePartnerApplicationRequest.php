@@ -26,6 +26,7 @@ class StorePartnerApplicationRequest extends RegisterRequest
         $number = match (true) {
             str_starts_with($number, '08') => '+62'.substr($number, 1),
             str_starts_with($number, '628') => '+'.$number,
+            str_starts_with($number, '8') => '+62'.$number,
             default => $number,
         };
 

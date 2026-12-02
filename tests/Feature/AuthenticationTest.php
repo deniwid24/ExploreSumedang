@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
@@ -18,6 +20,8 @@ class AuthenticationTest extends TestCase
     {
         $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertDontSee(route('register'));
         $this->get(route('login'))->assertOk()->assertSee('autocomplete="current-password"', false)->assertSee('name="_token"', false);
+        $this->get(route('admin.login'))->assertOk()->assertSeeText('Masuk Admin')
+            ->assertSee('action="'.route('admin.login.store').'"', false)->assertSee('name="_token"', false);
         $this->get(route('register'))->assertOk()->assertSee('name="password_confirmation"', false)->assertSee('name="_token"', false);
     }
 
@@ -34,6 +38,74 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user, 'web');
         $this->assertNotSame($before, session()->getId());
         $this->assertNotSame('before-login', session()->token());
+    }
+
+    public function test_admin_portal_rotates_the_session_and_redirects_to_the_admin_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->withSession(['_token' => 'before-admin-login', 'url.intended' => 'https://redirect.example.test']);
+        $before = session()->getId();
+
+        $this->withCookie(config('session.cookie'), $before)
+            ->post(route('admin.login.store'), ['email' => $admin->email, 'password' => 'password', 'remember' => '1'])
+            ->assertRedirectToRoute('dashboard')->assertSessionMissing('url.intended')
+            ->assertCookie(Auth::guard('web')->getRecallerName());
+
+        $this->assertAuthenticatedAs($admin, 'web');
+        $this->assertNotSame($before, session()->getId());
+        $this->assertNotSame('before-admin-login', session()->token());
+        $this->get(route('dashboard'))->assertRedirectToRoute('admin.dashboard');
+    }
+
+    #[TestWith(['admin.login', 'user', 'password'])]
+    #[TestWith(['admin.login', 'mitra', 'password'])]
+    #[TestWith(['admin.login', 'admin', 'incorrect'])]
+    #[TestWith(['login', 'admin', 'password'])]
+    public function test_portal_rejects_wrong_credentials_or_role_before_forming_a_session(string $portal, string $role, string $password): void
+    {
+        $account = User::factory()->create(['role' => $role]);
+        Event::fake([Login::class]);
+        $this->withSession(['_token' => 'before-denial']);
+        $before = session()->getId();
+
+        $this->withCookie(config('session.cookie'), $before)->post(route($portal.'.store'), [
+            'email' => $account->email, 'password' => $password, 'remember' => '1', 'role' => 'admin',
+        ])->assertRedirectToRoute($portal)
+            ->assertSessionHasErrors(['email' => 'Email atau kata sandi tidak sesuai.'])
+            ->assertSessionMissingInput('password')
+            ->assertCookieMissing(Auth::guard('web')->getRecallerName());
+
+        $this->assertGuest('web');
+        $this->assertSame($before, session()->getId());
+        Event::assertNotDispatched(Login::class);
+    }
+
+    public function test_mitra_can_still_sign_in_on_the_partner_portal(): void
+    {
+        $mitra = User::factory()->create(['role' => 'mitra']);
+        $this->post(route('login.store'), ['email' => $mitra->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard');
+
+        $this->assertAuthenticatedAs($mitra, 'web');
+        $this->get(route('dashboard'))->assertRedirectToRoute('mitra.dashboard');
+    }
+
+    public function test_admin_portal_enforces_csrf_and_validates_input_at_its_own_route(): void
+    {
+        $this->app->instance(PreventRequestForgery::class, new class($this->app, $this->app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests(): bool
+            {
+                return false;
+            }
+        });
+
+        $this->post(route('admin.login.store'))->assertStatus(419);
+        $this->withSession(['_token' => 'admin-csrf'])
+            ->post(route('admin.login.store'), ['_token' => 'admin-csrf', 'email' => 'invalid', 'remember' => 'maybe'])
+            ->assertRedirectToRoute('admin.login')->assertSessionHasErrors(['email', 'password', 'remember']);
+
+        $this->assertGuest('web');
     }
 
     #[TestWith(['anggota@example.test'])]
@@ -70,6 +142,8 @@ class AuthenticationTest extends TestCase
         $credentials = ['email' => $user->email, 'password' => 'password'];
         $this->postJson(route('login.store'), $credentials)->assertTooManyRequests()
             ->assertJsonPath('errors.email.0', 'Terlalu banyak percobaan masuk. Coba lagi dalam 60 detik.');
+        $this->post(route('admin.login.store'), $credentials)->assertRedirectToRoute('admin.login')
+            ->assertSessionHasErrors(['email' => 'Terlalu banyak percobaan masuk. Coba lagi dalam 60 detik.']);
         $this->post(route('login.store'), $credentials)->assertRedirectToRoute('login')
             ->assertSessionHasErrors('email');
         $this->assertGuest('web');

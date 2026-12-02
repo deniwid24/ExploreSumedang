@@ -29,8 +29,8 @@ class PartnerRegistrationViewTest extends TestCase
         Category::factory()->umkm()->create(['slug' => 'sample-umkm']);
 
         $response = $this->get(route('partner-applications.create'))->assertOk()
-            ->assertSeeText('Registrasi Mitra Usaha')
-            ->assertSeeText('Kembangkan potensi UMKM & pariwisata Sumedang bersama kami.');
+            ->assertSeeText('Daftar Mitra')
+            ->assertSeeText('Kembangkan potensi usaha Anda bersama Explore Sumedang.');
 
         $page = HTMLDocument::createFromString($response->getContent());
         $form = $page->querySelector('form');
@@ -132,7 +132,7 @@ class PartnerRegistrationViewTest extends TestCase
 
         $page = HTMLDocument::createFromString($response->getContent());
         $this->assertNull($page->querySelector('input:is([name="name"], [name="email"], [type="password"])'));
-        $this->assertNull($page->querySelector('[data-partner-password-toggle]'));
+        $this->assertNull($page->querySelector('[data-es-password-toggle]'));
         $this->assertNull($page->querySelector('a[href="'.route('login').'"]'));
         $this->assertNotNull($page->querySelector('input#owner_whatsapp'));
         $this->assertSame(route('partner-applications.store'), $page->querySelector('form')->getAttribute('action'));

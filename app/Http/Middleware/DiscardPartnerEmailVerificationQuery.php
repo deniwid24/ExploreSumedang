@@ -10,7 +10,7 @@ class DiscardPartnerEmailVerificationQuery
 {
     public static function appliesTo(Request $request): bool
     {
-        return $request->is('verifikasi-email', 'verifikasi-email/kirim-ulang');
+        return $request->is('verifikasi-email', 'verifikasi-email/*');
     }
 
     /** @param Closure(Request): Response $next */
@@ -24,6 +24,7 @@ class DiscardPartnerEmailVerificationQuery
         $request->server->remove('QUERY_STRING');
 
         $response = $next($request);
+        $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'no-referrer');
 
         return $response;

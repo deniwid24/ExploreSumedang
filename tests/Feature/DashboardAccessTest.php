@@ -11,13 +11,13 @@ class DashboardAccessTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    #[TestWith(['dashboard'])]
-    #[TestWith(['admin.dashboard'])]
-    #[TestWith(['mitra.dashboard'])]
-    #[TestWith(['account'])]
-    public function test_guest_is_redirected_to_login_for_protected_pages(string $route): void
+    #[TestWith(['dashboard', 'login'])]
+    #[TestWith(['admin.dashboard', 'admin.login'])]
+    #[TestWith(['mitra.dashboard', 'login'])]
+    #[TestWith(['account', 'login'])]
+    public function test_guest_is_redirected_to_login_for_protected_pages(string $route, string $portal): void
     {
-        $this->get(route($route))->assertRedirectToRoute('login');
+        $this->get(route($route))->assertRedirectToRoute($portal);
     }
 
     #[TestWith(['admin', 'admin.dashboard', 'Dashboard admin', ['mitra.dashboard', 'account']])]

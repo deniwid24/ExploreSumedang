@@ -56,7 +56,7 @@ class PartnerEmailVerificationTest extends TestCase
         });
 
         $this->post(route('partner-applications.store'), $payload)
-            ->assertRedirectToRoute('partner-email-verification.show')
+            ->assertRedirectToRoute('partner-email-verification.check')
             ->assertSessionHas('partner_email_notice', 'Kode verifikasi telah dikirim ke email akun Anda.');
 
         $user = User::query()->sole();
@@ -81,7 +81,15 @@ class PartnerEmailVerificationTest extends TestCase
         $this->assertSame(now()->addMinutes(10)->timestamp, $challenge->expires_at);
         $this->assertSame(now()->addMinute()->timestamp, $challenge->resend_available_at);
 
-        $this->get(route('partner-email-verification.show'))->assertOk()->assertDontSee($code);
+        $this->get(route('partner-email-verification.check'))
+            ->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSeeText('p****k@example.test')->assertDontSee($user->email)->assertDontSee($code)
+            ->assertSeeText('Layanan email menerima kode verifikasi 6 digit untuk dikirim.')
+            ->assertSee(route('partner-email-verification.show'));
+        $this->get(route('partner-email-verification.check'))->assertOk()
+            ->assertDontSeeText('Layanan email menerima kode verifikasi');
+        $this->get(route('partner-email-verification.show'))->assertOk()->assertDontSee($code)
+            ->assertSee('autocomplete="one-time-code"', false)->assertSee('inputmode="numeric"', false);
         $this->get(route('partner-email-verification.show'))->assertOk();
         $this->assertCount(1, $this->transport()->messages());
         $this->assertNull($user->fresh()->email_verified_at);
@@ -93,7 +101,7 @@ class PartnerEmailVerificationTest extends TestCase
         DB::beginTransaction();
 
         $this->post(route('partner-applications.store'), $payload)
-            ->assertRedirectToRoute('partner-email-verification.show');
+            ->assertRedirectToRoute('partner-email-verification.check');
 
         $this->assertDatabaseCount('partner_email_challenges', 0);
         $this->assertCount(0, $this->transport()->messages());
@@ -128,7 +136,7 @@ class PartnerEmailVerificationTest extends TestCase
         $this->actingAs($user, 'web');
 
         $this->post(route('partner-applications.store'), $payload)
-            ->assertRedirectToRoute('partner-email-verification.show');
+            ->assertRedirectToRoute('partner-email-verification.check');
 
         $this->assertDatabaseCount('users', 1);
         $this->assertDatabaseHas('partner_applications', ['user_id' => $user->id, 'status' => 'pending']);
@@ -177,10 +185,12 @@ class PartnerEmailVerificationTest extends TestCase
         PartnerApplication::factory()->for($user)->create(['status' => 'rejected']);
 
         $this->get(route('partner-email-verification.show'))->assertRedirectToRoute('login');
+        $this->get(route('partner-email-verification.check'))->assertRedirectToRoute('login');
         $this->verify('012345')->assertRedirectToRoute('login');
         $this->resend()->assertRedirectToRoute('login');
 
         $this->actingAs($user, 'web')->get(route('partner-email-verification.show'))->assertForbidden();
+        $this->get(route('partner-email-verification.check'))->assertForbidden();
         $payload = ['user_id' => $otherUser->id, 'email' => $otherUser->email];
         $this->postJson(route('partner-email-verification.store'), $payload + ['otp' => '012345'])->assertForbidden();
         $this->postJson(route('partner-email-verification.resend'), $payload)->assertForbidden();
@@ -447,7 +457,7 @@ class PartnerEmailVerificationTest extends TestCase
     {
         $this->freezeSecond();
         $this->post(route('partner-applications.store'), $this->registrationFields())
-            ->assertRedirectToRoute('partner-email-verification.show');
+            ->assertRedirectToRoute('partner-email-verification.check');
 
         for ($attempt = 1; $attempt <= 4; $attempt++) {
             $this->travel(60)->seconds();
@@ -485,7 +495,7 @@ class PartnerEmailVerificationTest extends TestCase
         $this->assertSame(0, RateLimiter::attempts('partner-otp-send:user:'.$blockedUser->id));
     }
 
-    public function test_both_otp_post_routes_require_csrf_and_do_not_echo_the_code(): void
+    public function test_otp_post_routes_require_csrf_and_do_not_echo_the_code(): void
     {
         config(['app.debug' => true]);
         $this->app->instance(PreventRequestForgery::class, new class($this->app, $this->app['encrypter']) extends PreventRequestForgery
@@ -500,14 +510,15 @@ class PartnerEmailVerificationTest extends TestCase
 
         $this->verify('012345')->assertStatus(419)->assertDontSee('012345');
         $this->resend()->assertStatus(419);
+        $this->post(route('partner-email-verification.check.resend'))->assertStatus(419);
 
         $this->assertDatabaseCount('partner_email_challenges', 0);
         $this->assertCount(0, $this->transport()->messages());
         $this->assertNull($user->fresh()->email_verified_at);
 
         $this->withSession(['_token' => 'csrf-test-token'])
-            ->post(route('partner-email-verification.resend'), ['_token' => 'csrf-test-token'])
-            ->assertRedirectToRoute('partner-email-verification.show');
+            ->post(route('partner-email-verification.check.resend'), ['_token' => 'csrf-test-token'])
+            ->assertRedirectToRoute('partner-email-verification.check');
         $this->post(route('partner-email-verification.store'), [
             '_token' => 'csrf-test-token',
             'otp' => $this->lastCode(),
@@ -534,8 +545,11 @@ class PartnerEmailVerificationTest extends TestCase
         });
 
         $this->post(route('partner-applications.store'), $this->registrationFields())
-            ->assertRedirectToRoute('partner-email-verification.show')
+            ->assertRedirectToRoute('partner-email-verification.check')
             ->assertSessionHas('partner_email_notice', PartnerEmailVerification::DELIVERY_FAILED);
+        $this->get(route('partner-email-verification.check'))->assertOk()
+            ->assertSeeText(PartnerEmailVerification::DELIVERY_FAILED)
+            ->assertDontSeeText('Layanan email menerima kode verifikasi');
 
         Log::shouldHaveReceived('warning')->once()->with('Pengiriman kode verifikasi email mitra gagal.');
         Log::shouldNotHaveReceived('error');

@@ -1,4 +1,14 @@
-<x-explore.v2-shell :title="trim($__env->yieldContent('title', 'Akun'))" theme="auth">
+@php($screen = trim($__env->yieldContent('auth-screen')))
+
+<x-explore.v2-shell :title="trim($__env->yieldContent('title', 'Akun'))" theme="auth" :local-fonts="$screen !== ''">
+    @if($screen !== '')
+        <div class="es-auth-page es-auth-page--{{ $screen }}">
+            <x-explore.auth-header :screen="$screen" />
+            <main id="konten" tabindex="-1" aria-labelledby="es-auth-title">
+                @yield('content')
+            </main>
+        </div>
+    @else
     <header class="es-auth-header es-container">
         @hasSection('back-url')
             <a class="es-button es-button--secondary es-button--icon" href="{{ trim($__env->yieldContent('back-url')) }}" aria-label="{{ trim($__env->yieldContent('back-label', 'Kembali')) }}">
@@ -17,4 +27,5 @@
             </div>
         </x-explore.card>
     </main>
+    @endif
 </x-explore.v2-shell>

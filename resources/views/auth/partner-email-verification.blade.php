@@ -1,44 +1,54 @@
-<!doctype html>
-<html lang="id">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Verifikasi email | ExploreSumedang</title>
-</head>
-<body>
-    <main>
-        <h1>Verifikasi email</h1>
-        <p>Pengajuan mitra Anda masih menunggu peninjauan.</p>
+@extends('layouts.auth')
 
-        @if (session('partner_email_notice'))
-            <p role="status">{{ session('partner_email_notice') }}</p>
-        @endif
+@section('title', 'Verifikasi OTP')
+@section('auth-screen', 'otp')
 
-        @error('otp')
-            <p role="alert">{{ $message }}</p>
-        @enderror
+@section('content')
+    <div class="es-auth-otp__symbol" aria-hidden="true">
+        <span><img src="{{ asset('images/auth-v2/otp-shield.svg') }}" alt=""></span>
+    </div>
+    <h1 id="es-auth-title">Verifikasi OTP</h1>
+    <p class="es-auth-verify__description">Masukkan 6 digit kode rahasia dari email yang telah terdaftar.</p>
 
-        @if ($canVerify)
-            <form action="{{ route('partner-email-verification.store') }}" method="post">
-                @csrf
-                <label for="otp">Kode verifikasi enam digit</label>
-                <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-                <button type="submit">Verifikasi</button>
-            </form>
-        @else
-            <p>Kirim kode baru untuk memverifikasi email akun Anda.</p>
-        @endif
+    @if($deliveryNotice)
+        <x-explore.alert :tone="$deliveryNotice === \App\Http\PartnerEmailVerification::DELIVERY_FAILED ? 'warning' : 'success'">{{ $deliveryNotice }}</x-explore.alert>
+    @endif
+    @error('otp')
+        <p id="es-otp-error" class="es-auth-otp__error" role="alert">{{ $message }}</p>
+    @enderror
 
-        @if ($resendAfter > 0)
-            <p>Tunggu {{ $resendAfter }} detik sebelum meminta kode baru.</p>
-        @endif
-
-        <form action="{{ route('partner-email-verification.resend') }}" method="post">
+    @if($canVerify)
+        <form class="es-auth-otp__form" action="{{ route('partner-email-verification.store') }}" method="POST" data-es-auth-form>
             @csrf
-            <button type="submit">Kirim kode baru</button>
+            <div class="es-auth-otp__code" data-es-otp>
+                <label for="otp" class="sr-only">Kode verifikasi enam digit</label>
+                <input id="otp" name="otp" type="text" class="es-control" inputmode="numeric" autocomplete="one-time-code"
+                    pattern="[0-9]{6}" maxlength="6" spellcheck="false" required
+                    @error('otp') aria-invalid="true" aria-describedby="es-otp-validity es-otp-error"
+                    @else aria-describedby="es-otp-validity" @enderror>
+                <div class="es-auth-otp__slots" aria-hidden="true" hidden>
+                    @for($index = 0; $index < 6; $index++)
+                        <span></span>
+                    @endfor
+                </div>
+            </div>
+            <p id="es-otp-validity" class="es-auth-otp__validity"><img src="{{ asset('images/auth-v2/otp-clock.svg') }}" alt="">Kode berlaku selama 10 menit</p>
+            <div class="es-auth-otp__warning">
+                <img src="{{ asset('images/auth-v2/otp-warning.svg') }}" alt="">
+                <div>
+                    <strong>Perlindungan Akun</strong>
+                    <p>Jangan bagikan kode verifikasi ini kepada siapa pun termasuk pihak resmi platform.</p>
+                </div>
+            </div>
+            <x-explore.button class="es-auth-page__action" type="submit" data-es-auth-submit data-loading-label="Memverifikasi…">
+                <span data-es-submit-label>Verifikasi &amp; Lanjutkan</span>
+                <img src="{{ asset('images/auth-v2/otp-arrow.svg') }}" alt="">
+            </x-explore.button>
         </form>
+    @else
+        <p class="es-auth-otp__empty">Kirim kode baru untuk memverifikasi email akun Anda.</p>
+    @endif
 
-        <p><a href="{{ route('dashboard') }}">Kembali ke dashboard</a></p>
-    </main>
-</body>
-</html>
+    <x-explore.auth-resend :seconds="$resendAfter" />
+    <p class="es-auth-otp__footnote">Setelah verifikasi berhasil, pengajuan mitra Anda tetap menunggu peninjauan tim kurator Explore Sumedang.</p>
+@endsection

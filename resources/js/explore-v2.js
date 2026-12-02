@@ -67,6 +67,93 @@ shell?.querySelectorAll('[data-es-password-toggle]').forEach((toggle) => {
     });
 });
 
+shell?.querySelectorAll('[data-es-auth-form]').forEach((form) => {
+    const button = form.querySelector('[data-es-auth-submit]');
+    const label = button.querySelector('[data-es-submit-label]');
+    const idleLabel = label.textContent;
+
+    form.addEventListener('submit', (event) => {
+        if (form.getAttribute('aria-busy') === 'true') {
+            event.preventDefault();
+            return;
+        }
+
+        form.setAttribute('aria-busy', 'true');
+        button.disabled = true;
+        label.textContent = button.dataset.loadingLabel;
+    });
+
+    window.addEventListener('pageshow', () => {
+        if (form.getAttribute('aria-busy') !== 'true') return;
+
+        form.removeAttribute('aria-busy');
+        button.disabled = false;
+        label.textContent = idleLabel;
+    });
+});
+
+const resendTimer = shell?.querySelector('[data-es-resend-timer]');
+if (resendTimer) {
+    const button = resendTimer.parentElement.querySelector('[data-es-resend]');
+    const seconds = resendTimer.querySelector('span');
+    const deadline = performance.now() + Number(resendTimer.dataset.esResendTimer) * 1000;
+
+    const update = () => {
+        const remaining = Math.ceil((deadline - performance.now()) / 1000);
+        if (remaining <= 0) {
+            button.disabled = false;
+            resendTimer.hidden = true;
+            return;
+        }
+
+        seconds.textContent = remaining;
+        window.setTimeout(update, 1000);
+    };
+
+    update();
+}
+
+const otpControl = shell?.querySelector('[data-es-otp]');
+if (otpControl) {
+    const input = otpControl.querySelector('input');
+    const slotGroup = otpControl.querySelector('.es-auth-otp__slots');
+    const slots = [...slotGroup.children];
+    const digits = (value) => value.replace(/[^0-9]/g, '').slice(0, slots.length);
+
+    const render = () => {
+        const code = digits(input.value);
+        if (input.value !== code) input.value = code;
+
+        const position = Math.min(input.selectionStart ?? code.length, slots.length - 1);
+        slots.forEach((slot, index) => {
+            slot.textContent = code[index] ?? '';
+            slot.toggleAttribute('data-active', index === position);
+        });
+    };
+
+    input.addEventListener('paste', (event) => {
+        const text = event.clipboardData?.getData('text');
+        if (text == null) return;
+
+        event.preventDefault();
+        const code = digits(text);
+        if (code.length === slots.length) {
+            input.value = code;
+        } else if (code !== '') {
+            const cursor = input.selectionStart;
+            input.value = digits(input.value.slice(0, cursor) + code + input.value.slice(input.selectionEnd));
+            input.setSelectionRange(cursor + code.length, cursor + code.length);
+        }
+        render();
+    });
+
+    ['input', 'change', 'focus', 'click', 'keyup', 'select'].forEach((event) => input.addEventListener(event, render));
+    window.addEventListener('pageshow', render);
+    otpControl.setAttribute('data-es-otp-ready', '');
+    slotGroup.hidden = false;
+    render();
+}
+
 shell?.querySelectorAll('[data-es-gallery]').forEach((gallery) => {
     const controls = gallery.querySelector('[data-es-gallery-controls]');
     if (!controls) return;

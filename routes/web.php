@@ -32,6 +32,8 @@ Route::resource('mahasiswa', MahasiswaController::class)->except('show');
 Route::middleware('guest:web')->group(function (): void {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+    Route::view('/admin/login', 'auth.login', ['admin' => true])->name('admin.login');
+    Route::post('/admin/login', [AuthController::class, 'login'])->name('admin.login.store');
     Route::view('/register', 'auth.register')->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
@@ -41,10 +43,12 @@ Route::middleware('auth:web')->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::prefix('verifikasi-email')->name('partner-email-verification.')->group(function (): void {
+        Route::get('/cek-email', [PartnerEmailVerificationController::class, 'check'])->name('check');
         Route::get('/', [PartnerEmailVerificationController::class, 'show'])->name('show');
         Route::post('/', [PartnerEmailVerificationController::class, 'store'])
             ->middleware(ThrottlePartnerEmailVerification::class)->name('store');
         Route::post('/kirim-ulang', [PartnerEmailVerificationController::class, 'resend'])->name('resend');
+        Route::post('/cek-email/kirim-ulang', [PartnerEmailVerificationController::class, 'resend'])->name('check.resend');
     });
 
     Route::view('/akun', 'auth.dashboard', ['heading' => 'Akun saya'])

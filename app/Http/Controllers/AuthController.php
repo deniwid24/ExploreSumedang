@@ -16,6 +16,8 @@ class AuthController extends Controller
 {
     public function login(LoginRequest $request): RedirectResponse
     {
+        $portal = $request->portal();
+        $allowedRoles = $portal === 'admin.login' ? ['admin'] : ['user', 'mitra'];
         $key = 'login:'.hash('sha256', $request->validated('email').'|'.$request->ip());
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
@@ -23,14 +25,18 @@ class AuthController extends Controller
 
             throw ValidationException::withMessages([
                 'email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik.",
-            ])->status(429)->redirectTo(route('login'));
+            ])->status(429)->redirectTo(route($portal));
         }
 
         RateLimiter::hit($key, 60);
 
-        if (! Auth::guard('web')->attempt($request->safe()->only(['email', 'password']), $request->boolean('remember'))) {
+        if (! Auth::guard('web')->attemptWhen(
+            $request->safe()->only(['email', 'password']),
+            fn (User $user): bool => in_array($user->role, $allowedRoles, true),
+            $request->boolean('remember'),
+        )) {
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.'])
-                ->redirectTo(route('login'));
+                ->redirectTo(route($portal));
         }
 
         RateLimiter::clear($key);

@@ -1,6 +1,7 @@
 @import './explore-catalog-v2.css';
 @import './explore-public-pages-v2.css';
 @import './explore-home-v2.css';
+@import './explore-auth-v2.css';
 
 .es-v2 {
     --es-primary: #246B4A;

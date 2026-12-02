@@ -91,7 +91,7 @@ class PartnerApplicationController extends Controller
                 }
             });
 
-            return to_route('partner-email-verification.show');
+            return to_route('partner-email-verification.check');
         }
 
         return to_route('partner-applications.create')->with('partner_application_submitted', true);

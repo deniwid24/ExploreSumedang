@@ -23,7 +23,7 @@ class PartnerEmailVerification
 {
     public const DELIVERY_FAILED = 'Kode belum dapat dikirim. Silakan coba kirim ulang nanti.';
 
-    private const DELIVERY_SENT = 'Kode verifikasi telah dikirim ke email akun Anda.';
+    public const DELIVERY_SENT = 'Kode verifikasi telah dikirim ke email akun Anda.';
 
     private const EXPIRY_MINUTES = 10;
 

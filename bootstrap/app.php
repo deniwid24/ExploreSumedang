@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(DiscardPartnerEmailVerificationQuery::class);
         $middleware->trimStrings(except: ['otp']);
+        $middleware->redirectGuestsTo(fn (Request $request): string => route($request->routeIs('admin.*') ? 'admin.login' : 'login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
