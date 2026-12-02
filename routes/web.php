@@ -17,6 +17,9 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MahasiswaController;
 use App\Http\Controllers\PartnerApplicationController;
 use App\Http\Controllers\PartnerEmailVerificationController;
+use App\Http\Controllers\PartnerProductController;
+use App\Http\Controllers\PartnerSettingsController;
+use App\Http\Controllers\PartnerWorkspaceController;
 use App\Http\Controllers\UmkmController;
 use App\Http\Middleware\EnsurePartnerRegistrationAvailable;
 use App\Http\Middleware\RequireRole;
@@ -37,6 +40,8 @@ Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->name('umkm.show');
 Route::get('/media/katalog/{collection}/{image}', [CatalogImageController::class, 'show'])
     ->whereIn('collection', ['wisata', 'umkm'])->whereNumber('image')->name('catalog-image.show');
+Route::get('/media/produk/{product}', [PartnerProductController::class, 'publicPhoto'])
+    ->whereNumber('product')->name('product-image.show');
 Route::resource('mahasiswa', MahasiswaController::class)->except('show');
 
 Route::middleware('guest:web')->group(function (): void {
@@ -90,8 +95,28 @@ Route::middleware('auth:web')->group(function (): void {
                 Route::delete($path.'/{record}/foto/{image}', [AdminCatalogController::class, 'destroyPhoto'])->name($name.'.photo.destroy');
             }
         });
-    Route::view('/mitra/dashboard', 'auth.dashboard', ['heading' => 'Dashboard mitra'])
-        ->middleware(RequireRole::class.':mitra')->name('mitra.dashboard');
+    Route::prefix('mitra')->name('mitra.')->middleware([RequireRole::class.':mitra', 'cache.headers:private;no_store'])
+        ->where(['business' => '[0-9]+', 'product' => '[0-9]+', 'image' => '[0-9]+'])
+        ->group(function (): void {
+            Route::get('/dashboard', [PartnerWorkspaceController::class, 'dashboard'])->name('dashboard');
+            Route::get('/profil-usaha', [PartnerWorkspaceController::class, 'profile'])->name('profile.edit');
+            Route::patch('/profil-usaha/{business}', [PartnerWorkspaceController::class, 'update'])->name('profile.update');
+            Route::get('/profil-usaha/{business}/foto/{image}', [PartnerWorkspaceController::class, 'photo'])->name('profile.photo');
+            Route::post('/profil-usaha/{business}/foto/{image}/sampul', [PartnerWorkspaceController::class, 'cover'])->name('profile.photo.cover');
+            Route::delete('/profil-usaha/{business}/foto/{image}', [PartnerWorkspaceController::class, 'destroyPhoto'])->name('profile.photo.destroy');
+            Route::get('/produk', [PartnerProductController::class, 'index'])->name('products.index');
+            Route::get('/produk/{business}/tambah', [PartnerProductController::class, 'create'])->name('products.create');
+            Route::post('/produk/{business}', [PartnerProductController::class, 'store'])->name('products.store');
+            Route::get('/produk/{business}/{product}/edit', [PartnerProductController::class, 'edit'])->name('products.edit');
+            Route::patch('/produk/{business}/{product}', [PartnerProductController::class, 'update'])->name('products.update');
+            Route::delete('/produk/{business}/{product}', [PartnerProductController::class, 'destroy'])->name('products.destroy');
+            Route::get('/produk/{business}/{product}/foto', [PartnerProductController::class, 'photo'])->name('products.photo');
+            Route::get('/ulasan', [PartnerWorkspaceController::class, 'reviews'])->name('reviews.index');
+            Route::get('/pengaturan', [PartnerSettingsController::class, 'edit'])->name('settings.edit');
+            Route::patch('/pengaturan', [PartnerSettingsController::class, 'update'])->name('settings.update');
+            Route::patch('/pengaturan/kata-sandi', [PartnerSettingsController::class, 'password'])
+                ->middleware('throttle:5,1,partner-password')->name('settings.password');
+        });
 });
 
 Route::middleware(EnsurePartnerRegistrationAvailable::class)->name('partner-applications.')->group(function (): void {

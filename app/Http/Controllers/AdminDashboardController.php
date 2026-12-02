@@ -6,6 +6,7 @@ use App\Http\PublicCatalog;
 use App\Models\Destination;
 use App\Models\PartnerApplication;
 use App\Models\Umkm;
+use App\Models\UmkmProduct;
 use App\Models\User;
 use Illuminate\View\View;
 
@@ -15,10 +16,12 @@ class AdminDashboardController extends Controller
     {
         $destinations = Destination::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $businesses = Umkm::query()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+        $products = UmkmProduct::query()->whereHas('umkm')->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 
         return view('admin.dashboard', [
             'destinations' => $destinations,
             'businesses' => $businesses,
+            'products' => $products,
             'visibleDestinations' => $catalog->destinations()->count(),
             'visibleBusinesses' => $catalog->businesses()->count(),
             'partners' => User::query()->where('role', 'mitra')->count(),

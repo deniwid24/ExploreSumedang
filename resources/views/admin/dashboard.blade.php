@@ -18,12 +18,12 @@
     <div class="es-admin-dashboard__panels">
         <section class="es-admin-panel" aria-labelledby="publication-heading">
             <h2 id="publication-heading">Status Publikasi Katalog</h2>
-            <p>Data tersimpan menurut status. Total mengecualikan data yang telah dihapus.</p>
+            <p>Data tersimpan menurut status. Produk dihitung dari usaha yang belum dihapus.</p>
             <div class="es-admin-table-scroll" tabindex="0" role="region" aria-label="Status publikasi katalog">
                 <table class="es-admin-table es-admin-table--compact">
                     <thead><tr><th scope="col">Katalog</th><th scope="col">Draf</th><th scope="col">Terbit</th><th scope="col">Arsip</th></tr></thead>
                     <tbody>
-                        @foreach(['Wisata' => $destinations, 'UMKM' => $businesses] as $label => $totals)
+                        @foreach(['Wisata' => $destinations, 'UMKM' => $businesses, 'Produk dan menu' => $products] as $label => $totals)
                             <tr><th scope="row">{{ $label }}</th>
                                 @foreach(array_keys(\App\Http\AdminCatalog::STATUSES) as $status)<td>{{ $totals->get($status, 0) }}</td>@endforeach
                             </tr>

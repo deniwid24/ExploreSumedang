@@ -1,4 +1,4 @@
-@props(['record', 'categoryUrl', 'details' => []])
+@props(['record', 'categoryUrl', 'details' => [], 'products' => null])
 
 @php
     $isTourism = $record instanceof \App\Models\Destination;
@@ -7,7 +7,7 @@
     $website = $isTourism ? null : $record->public_website_url;
     $phone = $isTourism ? ($details['phone'] ?? null) : $record->public_phone;
     $dialNumber = $phone && preg_match('/\A\+?[0-9][0-9 ().-]*\z/', $phone) ? preg_replace('/[ ().-]/', '', $phone) : null;
-    $email = filter_var($details['email'] ?? '', FILTER_VALIDATE_EMAIL) ?: null;
+    $email = $isTourism ? (filter_var($details['email'] ?? '', FILTER_VALIDATE_EMAIL) ?: null) : $record->public_email;
     $items = $details['items'] ?? [];
     $facilities = $details['facilities'] ?? [];
     $reviews = $details['reviews'] ?? [];
@@ -128,7 +128,7 @@
         @elseif($dialNumber)
             <a class="es-button es-button--primary" href="tel:{{ $dialNumber }}"><x-explore.figma-icon name="action-contact" detail />Hubungi Pengelola</a>
         @elseif($email)
-            <a class="es-button es-button--primary" href="mailto:{{ $email }}"><x-explore.figma-icon name="action-contact" detail />Hubungi Pengelola</a>
+            <a class="es-button es-button--primary" href="mailto:{{ str_replace('%40', '@', rawurlencode($email)) }}"><x-explore.figma-icon name="action-contact" detail />Hubungi Pengelola</a>
         @else
             <button class="es-button es-button--primary" type="button" disabled><x-explore.figma-icon name="action-contact" detail />Kontak belum tersedia</button>
         @endif
@@ -153,11 +153,30 @@
     <section class="es-detail__items" aria-labelledby="detail-items">
         <div class="es-detail__section-heading">
             <h2 id="detail-items">{{ $itemTitle }}</h2>
-            @if($items !== [])<span class="es-detail__count">{{ count($items) }} pilihan</span>@endif
+            @if($products?->total())<span class="es-detail__count">{{ $products->total() }} pilihan</span>
+            @elseif($items !== [])<span class="es-detail__count">{{ count($items) }} pilihan</span>@endif
         </div>
-        @if($items === [])
+        @if($products?->isNotEmpty())
+            <ul class="es-detail__item-grid">
+                @foreach($products as $product)
+                    <li class="es-detail__item es-detail__product">
+                        @if($product->photo_path)
+                            <img src="{{ route('product-image.show', $product) }}" alt="" loading="lazy">
+                        @endif
+                        <h3>{{ $product->name }}</h3>
+                        @if(filled($product->description))<p>{{ $product->description }}</p>@endif
+                        <strong>Rp {{ number_format($product->price_rupiah, 0, ',', '.') }} / {{ $product->unit }}</strong>
+                        @unless($product->is_available)<x-explore.status-badge tone="warning">Tidak tersedia</x-explore.status-badge>@endunless
+                    </li>
+                @endforeach
+            </ul>
+            <x-explore.admin-pagination :paginator="$products" />
+        @elseif($items === [])
             <div class="es-detail__panel es-detail__empty es-public-muted">
                 <p>{{ $isTourism ? 'Informasi paket dan wahana belum tersedia.' : 'Katalog produk dan menu belum tersedia.' }}</p>
+                @if($products?->currentPage() > 1 && $products->total() > 0)
+                    <a class="es-reference-link" href="{{ $products->url(1) }}">Kembali ke halaman produk pertama</a>
+                @endif
             </div>
         @else
             <p class="es-detail__intro">{{ $details['itemsIntro'] ?? '' }}</p>

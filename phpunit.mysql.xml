@@ -13,6 +13,7 @@
             <file>tests/MySql/MySqlAuthenticationTest.php</file>
             <file>tests/MySql/MySqlAdminCatalogTest.php</file>
             <file>tests/MySql/MySqlPartnerReviewTest.php</file>
+            <file>tests/MySql/MySqlPartnerWorkspaceTest.php</file>
         </testsuite>
     </testsuites>
     <source>

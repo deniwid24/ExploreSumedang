@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\UnableToReadFile;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -44,7 +45,8 @@ final class AdminCatalogImages
             throw ValidationException::withMessages(['photo' => 'Hapus foto sebelum menambah foto baru. Galeri menampung maksimal 12 foto.']);
         }
 
-        $images->create(['disk' => 'local', 'path' => $path, 'alt_text' => $alt, 'sort_order' => $position]);
+        $image = $images->create(['disk' => 'local', 'path' => $path, 'alt_text' => $alt, 'sort_order' => $position]);
+        abort_unless($image->exists, 503);
     }
 
     public function deleteFile(string $path): void
@@ -63,13 +65,29 @@ final class AdminCatalogImages
     {
         abort_unless($image->isManagedUpload(), 404);
 
-        $type = match (pathinfo($image->path, PATHINFO_EXTENSION)) {
+        return $this->responsePath($image->path);
+    }
+
+    public static function isManagedPath(?string $path): bool
+    {
+        return preg_match('#\Acatalog-uploads/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)\z#', $path ?? '') === 1;
+    }
+
+    public function responsePath(?string $path): StreamedResponse
+    {
+        abort_unless(self::isManagedPath($path), 404);
+
+        $type = match (pathinfo($path, PATHINFO_EXTENSION)) {
             'jpg' => 'image/jpeg',
             'png' => 'image/png',
             'webp' => 'image/webp',
         };
 
-        $stream = Storage::disk('local')->readStream($image->path);
+        try {
+            $stream = Storage::disk('local')->readStream($path);
+        } catch (UnableToReadFile) {
+            abort(404);
+        }
         abort_unless(is_resource($stream), 404);
 
         return response()->stream(static function () use ($stream): void {

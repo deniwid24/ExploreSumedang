@@ -6,6 +6,6 @@
 @php($pageTitle = $business->name)
 
 @section('content')
-    <x-explore.detail-page :record="$business" :category-url="route('umkm.index', ['category' => $business->category->slug])"
+    <x-explore.detail-page :record="$business" :category-url="route('umkm.index', ['category' => $business->category->slug])" :$products
         :details="$detailData ?? []" />
 @endsection

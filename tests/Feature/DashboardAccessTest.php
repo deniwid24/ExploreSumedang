@@ -21,7 +21,7 @@ class DashboardAccessTest extends TestCase
     }
 
     #[TestWith(['admin', 'admin.dashboard', 'Dashboard admin', ['mitra.dashboard', 'account']])]
-    #[TestWith(['mitra', 'mitra.dashboard', 'Dashboard mitra', ['admin.dashboard', 'account']])]
+    #[TestWith(['mitra', 'mitra.dashboard', 'Dashboard Mitra', ['admin.dashboard', 'account']])]
     #[TestWith(['user', 'account', 'Akun saya', ['admin.dashboard', 'mitra.dashboard']])]
     public function test_role_can_open_only_its_own_dashboard(string $role, string $page, string $heading, array $forbidden): void
     {

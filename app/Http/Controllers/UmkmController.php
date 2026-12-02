@@ -128,7 +128,8 @@ class UmkmController extends Controller
             && $business->district === 'Tanjungsari'
             && $business->category->slug === 'kuliner'
             && ! $business->is_demo;
-        $data = ['business' => $business, 'isPreview' => $isPreview];
+        $products = $business->products()->published()->orderBy('id')->paginate(12, pageName: 'produk');
+        $data = ['business' => $business, 'products' => $products, 'isPreview' => $isPreview];
 
         return $isPreview
             ? response()->view('umkm.show-kuliner', $data, headers: ['Cache-Control' => 'private, no-store'])

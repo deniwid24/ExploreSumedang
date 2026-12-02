@@ -1,6 +1,8 @@
 @php($adminWorkspace = $workspaceTheme === 'admin')
+@php($partnerWorkspace = $workspaceTheme === 'mitra')
+@php($partnerHeader = trim($__env->yieldContent('partner-header', 'dashboard')))
 
-<x-explore.v2-shell :title="trim($__env->yieldContent('title', $workspaceName))" :theme="$workspaceTheme" :local-fonts="$adminWorkspace">
+<x-explore.v2-shell :title="trim($__env->yieldContent('title', $workspaceName))" :theme="$workspaceTheme" :local-fonts="$adminWorkspace || $partnerWorkspace">
     <div class="es-workspace">
         <aside class="es-workspace__sidebar" @if($adminWorkspace) id="es-admin-sidebar" @endif>
             <div class="es-workspace__sticky" data-es-drawer-dock>
@@ -18,7 +20,7 @@
                         @if($adminWorkspace)
                             <x-explore.admin-navigation />
                         @else
-                            <x-explore.workspace-navigation :links="$workspaceLinks" :groups="$workspaceGroups" />
+                            <x-explore.workspace-navigation :links="$workspaceLinks" :groups="$workspaceGroups" :icons="$workspaceIcons ?? []" />
                         @endif
                     </nav>
                     <div class="es-workspace__account">
@@ -28,6 +30,7 @@
                                 <span><strong>{{ auth('web')->user()->name }}</strong><small>Administrator</small></span>
                             </div>
                         @endif
+                        @if($partnerWorkspace)<p class="es-workspace__identity">{{ auth('web')->user()?->name }}</p>@endif
                         <x-explore.logout :admin="$adminWorkspace" />
                     </div>
                 </div>
@@ -35,40 +38,58 @@
         </aside>
 
         <div class="es-workspace__body">
-            <header class="es-workspace__topbar">
+            <header class="es-workspace__topbar" @if($partnerWorkspace) data-partner-header="{{ $partnerHeader }}" @endif>
                 <div class="es-workspace__topbar-start">
-                    <x-explore.drawer-trigger id="es-main-drawer" :icon-src="$adminWorkspace ? asset('images/admin-v2/menu.svg') : null" />
+                    @if($partnerWorkspace)
+                        <div class="es-partner-topbar-trigger">
+                            <x-explore.drawer-trigger id="es-main-drawer" :icon-src="asset('images/partner-v2/menu-'.($partnerHeader === 'profile' ? 'dashboard' : $partnerHeader).'.svg')" />
+                        </div>
+                    @else
+                        <x-explore.drawer-trigger id="es-main-drawer" :icon-src="$adminWorkspace ? asset('images/admin-v2/menu.svg') : null" />
+                    @endif
                     @if($adminWorkspace)
                         <a href="{{ route('admin.dashboard') }}" class="es-admin-topbar-logo" aria-label="Dashboard Admin">
                             <img src="{{ asset('images/admin-v2/top-logo.png') }}" width="72" height="36" alt="">
+                        </a>
+                    @elseif($partnerWorkspace && $partnerHeader === 'profile')
+                        <a class="es-partner-back" href="{{ route('mitra.dashboard', isset($business) ? ['usaha' => $business->getKey()] : []) }}" aria-label="Kembali ke dashboard mitra">
+                            <x-explore.partner-icon name="back" />
+                        </a>
+                        <h1>Kelola Profil Usaha</h1>
+                    @elseif($partnerWorkspace)
+                        <a class="es-partner-mobile-logo" href="{{ route('mitra.dashboard') }}">
+                            <img src="{{ asset('images/partner-v2/'.($partnerHeader === 'dashboard' ? 'logo-dashboard.png' : 'logo-products.png')) }}" width="72" height="36" alt="Explore Sumedang">
                         </a>
                     @else
                         <x-explore.brand class="es-workspace__mobile-brand" />
                     @endif
                     @section('workspace-breadcrumb')
-                        <x-explore.breadcrumb :admin="$adminWorkspace" :items="[
+                        @unless($partnerWorkspace)<x-explore.breadcrumb :admin="$adminWorkspace" :items="[
                             ['label' => $workspaceName, 'href' => route($workspaceHome)],
                             ['label' => trim($__env->yieldContent('title', 'Dashboard'))],
-                        ]" />
+                        ]" />@endunless
                     @show
                 </div>
                 @if($adminWorkspace)
                     <x-explore.admin-profile />
-                @else
+                @elseif(! $partnerWorkspace)
                     <p class="es-workspace__identity">{{ auth('web')->user()?->name }}</p>
                 @endif
             </header>
 
-            <main id="konten" tabindex="-1" class="es-workspace__main @yield('admin-main-class')">
-                @unless($adminWorkspace)
+            <main id="konten" tabindex="-1" class="es-workspace__main @yield('admin-main-class') @yield('partner-main-class')">
+                @unless($adminWorkspace || $partnerWorkspace)
                     <x-explore.heading :title="trim($__env->yieldContent('title', 'Dashboard'))" :level="1" />
                 @endunless
                 @if($adminWorkspace && session('admin_status'))
                     <x-explore.alert tone="success">{{ session('admin_status') }}</x-explore.alert>
                 @endif
+                @if($partnerWorkspace && session('partner_status'))
+                    <x-explore.alert tone="success">{{ session('partner_status') }}</x-explore.alert>
+                @endif
                 @yield('content')
             </main>
         </div>
     </div>
-    <x-explore.drawer id="es-main-drawer" />
+    <x-explore.drawer id="es-main-drawer" :partner="$partnerWorkspace" />
 </x-explore.v2-shell>

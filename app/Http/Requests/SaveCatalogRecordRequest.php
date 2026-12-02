@@ -40,7 +40,7 @@ class SaveCatalogRecordRequest extends FormRequest
             'opening_hours' => ['sometimes', 'array:'.implode(',', array_keys(AdminCatalog::DAYS))],
             'opening_hours.*' => ['nullable', 'string', 'max:120'],
             'status' => ['required', Rule::in(array_keys(AdminCatalog::STATUSES))],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=1,min_height=1,max_width=6000,max_height=6000'],
+            'photo' => self::photoRules(),
             'photo_alt' => ['nullable', 'string', 'max:255'],
             'owner_id' => ['prohibited'],
             'created_by' => ['prohibited'],
@@ -55,6 +55,12 @@ class SaveCatalogRecordRequest extends FormRequest
                 'contact_phone' => ['nullable', 'string', 'max:25', 'regex:/\A\+?[0-9][0-9 .()\-]{6,24}\z/'],
                 'website_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
             ]);
+    }
+
+    /** @return list<string> */
+    public static function photoRules(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=1,min_height=1,max_width=6000,max_height=6000'];
     }
 
     /** @return array<string, string> */

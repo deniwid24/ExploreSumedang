@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['category_id', 'name', 'slug', 'summary', 'description', 'address', 'district', 'latitude', 'longitude', 'contact_phone', 'website_url', 'opening_hours'])]
+#[Fillable(['category_id', 'name', 'slug', 'summary', 'description', 'address', 'district', 'latitude', 'longitude', 'contact_phone', 'contact_email', 'website_url', 'opening_hours'])]
 class Umkm extends Model
 {
     /** @use HasFactory<UmkmFactory> */
@@ -91,6 +91,12 @@ class Umkm extends Model
         });
     }
 
+    /** @return Attribute<string|null, never> */
+    protected function publicEmail(): Attribute
+    {
+        return Attribute::make(get: fn (): ?string => filter_var($this->contact_email, FILTER_VALIDATE_EMAIL) ?: null);
+    }
+
     protected function casts(): array
     {
         return [
@@ -116,6 +122,12 @@ class Umkm extends Model
     /** @return HasMany<UmkmImage, $this> */
     public function images(): HasMany
     {
-        return $this->hasMany(UmkmImage::class)->orderBy('sort_order');
+        return $this->hasMany(UmkmImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return HasMany<UmkmProduct, $this> */
+    public function products(): HasMany
+    {
+        return $this->hasMany(UmkmProduct::class);
     }
 }

@@ -10,4 +10,11 @@
         'mitra.settings.edit' => 'Pengaturan Akun',
     ],
     'workspaceGroups' => [],
+    'workspaceIcons' => [
+        'mitra.dashboard' => 'nav-dashboard',
+        'mitra.profile.edit' => 'edit-dashboard',
+        'mitra.products.index' => 'nav-products',
+        'mitra.reviews.index' => 'nav-reviews',
+        'mitra.settings.edit' => 'nav-settings',
+    ],
 ])

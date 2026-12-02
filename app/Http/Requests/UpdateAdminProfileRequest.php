@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\UpdateOwnAccount;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAdminProfileRequest extends FormRequest
@@ -16,12 +17,6 @@ class UpdateAdminProfileRequest extends FormRequest
     /** @return array<string, list<string>> */
     public function rules(): array
     {
-        return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['prohibited'],
-            'role' => ['prohibited'],
-            'user_id' => ['prohibited'],
-            'email_verified_at' => ['prohibited'],
-        ];
+        return UpdateOwnAccount::profileRules();
     }
 }

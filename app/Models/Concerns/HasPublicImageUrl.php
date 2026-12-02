@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Http\AdminCatalogImages;
 use App\Models\DestinationImage;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
@@ -10,8 +11,7 @@ trait HasPublicImageUrl
 {
     public function isManagedUpload(): bool
     {
-        return $this->disk === 'local'
-            && preg_match('#\Acatalog-uploads/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp)\z#', (string) $this->path) === 1;
+        return $this->disk === 'local' && AdminCatalogImages::isManagedPath($this->path);
     }
 
     /** @return Attribute<string|null, never> */

@@ -58,17 +58,8 @@
             <h2>Jam operasional</h2>
             <div class="es-admin-form-grid">
                 @foreach(\App\Http\AdminCatalog::DAYS as $day => $label)
-                    @php
-                        $dayHours = $record->opening_hours[$day] ?? null;
-                        $hoursText = match (true) {
-                            is_string($dayHours) => $dayHours,
-                            is_array($dayHours) && isset($dayHours['open'], $dayHours['close']) && is_string($dayHours['open']) && is_string($dayHours['close']) => $dayHours['open'].'–'.$dayHours['close'],
-                            is_array($dayHours) && array_is_list($dayHours) && count($dayHours) === 2 && is_string($dayHours[0]) && is_string($dayHours[1]) => implode('–', $dayHours),
-                            default => null,
-                        };
-                    @endphp
                     <x-explore.auth-field :name="'opening_hours['.$day.']'" :id="'hours-'.$day" :label="$label" :error-key="'opening_hours.'.$day"
-                        :value="old('opening_hours.'.$day, $hoursText)" maxlength="120" placeholder="08:00–17:00 atau Tutup" />
+                        :value="old('opening_hours.'.$day, \App\Http\AdminCatalog::openingHoursText($record->opening_hours[$day] ?? null))" maxlength="120" placeholder="08:00–17:00 atau Tutup" />
                 @endforeach
             </div>
         </section>

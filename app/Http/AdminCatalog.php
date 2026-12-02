@@ -70,6 +70,16 @@ final readonly class AdminCatalog
         return '%'.strtr($text, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
     }
 
+    public static function openingHoursText(mixed $hours): ?string
+    {
+        return match (true) {
+            is_string($hours) => $hours,
+            is_array($hours) && isset($hours['open'], $hours['close']) && is_string($hours['open']) && is_string($hours['close']) => $hours['open'].'–'.$hours['close'],
+            is_array($hours) && array_is_list($hours) && count($hours) === 2 && is_string($hours[0]) && is_string($hours[1]) => implode('–', $hours),
+            default => null,
+        };
+    }
+
     public function title(): string
     {
         return 'Data '.$this->label();
