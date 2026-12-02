@@ -11,6 +11,7 @@
     $items = $details['items'] ?? [];
     $facilities = $details['facilities'] ?? [];
     $reviews = $details['reviews'] ?? [];
+    $selectedRating = old('rating');
     $rating = $details['rating'] ?? null;
     $reviewCount = $details['reviewCount'] ?? null;
     $mapImage = $details['mapImage'] ?? '';
@@ -225,37 +226,52 @@
                 <button class="es-button es-button--primary es-detail__route" type="button" disabled><x-explore.figma-icon name="map-route" detail />Rute belum tersedia</button>
             @endif
 
-            <section class="es-detail__review-form" aria-labelledby="detail-review-write">
+            <section id="tulis-ulasan" class="es-detail__review-form" aria-labelledby="detail-review-write">
                 <header>
                     <h3 id="detail-review-write">Tulis Ulasan Pengalaman</h3>
-                    <p><span aria-hidden="true">Belum aktif</span><span class="sr-only" id="detail-review-status">Pengiriman ulasan belum tersedia.</span></p>
+                    <p id="detail-review-status">Ulasan diperiksa sebelum tampil.</p>
                 </header>
-                <fieldset disabled aria-describedby="detail-review-status">
-                    <legend class="sr-only">Formulir ulasan pengalaman</legend>
-                    <div class="es-detail__stars" role="group" aria-label="Rating bintang">
-                        @foreach(range(1, 5) as $value)
-                            <label>
-                                <input class="sr-only" name="rating" type="radio" value="{{ $value }}" aria-label="{{ $value }} bintang">
-                                <svg width="23.333" height="28.167" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                                    <path d="m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z"/>
-                                </svg>
-                            </label>
-                        @endforeach
-                        <span>Belum dipilih</span>
-                    </div>
-                    <label for="detail-review-name">Nama
-                        <input id="detail-review-name" type="text" placeholder="Ketik nama Anda…">
+                @if(session('review_status'))
+                    <x-explore.alert tone="success">{{ session('review_status') }}</x-explore.alert>
+                @endif
+                <form method="POST" action="{{ route($isTourism ? 'wisata.reviews.store' : 'umkm.reviews.store', $record->slug) }}" aria-describedby="detail-review-status">
+                    @csrf
+                    <fieldset aria-describedby="detail-review-rating-help @if($errors->visitorReview->has('rating')) detail-review-rating-error @endif">
+                        <legend class="sr-only">Rating pengalaman</legend>
+                        <div class="es-detail__stars">
+                            @foreach(range(1, 5) as $value)
+                                <label>
+                                    <input class="sr-only" name="rating" type="radio" value="{{ $value }}" aria-label="{{ $value }} bintang"
+                                        @checked(is_scalar($selectedRating) && (string) $selectedRating === (string) $value) required>
+                                    <svg width="23.333" height="28.167" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="m12 2 3 6.2 6.8 1-4.9 4.8 1.2 6.8-6.1-3.2-6.1 3.2 1.2-6.8-4.9-4.8 6.8-1z"/>
+                                    </svg>
+                                </label>
+                            @endforeach
+                            <span id="detail-review-rating-help">Pilih 1–5 bintang</span>
+                        </div>
+                        @error('rating', 'visitorReview')<x-explore.validation-error id="detail-review-rating-error">{{ $message }}</x-explore.validation-error>@enderror
+                    </fieldset>
+                    <label for="detail-review-name">Nama samaran (opsional)
+                        <input id="detail-review-name" name="display_name" type="text" maxlength="60" autocomplete="off"
+                            value="{{ is_string(old('display_name')) ? old('display_name') : '' }}" @if($errors->visitorReview->has('display_name')) aria-invalid="true" aria-describedby="detail-review-name-error" @endif>
                     </label>
-                    <label for="detail-review-comment">Ulasan
-                        <textarea id="detail-review-comment" placeholder="Catatan ulasan pengalaman Anda di sini…"></textarea>
+                    @error('display_name', 'visitorReview')<x-explore.validation-error id="detail-review-name-error">{{ $message }}</x-explore.validation-error>@enderror
+                    <label for="detail-review-comment">Ulasan (opsional)
+                        <textarea id="detail-review-comment" name="body" maxlength="2000"
+                            aria-describedby="detail-review-privacy @if($errors->visitorReview->has('body')) detail-review-body-error @endif" @if($errors->visitorReview->has('body')) aria-invalid="true" @endif>{{ is_string(old('body')) ? old('body') : '' }}</textarea>
                     </label>
-                    <button class="es-button es-button--primary" type="button"><x-explore.figma-icon name="send" detail />Kirim</button>
-                </fieldset>
+                    <small id="detail-review-privacy">Hindari nama lengkap, alamat, email, dan nomor telepon.</small>
+                    @error('body', 'visitorReview')<x-explore.validation-error id="detail-review-body-error">{{ $message }}</x-explore.validation-error>@enderror
+                    <div hidden aria-hidden="true"><label>Situs web <input name="website" tabindex="-1" autocomplete="off"></label></div>
+                    @error('website', 'visitorReview')<x-explore.validation-error>{{ $message }}</x-explore.validation-error>@enderror
+                    <button class="es-button es-button--primary" type="submit"><x-explore.figma-icon name="send" detail />Kirim</button>
+                </form>
             </section>
         </div>
     </section>
 
-    <section class="es-detail__reviews" aria-labelledby="detail-reviews">
+    <section id="ulasan-pengunjung" class="es-detail__reviews" aria-labelledby="detail-reviews">
         <header>
             <div class="es-detail__section-heading">
                 <h2 id="detail-reviews">Ulasan Pengunjung</h2>
@@ -265,6 +281,13 @@
                 <p class="es-detail__row"><x-explore.figma-icon name="review-summary" detail />{{ $rating }} / 5,0</p>
             @endif
         </header>
+        @if($reviewCount)
+            <ul class="es-review-distribution" aria-label="Distribusi bintang">
+                @foreach($details['reviewDistribution'] ?? [] as $stars => $count)
+                    <li>{{ $stars }} bintang <strong>{{ $count }}</strong></li>
+                @endforeach
+            </ul>
+        @endif
         @forelse($reviews as $review)
             <article class="es-detail__panel es-detail__review">
                 <header>
@@ -276,10 +299,16 @@
                         @endfor
                     </span>
                 </header>
-                <p>{{ $review['comment'] }}</p>
+                @if(filled($review['comment']))<p>{{ $review['comment'] }}</p>@endif
             </article>
         @empty
             <p class="es-detail__panel es-detail__empty es-public-muted">Belum ada ulasan pengunjung.</p>
         @endforelse
+        @if($reviews instanceof \Illuminate\Pagination\Paginator && $reviews->hasPages())
+            <nav class="es-review-pages" aria-label="Halaman ulasan">
+                @if($reviews->previousPageUrl())<a rel="prev" href="{{ $reviews->previousPageUrl() }}">Ulasan sebelumnya</a>@endif
+                @if($reviews->nextPageUrl())<a rel="next" href="{{ $reviews->nextPageUrl() }}">Ulasan selanjutnya</a>@endif
+            </nav>
+        @endif
     </section>
 </article>

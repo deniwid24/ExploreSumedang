@@ -47,6 +47,9 @@
         @if($sample || $destination->district)
             <p class="wisata-location"><x-explore.wisata-icon name="pin" />{{ $sample['location'] ?? $destination->district }}</p>
         @endif
+        @unless($sample)
+            <p class="wisata-location">{{ $destination->approved_rating === null ? 'Belum ada rating' : \App\Http\VisitorReviews::label((float) $destination->approved_rating).' ('.$destination->approved_reviews_count.' ulasan)' }}</p>
+        @endunless
         <p class="wisata-description">{{ $sample['description'] ?? ($destination->summary ?: $destination->description) }}</p>
         <div class="wisata-card-footer">
             @if($sample)

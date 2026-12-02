@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\PublicCatalog;
+use App\Http\VisitorReviews;
 use App\Models\Destination;
 use App\Models\PartnerApplication;
 use App\Models\Umkm;
@@ -27,6 +28,7 @@ class AdminDashboardController extends Controller
             'partners' => User::query()->where('role', 'mitra')->count(),
             'applications' => PartnerApplication::query()->count(),
             'pendingApplications' => PartnerApplication::query()->where('status', PartnerApplication::STATUS_PENDING)->count(),
+            'reviewTotals' => VisitorReviews::totals(),
         ]);
     }
 }

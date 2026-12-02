@@ -38,12 +38,17 @@
             </a>
             <a class="es-partner-card es-partner-stat" href="{{ route('mitra.reviews.index', ['usaha' => $business->getKey()]) }}">
                 <h2><span class="es-partner-stat__warm"><x-explore.partner-icon name="stat-rating" /></span>Rating</h2>
-                <strong>—</strong><p>Belum tersedia</p>
+                <strong>{{ \App\Http\VisitorReviews::label($reviewSummary['average']) ?? '—' }}</strong>
+                <p>{{ $reviewSummary['count'] ? $reviewSummary['count'].' ulasan' : 'Belum ada rating' }}</p>
             </a>
         </div>
         <section class="es-partner-latest">
             <header><h2>Review Terbaru</h2><a class="es-partner-text-link" href="{{ route('mitra.reviews.index', ['usaha' => $business->getKey()]) }}">Lihat Semua</a></header>
-            <div class="es-partner-card">Data ulasan belum tersedia.</div>
+            @forelse($recentReviews as $review)
+                <x-explore.partner-review :$review />
+            @empty
+                <div class="es-partner-card">Belum ada ulasan yang disetujui.</div>
+            @endforelse
         </section>
     @else
         <div class="es-partner-card es-partner-empty">Belum ada usaha yang ditetapkan untuk akun ini.</div>

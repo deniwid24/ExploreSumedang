@@ -83,9 +83,18 @@ class PublicCatalog
             $businesses->whereRaw("name LIKE ? ESCAPE '!'", [$literalName]);
         }
 
-        return collect($destinations->latest('published_at')->latest('id')->limit(3)->get()->all())
-            ->concat($businesses->latest('published_at')->latest('id')->limit(3)->get())
+        return collect($this->withRatings($destinations)->latest('published_at')->latest('id')->limit(3)->get()->all())
+            ->concat($this->withRatings($businesses)->latest('published_at')->latest('id')->limit(3)->get())
             ->map($this->card(...));
+    }
+
+    /** @template T of Destination|Umkm
+     * @param  Builder<T>  $records
+     * @return Builder<T>
+     */
+    public function withRatings(Builder $records): Builder
+    {
+        return $records->withAvg('approvedReviews as approved_rating', 'rating')->withCount('approvedReviews');
     }
 
     /** @return array<string, mixed> */
@@ -108,6 +117,8 @@ class PublicCatalog
             'image' => $cover ? ['url' => $cover->public_url, 'alt' => $cover->alt_text ?? ''] : null,
             'badge' => $record->is_demo ? 'Data demo' : null,
             'price' => self::ticketPrice($price),
+            'rating' => $record->approved_rating === null ? null : (float) $record->approved_rating,
+            'reviewCount' => (int) $record->approved_reviews_count,
             'whatsappUrl' => $destination ? null : $record->whatsapp_url,
             'mapsUrl' => $destination ? null : $record->maps_url,
         ];

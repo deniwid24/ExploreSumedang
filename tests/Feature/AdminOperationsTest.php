@@ -202,7 +202,7 @@ class AdminOperationsTest extends TestCase
         $this->assertNull(session()->getOldInput('reason'));
     }
 
-    public function test_bino_lists_only_public_catalog_sources_and_review_controls_are_inactive(): void
+    public function test_bino_lists_only_public_catalog_sources_and_admin_reviews_have_an_empty_state(): void
     {
         $application = $this->application();
         $category = $application->category;
@@ -213,7 +213,7 @@ class AdminOperationsTest extends TestCase
         $this->get(route('admin.bino.index'))->assertOk()->assertSeeText('Usaha Sumber')->assertSeeText('Wisata Sumber')
             ->assertDontSeeText('Usaha Privat')->assertDontSeeText($application->user->email)->assertDontSeeText($application->business_address);
         $this->get(route('admin.bino.index', ['source' => 'kuliner']))->assertOk()->assertSeeText('Usaha Sumber')->assertDontSeeText('Wisata Sumber');
-        $this->get(route('admin.reviews.index'))->assertOk()->assertSeeText('Data dan antrean ulasan belum tersedia.');
+        $this->get(route('admin.reviews.index'))->assertOk()->assertSeeText('Belum ada ulasan yang dikirim.');
     }
 
     public function test_report_filters_inclusive_creation_dates_and_sanitizes_csv_while_excluding_private_fields(): void

@@ -7,6 +7,7 @@ use App\Http\AdminCatalogImages;
 use App\Http\PartnerWorkspace;
 use App\Http\PublicCatalog;
 use App\Http\Requests\SavePartnerBusinessRequest;
+use App\Http\VisitorReviews;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ class PartnerWorkspaceController extends Controller
 
         return view('mitra.dashboard', $selection + [
             'productCount' => $business?->products()->where('status', '!=', 'archived')->count() ?? 0,
+            'reviewSummary' => VisitorReviews::summary($business),
+            'recentReviews' => $business?->approvedReviews()->latest('id')->limit(2)->get() ?? collect(),
             'publicUrl' => $business && $catalog->businesses(includeLodging: true)->whereKey($business->getKey())->exists()
                 ? route('umkm.show', $business->slug)
                 : null,
@@ -122,7 +125,13 @@ class PartnerWorkspaceController extends Controller
 
     public function reviews(Request $request, PartnerWorkspace $workspace): View
     {
-        return view('mitra.reviews', $workspace->selection($request));
+        $selection = $workspace->selection($request);
+        $business = $selection['business'];
+        $rating = VisitorReviews::ratingFilter($request);
+        $reviews = $business?->approvedReviews()->when($rating !== '', fn ($query) => $query->where('rating', $rating))
+            ->latest('id')->paginate(8)->appends(array_filter(['usaha' => $business->getKey(), 'rating' => $rating]));
+
+        return view('mitra.reviews', $selection + ['reviews' => $reviews, 'rating' => $rating, 'summary' => VisitorReviews::summary($business)]);
     }
 
     /** Reserve unused positions outside the final range before changing the unique sort order. */

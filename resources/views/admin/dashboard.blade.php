@@ -34,7 +34,12 @@
         </section>
         <section class="es-admin-panel" aria-labelledby="performance-heading">
             <h2 id="performance-heading">Statistik Platform</h2>
-            <x-explore.admin-empty label="Data kunjungan, tren, rating, ulasan, dan aktivitas Bino AI belum tersedia." />
+            <dl class="es-ops-details">
+                <div><dt>Rating rata-rata</dt><dd>{{ \App\Http\VisitorReviews::label($reviewTotals['average']) ?? 'Belum ada rating' }}</dd></div>
+                <div><dt>Ulasan disetujui</dt><dd>{{ $reviewTotals['approved'] }}</dd></div>
+                <div><dt>Menunggu moderasi</dt><dd>{{ $reviewTotals['pending'] }}</dd></div>
+            </dl>
+            <a class="es-button es-button--secondary" href="{{ route('admin.reviews.index') }}">Rating &amp; Ulasan</a>
         </section>
     </div>
 

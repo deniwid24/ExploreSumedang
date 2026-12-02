@@ -233,10 +233,16 @@
 .es-partner-rating__average strong { font: 700 34px/40px 'Poppins', sans-serif; }
 .es-partner-rating p { color: #4b5563; font-size: .75rem; }
 .es-partner-rating ul { display: grid; gap: 3px; padding: 0 0 0 12px; border-inline-start: 1px solid #eceeee; list-style: none; }
-.es-partner-rating li { display: grid; grid-template-columns: 1ch 1fr 1ch; align-items: center; gap: 8px; font-size: .75rem; }
-.es-partner-rating__track { block-size: 8px; border-radius: 8px; background: #eff1f3; }
+.es-partner-rating li { display: grid; grid-template-columns: 1ch minmax(0, 1fr) minmax(2ch, auto); align-items: center; gap: 8px; font-size: .75rem; }
+.es-partner-rating__track { inline-size: 100%; block-size: 8px; appearance: none; border: 0; border-radius: 8px; overflow: hidden; background: #eff1f3; }
+.es-partner-rating__track::-webkit-progress-bar { background: #eff1f3; }
+.es-partner-rating__track::-webkit-progress-value { background: #246b4a; }
+.es-partner-rating__track::-moz-progress-bar { background: #246b4a; }
 .es-partner-review-filters { min-block-size: 34px; margin-inline: -16px; padding-inline: 16px; }
-.es-v2.es-v2--mitra .es-partner-review-filters button { opacity: .72; }
+.es-partner-review-list { display: grid; gap: 12px; }
+.es-partner-review { display: grid; gap: 8px; padding: 14px 16px; overflow-wrap: anywhere; }
+.es-partner-review header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+.es-partner-review__stars { color: #825300; }
 
 .es-partner-account { display: flex; align-items: center; gap: 16px; min-block-size: 116.5px; padding: 16px 18px; }
 .es-partner-account__avatar { display: grid; place-items: center; flex: none; inline-size: 60px; block-size: 60px; border-radius: 50%; background: var(--es-partner-tint); }

@@ -8,23 +8,36 @@
     <x-explore.partner-business-select :$businesses :$business :destination="route('mitra.reviews.index')" />
     <section class="es-partner-card es-partner-rating" aria-label="Ringkasan rating">
         <div class="es-partner-rating__average">
-            <strong aria-hidden="true">—</strong>
-            <p>Rating belum tersedia</p>
+            <strong>{{ \App\Http\VisitorReviews::label($summary['average']) ?? '—' }}</strong>
+            <p>{{ $summary['count'] ? $summary['count'].' ulasan' : 'Belum ada rating' }}</p>
         </div>
-        <ul aria-label="Distribusi bintang belum tersedia">
-            @foreach(range(5, 1) as $rating)
-                <li><span>{{ $rating }}</span><span class="es-partner-rating__track" aria-hidden="true"></span><span aria-hidden="true">—</span></li>
+        <ul aria-label="Distribusi bintang">
+            @foreach($summary['distribution'] as $stars => $count)
+                <li><span aria-label="{{ $stars }} bintang">{{ $stars }}</span>
+                    <progress class="es-partner-rating__track" value="{{ $count }}" max="{{ max(1, $summary['count']) }}" aria-hidden="true"></progress>
+                    <span>{{ $count }}</span>
+                </li>
             @endforeach
         </ul>
     </section>
-    <div class="es-partner-chips es-partner-review-filters" aria-label="Filter review belum tersedia">
-        <button type="button" disabled>Semua</button>
-        @foreach(range(5, 1) as $rating)
-            <button type="button" disabled>{{ $rating }} Bintang</button>
-        @endforeach
-    </div>
-    <div class="es-partner-card es-partner-empty">
-        <h2>Ulasan belum tersedia</h2>
-        <p>Daftar dan tanggapan ulasan akan tersedia setelah fitur rating dan ulasan aktif.</p>
-    </div>
+    @if($business)
+        <nav class="es-partner-chips es-partner-review-filters" aria-label="Filter bintang">
+            @foreach(['' => 'Semua', 5 => '5 Bintang', 4 => '4 Bintang', 3 => '3 Bintang', 2 => '2 Bintang', 1 => '1 Bintang'] as $stars => $label)
+                <a href="{{ route('mitra.reviews.index', array_filter(['usaha' => $business->getKey(), 'rating' => $stars])) }}"
+                    @if($rating === (string) $stars) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </nav>
+        <section class="es-partner-review-list" aria-label="Ulasan disetujui">
+            @forelse($reviews as $review)
+                <x-explore.partner-review :$review />
+            @empty
+                <div class="es-partner-card es-partner-empty">
+                    <h2>{{ $rating === '' ? 'Belum ada ulasan yang disetujui' : 'Tidak ada ulasan dengan rating ini' }}</h2>
+                </div>
+            @endforelse
+        </section>
+        @if($reviews->hasPages())<x-explore.admin-pagination :paginator="$reviews" />@endif
+    @else
+        <div class="es-partner-card es-partner-empty"><h2>Belum ada usaha yang ditetapkan untuk akun ini.</h2></div>
+    @endif
 @endsection

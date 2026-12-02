@@ -168,3 +168,8 @@
     .es-ops-reports .es-admin-table-scroll { overflow: visible; }
     .es-ops-reports tr { break-inside: avoid; }
 }
+.es-v2 .es-review-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.es-admin-operations .es-review-content + .es-review-content { margin-block-start: 16px; }
+.es-ops-reviews .es-ops-list .es-admin-table { min-inline-size: 46rem; }
+.es-ops-reviews .es-admin-table th { overflow-wrap: normal; }
+.es-ops-reviews .es-admin-table td:nth-child(4) { white-space: nowrap; }

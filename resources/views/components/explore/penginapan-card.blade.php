@@ -36,6 +36,9 @@
             @endif
         </h3>
         @if($location)<p class="penginapan-location"><x-explore.penginapan-icon name="pin" />{{ $location }}</p>@endif
+        @unless($sample)
+            <p class="penginapan-location">{{ $destination->approved_rating === null ? 'Belum ada rating' : \App\Http\VisitorReviews::label((float) $destination->approved_rating).' ('.$destination->approved_reviews_count.' ulasan)' }}</p>
+        @endunless
         @if($sample)
             <ul class="penginapan-tags">
                 @foreach($sample['facilities'] as $facility)<li>{{ $facility }}</li>@endforeach

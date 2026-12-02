@@ -68,4 +68,16 @@ class Destination extends Model
     {
         return $this->hasMany(DestinationImage::class)->orderBy('sort_order');
     }
+
+    /** @return HasMany<VisitorReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(VisitorReview::class);
+    }
+
+    /** @return HasMany<VisitorReview, $this> */
+    public function approvedReviews(): HasMany
+    {
+        return $this->reviews()->approved();
+    }
 }

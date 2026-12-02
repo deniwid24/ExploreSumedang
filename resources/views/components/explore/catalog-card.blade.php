@@ -1,5 +1,9 @@
 @props(['card', 'showContact' => false, 'homeLabels' => null, 'showMeta' => false, 'catalogVariant' => null])
-@php($isCatalog = $catalogVariant !== null)
+@php
+    $isCatalog = $catalogVariant !== null;
+    $ratingLabel = \App\Http\VisitorReviews::label($card['rating'] ?? null);
+    $ratingText = $ratingLabel === null ? 'Belum ada rating' : $ratingLabel.' ('.$card['reviewCount'].' ulasan)';
+@endphp
 
 <article class="es-card es-catalog-card" data-object-type="{{ $card['objectType'] }}" data-object-id="{{ $card['objectId'] }}">
     <a class="es-catalog-card__link" href="{{ $card['detailUrl'] }}" aria-labelledby="kartu-{{ $card['objectType'] }}-{{ $card['objectId'] }}">
@@ -56,12 +60,12 @@
                         @else
                             <img src="{{ asset('images/kategori/star.svg') }}" alt="">
                         @endif
-                        Belum ada rating
+                        {{ $ratingText }}
                     </p>
                 @elseif($homeLabels !== null)
-                    <p class="es-catalog-card__rating"><x-explore.figma-icon name="star" original /> Belum ada rating</p>
-                @elseif(!$card['price'])
-                    <p>Belum ada rating</p>
+                    <p class="es-catalog-card__rating"><x-explore.figma-icon name="star" original /> {{ $ratingText }}</p>
+                @elseif($ratingLabel !== null || !$card['price'])
+                    <p>{{ $ratingText }}</p>
                 @endif
             </div>
         @endif

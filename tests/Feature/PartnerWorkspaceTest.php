@@ -209,11 +209,10 @@ class PartnerWorkspaceTest extends TestCase
         $this->withCookie($cookieName, $replacement)->get(route('mitra.settings.edit'))->assertOk()->assertSeeText('Mitra Baru');
     }
 
-    public function test_profile_and_product_mutations_protect_csrf_and_reviews_remain_unavailable(): void
+    public function test_profile_and_product_mutations_protect_csrf(): void
     {
         [$owner, $business] = $this->assignment();
         $this->actingAs($owner);
-        $this->get(route('mitra.reviews.index'))->assertOk()->assertSeeText('Ulasan belum tersedia');
         $this->app->instance(PreventRequestForgery::class, new class($this->app, $this->app['encrypter']) extends PreventRequestForgery
         {
             protected function runningUnitTests(): bool

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\PublicCatalog;
 use App\Http\Requests\UmkmSearchRequest;
+use App\Http\VisitorReviews;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -45,7 +46,7 @@ class UmkmController extends Controller
             $businesses->whereRelation('category', 'slug', $filters['category']);
         }
 
-        $businesses = $businesses->latest('published_at')->latest('id')->paginate(9)->appends(array_filter($filters, fn (string $value): bool => $value !== ''));
+        $businesses = $catalog->withRatings($businesses)->latest('published_at')->latest('id')->paginate(9)->appends(array_filter($filters, fn (string $value): bool => $value !== ''));
 
         abort_if($businesses->currentPage() > $businesses->lastPage()
             && (! $isCraftCatalog || $craftCategory !== null), 404);
@@ -133,6 +134,6 @@ class UmkmController extends Controller
 
         return $isPreview
             ? response()->view('umkm.show-kuliner', $data, headers: ['Cache-Control' => 'private, no-store'])
-            : view('umkm.show', $data);
+            : view('umkm.show', $data + ['detailData' => VisitorReviews::detail($business)]);
     }
 }

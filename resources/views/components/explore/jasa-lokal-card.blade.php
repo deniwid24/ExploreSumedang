@@ -40,6 +40,9 @@
                 @if($location)
                     <p class="jasa-lokal-location"><x-explore.jasa-lokal-icon name="pin" /><span>{{ $location }}</span></p>
                 @endif
+                @unless($sample)
+                    <p class="jasa-lokal-location">{{ $business->approved_rating === null ? 'Belum ada rating' : \App\Http\VisitorReviews::label((float) $business->approved_rating).' ('.$business->approved_reviews_count.' ulasan)' }}</p>
+                @endunless
             </div>
             <p class="jasa-lokal-tariff">
                 @if($sample)

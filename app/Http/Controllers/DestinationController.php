@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\PublicCatalog;
 use App\Http\Requests\DestinationSearchRequest;
+use App\Http\VisitorReviews;
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
@@ -31,7 +32,7 @@ class DestinationController extends Controller
             });
         }
 
-        $destinations = $destinations->latest('published_at')->latest('id')->paginate(9)->appends($filters);
+        $destinations = $catalog->withRatings($destinations)->latest('published_at')->latest('id')->paginate(9)->appends($filters);
 
         abort_if($destinations->currentPage() > $destinations->lastPage(), 404);
 
@@ -72,9 +73,8 @@ class DestinationController extends Controller
     {
         abort_if(strlen($slug) > 180, 404);
 
-        return view('wisata.show', [
-            'destination' => $catalog->destinations(includeLodging: true)
-                ->where('slug', $slug)->firstOrFail(),
-        ]);
+        $destination = $catalog->destinations(includeLodging: true)->where('slug', $slug)->firstOrFail();
+
+        return view('wisata.show', ['destination' => $destination, 'detailData' => VisitorReviews::detail($destination)]);
     }
 }

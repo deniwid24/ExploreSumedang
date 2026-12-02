@@ -24,6 +24,7 @@
                     <span class="es-bino-suggestion__rating">
                         <img src="{{ asset('images/bino-v2/rating-star.svg') }}" alt="">
                         <span><span class="sr-only">Rating </span>{{ $ratingLabel }}<span class="sr-only"> dari 5</span></span>
+                        @if($card['reviewCount'] ?? null)<small>({{ $card['reviewCount'] }} ulasan)</small>@endif
                     </span>
                 @endif
             </div>

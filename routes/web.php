@@ -6,6 +6,7 @@ use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminInsightsController;
 use App\Http\Controllers\AdminPartnerController;
 use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\AdminReviewController;
 use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BinoAiController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\PartnerProductController;
 use App\Http\Controllers\PartnerSettingsController;
 use App\Http\Controllers\PartnerWorkspaceController;
 use App\Http\Controllers\UmkmController;
+use App\Http\Controllers\VisitorReviewController;
 use App\Http\Middleware\EnsurePartnerRegistrationAvailable;
 use App\Http\Middleware\RequireRole;
 use App\Http\Middleware\ThrottlePartnerEmailVerification;
@@ -38,6 +40,11 @@ Route::get('/umkm', [UmkmController::class, 'index'])->name('umkm.index');
 Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('umkm.show');
+foreach (['wisata', 'umkm'] as $reviewType) {
+    Route::post($reviewType.'/{slug}/ulasan', [VisitorReviewController::class, 'store'])
+        ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')->defaults('reviewType', $reviewType)
+        ->middleware('throttle:visitor-reviews')->name($reviewType.'.reviews.store');
+}
 Route::get('/media/katalog/{collection}/{image}', [CatalogImageController::class, 'show'])
     ->whereIn('collection', ['wisata', 'umkm'])->whereNumber('image')->name('catalog-image.show');
 Route::get('/media/produk/{product}', [PartnerProductController::class, 'publicPhoto'])
@@ -80,7 +87,10 @@ Route::middleware('auth:web')->group(function (): void {
             Route::get('/mitra/{application}', [AdminPartnerController::class, 'show'])->whereNumber('application')->name('partners.show');
             Route::post('/mitra/{application}/{decision}', [AdminPartnerController::class, 'decide'])
                 ->whereNumber('application')->whereIn('decision', ['approve', 'reject', 'suspend'])->name('partners.decide');
-            Route::get('/ulasan', [AdminInsightsController::class, 'reviews'])->name('reviews.index');
+            Route::get('/ulasan', [AdminReviewController::class, 'index'])->name('reviews.index');
+            Route::get('/ulasan/{review}', [AdminReviewController::class, 'show'])->whereNumber('review')->name('reviews.show');
+            Route::post('/ulasan/{review}/{decision}', [AdminReviewController::class, 'decide'])
+                ->whereNumber('review')->whereIn('decision', ['approve', 'reject'])->name('reviews.decide');
             Route::get('/bino-ai', [AdminInsightsController::class, 'bino'])->name('bino.index');
             Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
             Route::get('/laporan/ekspor', [AdminReportController::class, 'export'])

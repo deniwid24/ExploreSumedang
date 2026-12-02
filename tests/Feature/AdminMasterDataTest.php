@@ -75,7 +75,7 @@ class AdminMasterDataTest extends TestCase
             ->assertViewHas('visibleDestinations', 1)
             ->assertViewHas('partners', 1)
             ->assertViewHas('pendingApplications', 1)
-            ->assertSeeText('Data kunjungan, tren, rating, ulasan, dan aktivitas Bino AI belum tersedia.');
+            ->assertSeeText('Belum ada rating');
 
         $this->assertSame(['published' => 2], $response->viewData('destinations')->all());
         $this->assertSame(['archived' => 1], $response->viewData('businesses')->all());

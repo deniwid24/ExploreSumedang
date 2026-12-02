@@ -4,38 +4,56 @@
 
 @section('content')
     <x-explore.admin-operations-heading title="Rating & Ulasan" description="Pantau rating dan tinjau ulasan pengunjung Explore Sumedang.">
-        <x-explore.button variant="secondary" disabled>Ekspor Data</x-explore.button>
-        <x-explore.button disabled>Moderasi Ulasan</x-explore.button>
+        <a class="es-button es-button--primary" href="{{ route('admin.reviews.index', ['status' => 'pending']) }}">Antrean Moderasi</a>
     </x-explore.admin-operations-heading>
 
     <div class="es-admin-stat-grid es-ops-stats">
-        <x-explore.admin-stat label="Total Ulasan" value="—" icon="ops-review-total" hint="Data ulasan belum tersedia" />
-        <x-explore.admin-stat label="Rating Rata-rata" value="—" icon="ops-rating" tone="gold" hint="Rating belum tersedia" />
-        <x-explore.admin-stat label="Antrean Moderasi" value="—" icon="ops-moderation" hint="Antrean belum tersedia" />
-        <x-explore.admin-stat label="Ulasan Disembunyikan" value="—" icon="ops-hidden-review" tone="gold" hint="Status moderasi belum tersedia" />
+        <x-explore.admin-stat label="Total Ulasan" :value="$totals['total']" icon="ops-review-total" :hint="$totals['approved'].' disetujui'" />
+        <x-explore.admin-stat label="Rating Rata-rata" :value="\App\Http\VisitorReviews::label($totals['average']) ?? '—'" icon="ops-rating" tone="gold" hint="Dari ulasan yang disetujui" />
+        <x-explore.admin-stat label="Antrean Moderasi" :value="$totals['pending']" icon="ops-moderation" hint="Menunggu pemeriksaan" />
+        <x-explore.admin-stat label="Ulasan Ditolak" :value="$totals['rejected']" icon="ops-hidden-review" tone="gold" />
     </div>
 
     <x-explore.admin-operations-note heading="Kebijakan Netralitas Moderasi" icon="shield">
-        Modul ulasan belum tersedia. Pencarian, filter, ekspor, dan tindakan moderasi akan tersedia setelah penyimpanan ulasan diimplementasikan.
+        Tinjau pengalaman yang dibagikan, relevansi isi, dan privasi pengunjung. Rating rendah saja bukan alasan penolakan.
     </x-explore.admin-operations-note>
 
-    <fieldset disabled class="es-admin-filter es-ops-disabled-filters" aria-label="Filter ulasan belum tersedia">
+    <form method="GET" action="{{ route('admin.reviews.index') }}" class="es-admin-filter" aria-label="Filter ulasan">
         <div class="es-admin-filter__fields">
-            <label class="es-admin-search"><span class="sr-only">Cari ulasan</span><x-explore.admin-icon name="search" /><input type="search" placeholder="Cari ulasan…"></label>
-            <x-explore.admin-select name="rating" label="Rating" :options="[]" prompt="Semua rating" />
-            <x-explore.admin-select name="category" label="Kategori" :options="[]" prompt="Semua kategori" />
-            <x-explore.admin-select name="status" label="Status moderasi" :options="[]" prompt="Semua status" />
+            <label class="es-admin-search"><span class="sr-only">Cari ulasan</span><x-explore.admin-icon name="search" /><input type="search" name="q" value="{{ $filters['q'] }}" maxlength="150" placeholder="Cari ulasan…"></label>
+            <x-explore.admin-select name="rating" label="Rating" :value="$filters['rating']" :options="[5 => '5 bintang', 4 => '4 bintang', 3 => '3 bintang', 2 => '2 bintang', 1 => '1 bintang']" prompt="Semua rating" />
+            <x-explore.admin-select name="type" label="Jenis target" :value="$filters['type']" :options="\App\Models\VisitorReview::TARGETS" prompt="Semua target" />
+            <x-explore.admin-select name="status" label="Status moderasi" :value="$filters['status']" :options="\App\Models\VisitorReview::STATUSES" prompt="Semua status" />
         </div>
-    </fieldset>
+        <x-explore.button type="submit">Terapkan</x-explore.button>
+    </form>
 
     <section class="es-ops-list" aria-labelledby="es-reviews-heading">
         <h2 id="es-reviews-heading">Daftar Ulasan Pengunjung</h2>
         <div class="es-admin-table-scroll" tabindex="0" role="region" aria-labelledby="es-reviews-heading">
             <table class="es-admin-table">
                 <thead><tr>@foreach(['Pengunjung', 'Tempat & Usaha', 'Rating & Ulasan', 'Tanggal', 'Status', 'Aksi'] as $column)<th scope="col">{{ $column }}</th>@endforeach</tr></thead>
-                <tbody></tbody>
+                <tbody>
+                    @foreach($reviews as $review)
+                        <tr>
+                            <td>{{ $review->displayLabel() }}</td>
+                            <td>{{ ($review->destination ?? $review->umkm)->name }}<small>{{ $review->destination_id ? 'Wisata' : 'UMKM' }}</small></td>
+                            <td>{{ $review->rating }} / 5 @if($review->body)<small>{{ \Illuminate\Support\Str::limit($review->body, 90) }}</small>@endif</td>
+                            <td>{{ $review->created_at->format('d/m/Y') }}</td>
+                            <td><x-explore.status-badge :tone="match($review->status) { 'approved' => 'success', 'rejected' => 'danger', default => 'warning' }">{{ \App\Models\VisitorReview::STATUSES[$review->status] }}</x-explore.status-badge></td>
+                            <td>
+                                @php($actionLabel = $review->status === 'pending' ? 'Periksa' : 'Detail')
+                                <a href="{{ route('admin.reviews.show', $review) }}" aria-label="{{ $actionLabel }} ulasan {{ $review->id }}">{{ $actionLabel }}</a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
             </table>
         </div>
-        <x-explore.admin-empty label="Data dan antrean ulasan belum tersedia." />
+        @if($reviews->isEmpty())
+            <x-explore.admin-empty :label="$totals['total'] === 0 ? 'Belum ada ulasan yang dikirim.' : 'Tidak ada ulasan yang cocok dengan filter.'" />
+        @else
+            <x-explore.admin-pagination :paginator="$reviews" />
+        @endif
     </section>
 @endsection

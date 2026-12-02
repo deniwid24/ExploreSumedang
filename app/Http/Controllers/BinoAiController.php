@@ -17,8 +17,8 @@ class BinoAiController extends Controller
 
     public function __invoke(PublicCatalog $catalog): View
     {
-        $destination = $catalog->destinations()->latest('published_at')->latest('id')->first();
-        $culinary = $catalog->businesses()
+        $destination = $catalog->withRatings($catalog->destinations())->latest('published_at')->latest('id')->first();
+        $culinary = $catalog->withRatings($catalog->businesses())
             ->whereHas('category', fn (Builder $query): Builder => $query->where('slug', 'kuliner'))
             ->latest('published_at')->latest('id')->first();
 

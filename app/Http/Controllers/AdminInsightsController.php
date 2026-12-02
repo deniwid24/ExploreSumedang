@@ -10,11 +10,6 @@ use Illuminate\View\View;
 
 class AdminInsightsController extends Controller
 {
-    public function reviews(): View
-    {
-        return view('admin.reviews');
-    }
-
     public function bino(Request $request, PublicCatalog $catalog): View
     {
         $filter = AdminCatalog::queryText($request, 'source', 20);

@@ -18,6 +18,13 @@
         <p class="text-xs font-medium text-primary">{{ $business->category->name }}</p>
         <h3 class="mt-2 break-words text-xl font-semibold leading-snug">{{ $business->name }}</h3>
         <p class="mt-3 flex-1 break-words text-sm leading-7 text-ink/65">{{ $business->district }}</p>
+        <p class="text-sm text-ink/65">
+            @if($business->approved_rating !== null)
+                {{ \App\Http\VisitorReviews::label((float) $business->approved_rating) }} ({{ $business->approved_reviews_count }} ulasan)
+            @else
+                Belum ada rating
+            @endif
+        </p>
         <div class="mt-5 border-t border-primary/10 pt-4">
             <a href="{{ route('umkm.show', $business->slug) }}" class="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-ink" aria-label="Lihat detail {{ $business->name }}">Lihat detail <span aria-hidden="true">↗</span></a>
         </div>
