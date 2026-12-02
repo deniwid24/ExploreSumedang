@@ -7,6 +7,7 @@
     'options' => [],
     'hint' => null,
     'value' => null,
+    'errorKey' => null,
     'checked' => false,
     'reveal' => false,
     'revealIcon' => null,
@@ -18,7 +19,8 @@
 
 @php
     $fieldId = $id ?? $name;
-    $message = $errors->first($name);
+    $value = is_scalar($value) ? $value : null;
+    $message = $errors->first($errorKey ?? $name);
     $description = trim(implode(' ', array_filter([
         $attributes->get('aria-describedby'),
         $hint ? $fieldId.'-hint' : null,

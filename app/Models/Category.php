@@ -32,4 +32,10 @@ class Category extends Model
     {
         return $this->hasMany(Umkm::class);
     }
+
+    /** @return HasMany<PartnerApplication, $this> */
+    public function partnerApplications(): HasMany
+    {
+        return $this->hasMany(PartnerApplication::class);
+    }
 }

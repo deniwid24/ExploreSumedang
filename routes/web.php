@@ -1,7 +1,11 @@
 <?php
 
+use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BinoAiController;
+use App\Http\Controllers\CatalogImageController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DestinationController;
@@ -27,6 +31,8 @@ Route::get('/umkm', [UmkmController::class, 'index'])->name('umkm.index');
 Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('umkm.show');
+Route::get('/media/katalog/{collection}/{image}', [CatalogImageController::class, 'show'])
+    ->whereIn('collection', ['wisata', 'umkm'])->whereNumber('image')->name('catalog-image.show');
 Route::resource('mahasiswa', MahasiswaController::class)->except('show');
 
 Route::middleware('guest:web')->group(function (): void {
@@ -53,8 +59,19 @@ Route::middleware('auth:web')->group(function (): void {
 
     Route::view('/akun', 'auth.dashboard', ['heading' => 'Akun saya'])
         ->middleware(RequireRole::class.':user')->name('account');
-    Route::view('/admin/dashboard', 'auth.dashboard', ['heading' => 'Dashboard admin'])
-        ->middleware(RequireRole::class.':admin')->name('admin.dashboard');
+    Route::prefix('admin')->name('admin.')->middleware([RequireRole::class.':admin', 'cache.headers:private;no_store'])
+        ->where(['record' => '[0-9]+', 'category' => '[0-9]+', 'image' => '[0-9]+'])
+        ->group(function (): void {
+            Route::get('/dashboard', AdminDashboardController::class)->name('dashboard');
+            Route::resource('wisata', AdminCatalogController::class)->names('destinations')->parameters(['wisata' => 'record']);
+            Route::resource('umkm', AdminCatalogController::class)->names('umkms')->parameters(['umkm' => 'record']);
+            Route::resource('kategori', AdminCategoryController::class)->names('categories')->parameters(['kategori' => 'category']);
+
+            foreach (['wisata' => 'destinations', 'umkm' => 'umkms'] as $path => $name) {
+                Route::get($path.'/{record}/foto/{image}', [AdminCatalogController::class, 'photo'])->name($name.'.photo');
+                Route::delete($path.'/{record}/foto/{image}', [AdminCatalogController::class, 'destroyPhoto'])->name($name.'.photo.destroy');
+            }
+        });
     Route::view('/mitra/dashboard', 'auth.dashboard', ['heading' => 'Dashboard mitra'])
         ->middleware(RequireRole::class.':mitra')->name('mitra.dashboard');
 });

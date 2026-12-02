@@ -1,6 +1,46 @@
 const shell = document.querySelector('.es-v2');
 const drawerTrigger = shell?.querySelector('[data-es-drawer-trigger]');
 
+const adminUpload = shell?.querySelector('[data-admin-upload]');
+if (adminUpload) {
+    const input = adminUpload.querySelector('input[type="file"]');
+    const preview = adminUpload.querySelector('img.es-admin-upload-preview');
+    let previewUrl;
+
+    input.addEventListener('change', () => {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        const photo = input.files[0];
+        const canPreview = photo && ['image/jpeg', 'image/png', 'image/webp'].includes(photo.type);
+        previewUrl = canPreview ? URL.createObjectURL(photo) : null;
+        preview.hidden = !previewUrl;
+        if (previewUrl) preview.src = previewUrl;
+        else preview.removeAttribute('src');
+    });
+}
+
+shell?.querySelectorAll('[data-admin-confirm]').forEach((confirmation) => {
+    const opener = confirmation.querySelector('[data-admin-confirm-open]');
+    const dialog = confirmation.querySelector('dialog');
+    if (!dialog?.showModal) return;
+
+    opener.hidden = false;
+    opener.addEventListener('click', () => dialog.showModal());
+    dialog.addEventListener('close', () => opener.focus());
+});
+
+const adminProfile = shell?.querySelector('[data-admin-profile]');
+if (adminProfile) {
+    document.addEventListener('click', (event) => {
+        if (!adminProfile.contains(event.target)) adminProfile.open = false;
+    });
+    adminProfile.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && adminProfile.open) {
+            adminProfile.open = false;
+            adminProfile.querySelector('summary').focus();
+        }
+    });
+}
+
 if (shell?.querySelector('.es-bino-composer') && window.visualViewport) {
     const viewport = window.visualViewport;
     const updateComposerLayout = () => {
@@ -22,11 +62,32 @@ if (drawerTrigger) {
     if (drawer?.showModal && menu && body && close) {
         // Keep this breakpoint aligned with the workspace grid and public navigation.
         const desktop = window.matchMedia('(min-width: 64rem)');
+        const adminSidebar = shell.querySelector('#es-admin-sidebar');
+        const updateSidebarButton = () => {
+            if (!adminSidebar) return;
+
+            const open = desktop.matches && !shell.hasAttribute('data-admin-sidebar-collapsed');
+            drawerTrigger.setAttribute('aria-expanded', String(open || drawer.open));
+            drawerTrigger.setAttribute('aria-controls', desktop.matches ? adminSidebar.id : drawer.id);
+            if (desktop.matches) drawerTrigger.removeAttribute('aria-haspopup');
+            else drawerTrigger.setAttribute('aria-haspopup', 'dialog');
+            drawerTrigger.setAttribute('aria-label', desktop.matches
+                ? (open ? 'Sembunyikan sidebar' : 'Tampilkan sidebar')
+                : 'Buka menu');
+        };
         shell.setAttribute('data-es-drawer-ready', '');
         drawerTrigger.hidden = false;
+        updateSidebarButton();
 
         drawerTrigger.addEventListener('click', () => {
-            if (desktop.matches || drawer.open) return;
+            if (desktop.matches) {
+                if (adminSidebar) {
+                    shell.toggleAttribute('data-admin-sidebar-collapsed');
+                    updateSidebarButton();
+                }
+                return;
+            }
+            if (drawer.open) return;
 
             body.append(menu);
             drawer.showModal();
@@ -44,12 +105,14 @@ if (drawerTrigger) {
             dock.append(menu);
             drawerTrigger.setAttribute('aria-expanded', 'false');
             document.documentElement.classList.remove('es-drawer-open');
-            const focusTarget = desktop.matches ? menu.querySelector('a[href]') : drawerTrigger;
+            updateSidebarButton();
+            const focusTarget = desktop.matches && !adminSidebar ? menu.querySelector('a[href]') : drawerTrigger;
             focusTarget?.focus();
         });
 
         desktop.addEventListener('change', () => {
             if (desktop.matches && drawer.open) drawer.close();
+            updateSidebarButton();
         });
     }
 }
