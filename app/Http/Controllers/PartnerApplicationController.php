@@ -22,6 +22,9 @@ class PartnerApplicationController extends Controller
 {
     public function create(PartnerRegistration $registration): Response
     {
+        $account = Auth::guard('web')->user();
+        abort_if($account !== null && ! User::query()->whereKey($account->getKey())->where('role', 'user')->exists(), 403);
+
         return response()->view('auth.partner-register', [
             'categories' => $registration->eligibleCategories()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'termsUrl' => $registration->termsUrl(),
@@ -46,6 +49,7 @@ class PartnerApplicationController extends Controller
             $user = $credentials === null
                 ? User::query()->lockForUpdate()->findOrFail($existingAccount->getKey())
                 : $this->createAccount($credentials);
+            abort_unless($user->role === 'user', 403);
 
             $category = $registration->eligibleCategories()->whereKey($details['category_id'])->sharedLock()->first(['id']);
 

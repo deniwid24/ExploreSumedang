@@ -5,12 +5,6 @@
 @section('content')
     @php
         $isPreview = app()->environment(['local', 'testing']);
-        $prompts = [
-            ['food', 'Tahu Renyah Legendaris', 'tahu'],
-            ['nature', 'Wisata Alam Citengah', 'Citengah'],
-            ['craft', 'Sentra Anyaman Bambu', 'anyaman'],
-            ['souvenir', 'Oleh-Oleh Khas', 'oleh-oleh'],
-        ];
     @endphp
 
     <div @class(['es-container es-public-page es-bino', 'es-bino--preview' => $isPreview])>

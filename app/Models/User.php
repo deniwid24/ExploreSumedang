@@ -10,9 +10,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'session_revision', 'partner_suspension_reason'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -36,6 +37,17 @@ class User extends Authenticatable
             ->where('status', PartnerApplication::STATUS_PENDING)->exists();
     }
 
+    public function isSuspendedPartner(): bool
+    {
+        return $this->role === 'mitra' && $this->partner_suspended_at !== null;
+    }
+
+    public function revokeSessions(): void
+    {
+        $this->session_revision = (int) $this->session_revision + 1;
+        $this->setRememberToken(Str::random(60));
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -46,6 +58,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'session_revision' => 'integer',
+            'partner_suspended_at' => 'datetime',
         ];
     }
 }

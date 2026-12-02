@@ -23,10 +23,19 @@ shell?.querySelectorAll('[data-admin-confirm]').forEach((confirmation) => {
     const dialog = confirmation.querySelector('dialog');
     if (!dialog?.showModal) return;
 
+    const fallback = confirmation.querySelector('[data-admin-confirm-fallback]');
+    dialog.querySelector('[method="dialog"]').before(fallback.querySelector('[data-admin-confirm-form]'));
+    fallback.hidden = true;
     opener.hidden = false;
     opener.addEventListener('click', () => dialog.showModal());
     dialog.addEventListener('close', () => opener.focus());
 });
+
+const reportPrint = shell?.querySelector('[data-admin-print]');
+if (reportPrint) {
+    reportPrint.hidden = false;
+    reportPrint.addEventListener('click', () => window.print());
+}
 
 const adminProfile = shell?.querySelector('[data-admin-profile]');
 if (adminProfile) {

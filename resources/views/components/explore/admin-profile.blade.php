@@ -8,6 +8,7 @@
             <x-explore.admin-icon name="profile-chevron" />
         </summary>
         <div class="es-admin-profile__menu">
+            <a class="es-admin-profile__settings" href="{{ route('admin.settings.edit') }}">Pengaturan Akun</a>
             <x-explore.logout />
         </div>
     </details>

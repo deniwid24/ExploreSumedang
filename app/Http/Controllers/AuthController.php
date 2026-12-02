@@ -32,7 +32,7 @@ class AuthController extends Controller
 
         if (! Auth::guard('web')->attemptWhen(
             $request->safe()->only(['email', 'password']),
-            fn (User $user): bool => in_array($user->role, $allowedRoles, true),
+            fn (User $user): bool => in_array($user->role, $allowedRoles, true) && ! $user->isSuspendedPartner(),
             $request->boolean('remember'),
         )) {
             throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.'])

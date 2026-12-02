@@ -3,6 +3,7 @@
 @import './explore-home-v2.css';
 @import './explore-auth-v2.css';
 @import './explore-admin-v2.css';
+@import './explore-admin-operations.css';
 
 .es-v2 {
     --es-primary: #246B4A;

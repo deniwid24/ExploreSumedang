@@ -26,14 +26,20 @@ class RegisterRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['bail', 'required', 'string', 'email', 'max:255', Rule::unique('users')],
-            'password' => [
-                'bail', 'required', 'string', 'min:12', 'confirmed',
-                function (string $attribute, string $value, Closure $fail): void {
-                    if (strlen($value) > 72 || str_contains($value, "\0")) {
-                        $fail('Kata sandi maksimal 72 byte dan harus berisi karakter yang valid.');
-                    }
-                },
-            ],
+            'password' => self::passwordRules(),
+        ];
+    }
+
+    /** @return list<string|Closure> */
+    public static function passwordRules(): array
+    {
+        return [
+            'bail', 'required', 'string', 'min:12', 'confirmed',
+            function (string $attribute, string $value, Closure $fail): void {
+                if (strlen($value) > 72 || str_contains($value, "\0")) {
+                    $fail('Kata sandi maksimal 72 byte dan harus berisi karakter yang valid.');
+                }
+            },
         ];
     }
 

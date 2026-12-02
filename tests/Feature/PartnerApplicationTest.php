@@ -158,6 +158,18 @@ class PartnerApplicationTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_approved_and_admin_accounts_cannot_submit_new_partner_applications(): void
+    {
+        $category = $this->eligibleCategory();
+        foreach (['mitra', 'admin'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]), 'web');
+            $this->get(route('partner-applications.create'))->assertForbidden();
+            $this->post(route('partner-applications.store'), $this->applicationFields($category))->assertForbidden();
+        }
+
+        $this->assertDatabaseCount('partner_applications', 0);
+    }
+
     #[TestWith(['password_confirmation', 'berbeda', 'password', 'Konfirmasi kata sandi harus sama.'])]
     #[TestWith(['owner_whatsapp', 'nomor salah', 'owner_whatsapp', 'Masukkan nomor WhatsApp yang valid dengan awalan 08 atau kode negara.'])]
     #[TestWith(['terms_accepted', null, 'terms_accepted', 'Setujui syarat dan ketentuan untuk mengirim pengajuan.'])]

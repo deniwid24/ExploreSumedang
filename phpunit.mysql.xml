@@ -12,6 +12,7 @@
             <file>tests/MySql/ExploreMySqlSchemaTest.php</file>
             <file>tests/MySql/MySqlAuthenticationTest.php</file>
             <file>tests/MySql/MySqlAdminCatalogTest.php</file>
+            <file>tests/MySql/MySqlPartnerReviewTest.php</file>
         </testsuite>
     </testsuites>
     <source>

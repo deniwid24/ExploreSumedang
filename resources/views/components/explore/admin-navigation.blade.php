@@ -10,7 +10,13 @@
         ['UMKM', route('admin.umkms.index'), $businessPage && $catalog->variant === null],
         ['Kerajinan', route('admin.umkms.index', ['category' => 'kerajinan']), $businessPage && $catalog->variant === 'kerajinan'],
     ];
-    $unavailable = ['partners' => 'Kelola Akun Mitra', 'reviews' => 'Rating & Ulasan', 'bino' => 'Data Bino AI', 'reports' => 'Laporan', 'settings' => 'Pengaturan'];
+    $operations = [
+        ['admin.partners', 'index', 'Kelola Akun Mitra', 'partners'],
+        ['admin.reviews', 'index', 'Rating & Ulasan', 'reviews'],
+        ['admin.bino', 'index', 'Data Bino AI', 'bino'],
+        ['admin.reports', 'index', 'Laporan', 'reports'],
+        ['admin.settings', 'edit', 'Pengaturan', 'settings'],
+    ];
 @endphp
 
 <div class="es-admin-nav">
@@ -28,9 +34,9 @@
     <a href="{{ route($categories['route']) }}" @if($categories['active']) aria-current="page" @endif>
         <x-explore.admin-icon :name="$categories['icon']" />{{ $categories['label'] }}
     </a>
-    @foreach($unavailable as $icon => $label)
-        <span class="es-admin-nav__unavailable" aria-disabled="true" title="Modul belum tersedia">
-            <x-explore.admin-icon :name="$icon" />{{ $label }}<span class="sr-only">, belum tersedia</span>
-        </span>
+    @foreach($operations as [$prefix, $page, $label, $icon])
+        <a href="{{ route($prefix.'.'.$page) }}" @if(request()->routeIs($prefix.'.*')) aria-current="page" @endif>
+            <x-explore.admin-icon :name="$icon" />{{ $label }}
+        </a>
     @endforeach
 </div>

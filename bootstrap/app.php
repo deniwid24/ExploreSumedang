@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\DiscardPartnerEmailVerificationQuery;
+use App\Http\Middleware\RequireCurrentSession;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
@@ -20,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(DiscardPartnerEmailVerificationQuery::class);
+        $middleware->web(append: [RequireCurrentSession::class]);
         $middleware->trimStrings(except: ['otp']);
         $middleware->redirectGuestsTo(fn (Request $request): string => route($request->routeIs('admin.*') ? 'admin.login' : 'login'));
     })
@@ -28,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->dontFlash(['owner_whatsapp', 'business_name', 'business_address', 'otp']);
+        $exceptions->dontFlash(['owner_whatsapp', 'business_name', 'business_address', 'otp', 'reason', 'public_address']);
 
         $exceptions->report(function (Throwable $exception): ?bool {
             if (! DiscardPartnerEmailVerificationQuery::appliesTo(request())) {
@@ -75,6 +77,11 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->report(function (QueryException $exception): ?bool {
+            if (request()->routeIs('admin.*')) {
+                Log::error('Operasi database admin gagal diproses.');
+
+                return false;
+            }
             if (! request()->routeIs('partner-applications.*')) {
                 return null;
             }
@@ -85,6 +92,14 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->render(function (QueryException $exception, Request $request): ?Response {
+            if ($request->routeIs('admin.*')) {
+                $message = 'Operasi admin belum dapat diproses. Silakan coba lagi nanti.';
+                $headers = ['Cache-Control' => 'private, no-store'];
+
+                return $request->expectsJson()
+                    ? response()->json(['message' => $message], 503, $headers)
+                    : response($message, 503, $headers);
+            }
             if (! $request->routeIs('partner-applications.*')) {
                 return null;
             }

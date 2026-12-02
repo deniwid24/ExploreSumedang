@@ -90,7 +90,7 @@ class ExploreV2LayoutTest extends TestCase
         $identity = $role === 'admin' ? '.es-admin-identity strong' : '.es-workspace__identity';
         $this->assertSame($user->name, $document->querySelector($identity)->textContent);
         $links = $document->querySelectorAll('.es-workspace__navigation a');
-        $this->assertCount($role === 'admin' ? 6 : 1, $links);
+        $this->assertCount($role === 'admin' ? 11 : 1, $links);
         $this->assertSame(route($role.'.dashboard'), $links->item(0)->getAttribute('href'));
         $this->assertSame('page', $links->item(0)->getAttribute('aria-current'));
         $logout = $document->querySelector('.es-workspace__menu form');
