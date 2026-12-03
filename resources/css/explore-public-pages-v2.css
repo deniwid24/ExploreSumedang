@@ -575,7 +575,7 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 }
 
 .es-v2 .es-bino-topics a,
-.es-v2 .es-bino__follow-up a {
+.es-v2 .es-bino__follow-up :is(a, button) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -744,6 +744,10 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 .es-v2 .es-bino__follow-up { display: grid; justify-items: start; gap: 6px; padding: 12px; border-radius: 12px; background: #eef4ff; }
 .es-v2 .es-bino__follow-up h2 { display: flex; align-items: center; gap: 6px; color: #404942; font: 500 11px/14px 'Inter', sans-serif; letter-spacing: .33px; }
 .es-v2 .es-bino__follow-up a { border-radius: 8px; font-weight: 500; letter-spacing: .24px; }
+.es-v2 [data-bino-follow-ups] { display: grid; gap: 6px; justify-items: start; }
+.es-v2 .es-bino__follow-up button { min-block-size: 44px; border-radius: 8px; font-weight: 500; cursor: pointer; }
+.es-v2 :is(.es-bino-message__bubble, .es-bino-suggestion__body) { overflow-wrap: anywhere; }
+.es-v2 .es-bino-suggestion__body [data-bino-facts] { display: grid; gap: 3px; font-size: .75rem; }
 
 .es-v2 .es-bino__credit { padding-block: 16px; text-align: center; color: #404942; font-size: 11px; }
 .es-v2 .es-bino-footer .es-container { padding-inline: 0; }
@@ -771,6 +775,8 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 .es-v2 .es-bino-composer textarea::placeholder { color: #495452; }
 .es-v2 .es-bino-composer .es-button:disabled { min-inline-size: 0; min-block-size: 40px; border: 0; border-radius: 50%; padding: 0; background: var(--es-bino-blue); }
 .es-v2 .es-bino-composer .es-bino-composer__send:disabled { min-block-size: 44px; background: var(--es-primary); }
+.es-v2 .es-bino-composer .es-bino-composer__send { min-block-size: 44px; padding: 0; border-radius: 50%; background: var(--es-primary); }
+.es-v2 .es-bino-composer .es-bino-composer__send img { inline-size: 20px; }
 
 @supports (height: 100dvh) {
     @media (min-height: 29rem) {

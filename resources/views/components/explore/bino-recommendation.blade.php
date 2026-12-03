@@ -65,7 +65,11 @@
             @else
                 <a class="es-button" href="{{ $catalogUrl }}">Buka katalog {{ strtolower($label) }}</a>
             @endif
-            @if($culinary)
+            @if($culinary && ($card['hasMenu'] ?? false))
+                <a class="es-button" href="{{ $card['detailUrl'] }}#detail-items">
+                    Lihat Menu <img src="{{ asset('images/bino-v2/menu.svg') }}" alt="">
+                </a>
+            @elseif($culinary)
                 <button class="es-button" type="button" disabled aria-label="Lihat Menu, belum tersedia">
                     Lihat Menu <img src="{{ asset('images/bino-v2/menu.svg') }}" alt="">
                 </button>

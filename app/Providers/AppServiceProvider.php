@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\BinoConversation;
 use App\Http\Middleware\RequireCurrentSession;
 use App\Models\User;
 use Illuminate\Auth\Events\Login;
@@ -26,6 +27,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        RateLimiter::for('bino-chat', fn (Request $request): array => [
+            Limit::perMinute(6)->by(BinoConversation::key($request)),
+            Limit::perMinute(20)->by('ip:'.hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'))),
+        ]);
+
         RateLimiter::for('visitor-reviews', fn (Request $request): Limit => Limit::perMinutes(10, 10)
             ->by(hash_hmac('sha256', (string) $request->ip(), (string) config('app.key'))));
 

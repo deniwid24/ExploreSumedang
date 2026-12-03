@@ -21,13 +21,13 @@ class BinoAiPageTest extends TestCase
         $this->app->instance('env', $environment);
         Http::preventStrayRequests();
 
-        $this->get(route('bino-ai.index'))
+        $this->get(route('bino-ai.index', ['preview' => 'figma']))
             ->assertOk()
             ->assertViewIs('bino-ai.index')
             ->assertHeaderContains('Cache-Control', 'private')
             ->assertHeaderContains('Cache-Control', 'no-store')
             ->assertSeeTextInOrder([
-                'Layanan percakapan Bino AI belum tersedia.',
+                'Layanan Gemini belum aktif.',
                 'Contoh percakapan',
                 'Sampurasun',
                 'tempat sejuk',
@@ -52,7 +52,7 @@ class BinoAiPageTest extends TestCase
         $this->get(route('bino-ai.index', ['preview' => 'figma']))
             ->assertOk()
             ->assertSeeText('Bino AI')
-            ->assertSeeText('Layanan percakapan Bino AI belum tersedia.')
+            ->assertSeeText('Layanan Gemini belum aktif.')
             ->assertSeeText('Foto belum tersedia')
             ->assertDontSeeText('Contoh percakapan')
             ->assertDontSeeText('Aktif')
@@ -138,21 +138,22 @@ class BinoAiPageTest extends TestCase
             ->assertSee('disabled aria-label="Lihat Menu, belum tersedia"', false);
     }
 
-    public function test_composer_controls_are_disabled_and_render_without_a_submit_form(): void
+    public function test_composer_submits_text_while_optional_media_controls_stay_disabled(): void
     {
         $response = $this->get(route('bino-ai.index'))
             ->assertOk()
-            ->assertDontSee('<form', false);
+            ->assertSee('action="'.route('bino-ai.ask').'"', false)
+            ->assertSee('type="submit" aria-label="Kirim pesan"', false)
+            ->assertDontSeeText('Contoh percakapan');
 
-        foreach (['Reset percakapan', 'Tambah gambar', 'Mikrofon', 'Kirim pesan'] as $label) {
+        foreach (['Tambah gambar', 'Mikrofon'] as $label) {
             $this->assertMatchesRegularExpression(
                 '~<button\b(?=[^>]*\sdisabled(?:\s|>))(?=[^>]*\baria-label="'.preg_quote($label, '~').'")[^>]*>~',
                 $response->getContent(),
             );
         }
 
-        $this->assertMatchesRegularExpression('~<textarea\b[^>]*\sdisabled(?:\s|>)~', $response->getContent());
-        $response->assertSee('for="bino-message"', false)->assertDontSee('type="submit"', false);
+        $response->assertSee('for="bino-message"', false)->assertSee('maxlength="500"', false);
     }
 
     public function test_bino_ai_page_rejects_post_requests(): void

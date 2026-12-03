@@ -7,12 +7,40 @@ use App\Models\PartnerApplication;
 use App\Models\Umkm;
 use App\Models\UmkmProduct;
 use App\Models\User;
+use App\Models\VisitorReview;
+use Illuminate\Support\Facades\Http;
 use Tests\Concerns\UsesMySqlSchema;
 use Tests\MySqlTestCase;
 
 class MySqlPartnerWorkspaceTest extends MySqlTestCase
 {
     use UsesMySqlSchema;
+
+    public function test_guarded_mysql_bino_filters_public_menu_budget_and_approved_rating(): void
+    {
+        config(['bino.enabled' => false]);
+        Http::preventStrayRequests();
+        $category = Category::factory()->umkm()->create(['slug' => 'kuliner']);
+        $business = Umkm::factory()->for($category)->create([
+            'name' => 'Warung Bino MySQL', 'status' => 'published', 'published_at' => now()->subMinute(),
+            'address' => 'Jalan Gunung Sari',
+        ]);
+        VisitorReview::factory()->approved()->for($business)->create(['rating' => 5]);
+        VisitorReview::factory()->for($business)->create(['rating' => 1]);
+        UmkmProduct::factory()->for($business)->create([
+            'name' => 'Tahu Kacang', 'status' => 'published', 'is_available' => true, 'price_rupiah' => 10000,
+        ]);
+        UmkmProduct::factory()->for($business)->create([
+            'name' => 'Tahu Mahal', 'status' => 'published', 'is_available' => true, 'price_rupiah' => 50000,
+        ]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Cari kuliner tahu Gunung Sari rating 4 anggaran: 20000'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonCount(1, 'cards')
+            ->assertJsonPath('cards.0.id', 'umkm:'.$business->id)
+            ->assertJsonPath('cards.0.reviewCount', 1)
+            ->assertJsonCount(1, 'cards.0.menu')->assertJsonPath('cards.0.menu.0.name', 'Tahu Kacang');
+        Http::assertNothingSent();
+    }
 
     public function test_guarded_mysql_applies_partner_ownership_product_publication_and_rupiah_schema(): void
     {

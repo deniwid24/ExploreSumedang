@@ -1,3 +1,5 @@
+import './explore-bino.js';
+
 const shell = document.querySelector('.es-v2');
 const drawerTrigger = shell?.querySelector('[data-es-drawer-trigger]');
 

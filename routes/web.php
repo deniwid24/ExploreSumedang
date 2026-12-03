@@ -31,6 +31,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/kategori', CategoryController::class)->name('kategori.index');
 Route::get('/bino-ai', BinoAiController::class)->middleware('cache.headers:private;no_store')->name('bino-ai.index');
+Route::post('/bino-ai/pesan', [BinoAiController::class, 'ask'])
+    ->middleware(['cache.headers:private;no_store', 'throttle:bino-chat'])->name('bino-ai.ask');
+Route::post('/bino-ai/reset', [BinoAiController::class, 'reset'])
+    ->middleware(['cache.headers:private;no_store', 'throttle:10,1,bino-reset'])->name('bino-ai.reset');
 Route::get('/wisata', [DestinationController::class, 'index'])->name('wisata.index');
 Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
@@ -92,6 +96,8 @@ Route::middleware('auth:web')->group(function (): void {
             Route::post('/ulasan/{review}/{decision}', [AdminReviewController::class, 'decide'])
                 ->whereNumber('review')->whereIn('decision', ['approve', 'reject'])->name('reviews.decide');
             Route::get('/bino-ai', [AdminInsightsController::class, 'bino'])->name('bino.index');
+            Route::post('/bino-ai/periksa', [AdminInsightsController::class, 'probeBino'])
+                ->middleware('throttle:3,5,bino-probe')->name('bino.probe');
             Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
             Route::get('/laporan/ekspor', [AdminReportController::class, 'export'])
                 ->middleware('throttle:6,1,admin-report-exports')->name('reports.export');

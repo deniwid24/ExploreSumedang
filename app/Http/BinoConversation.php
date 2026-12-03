@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Http;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+final class BinoConversation
+{
+    private const TTL_MINUTES = 20;
+
+    public static function key(Request $request): string
+    {
+        return 'bino:conversation:'.hash_hmac('sha256', $request->session()->getId(), (string) config('app.key'));
+    }
+
+    public function exclusively(Request $request, Closure $operation): mixed
+    {
+        return Cache::lock(self::key($request).':lock', 40)->get($operation);
+    }
+
+    /** @return array{category: ?string, budget: ?int, rating: ?float, ids: list<string>}|null */
+    public function read(Request $request): ?array
+    {
+        return Cache::get(self::key($request));
+    }
+
+    /** @param list<string> $ids */
+    public function remember(Request $request, BinoQuery $query, array $ids): void
+    {
+        Cache::put(self::key($request), [
+            'category' => $query->category, 'budget' => $query->budget, 'rating' => $query->rating, 'ids' => array_slice($ids, 0, 6),
+        ], now()->addMinutes(self::TTL_MINUTES));
+    }
+
+    public function reset(Request $request): void
+    {
+        Cache::forget(self::key($request));
+    }
+}
