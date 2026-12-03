@@ -475,14 +475,6 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
     }
 
     .es-v2 .es-public-header--detail .es-brand { inline-size: 72px; }
-
-    .es-v2 .es-public-header--detail .es-drawer-trigger {
-        position: absolute;
-        z-index: 2;
-        inset-inline-start: 72px;
-    }
-
-    .es-v2 .es-public-header--detail .es-drawer-trigger:not(:focus) { clip-path: inset(50%); }
 }
 
 @media (width < 48rem) {

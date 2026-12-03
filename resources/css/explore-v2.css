@@ -74,8 +74,6 @@
     --es-control-height: 3.25rem;
 }
 
-.es-v2--public { --es-drawer-width: 17.8125rem; }
-
 .es-v2 :where(h1, h2, h3) {
     font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
 }

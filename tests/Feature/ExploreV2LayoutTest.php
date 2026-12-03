@@ -59,8 +59,32 @@ class ExploreV2LayoutTest extends TestCase
         $this->actingAs(User::factory()->create())->get($details)
             ->assertOk()
             ->assertDontSee($registration)
+            ->assertSee('href="'.route('dashboard').'"', false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('name="_token"', false);
+    }
+
+    #[TestWith(['home', 'Beranda'])]
+    #[TestWith(['kategori.index', 'Kategori'])]
+    #[TestWith(['bino-ai.index', 'Bino AI'])]
+    #[TestWith(['about.index', 'Tentang Kami & Layanan'])]
+    #[TestWith(['wisata.index', null])]
+    public function test_public_pages_share_a_single_menu_with_the_current_link_and_catalog_fallback(string $page, ?string $label): void
+    {
+        Category::factory()->umkm()->create(['slug' => 'kuliner']);
+
+        $response = $this->get(route($page))->assertOk();
+
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $this->assertCount(1, $document->querySelectorAll('button[aria-controls="es-main-drawer"][hidden]'));
+        $this->assertCount(1, $document->querySelectorAll('nav[aria-label="Navigasi utama"]'));
+        $this->assertCount(1, $document->querySelectorAll('dialog.es-public-drawer:not([open])'));
+        $header = $document->querySelector('.es-public-header__dock');
+        $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('wisata.index').'"]'));
+        $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('umkm.index', ['category' => 'kuliner']).'"]'));
+        $this->assertSame('Masuk Akun Mitra', $header->querySelector('.es-public-login__drawer-label')->textContent);
+        $active = $header->querySelector('nav > ul > li > a[aria-current="page"]');
+        $this->assertSame($label, $active === null ? null : trim($active->textContent));
     }
 
     public function test_login_uses_the_auth_layout_and_preserves_its_form_contract(): void

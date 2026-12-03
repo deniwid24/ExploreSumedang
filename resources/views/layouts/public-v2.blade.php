@@ -65,16 +65,15 @@
                         </svg>
                     @endif
                 </a>
-                @unless($catalogListing)<x-explore.drawer-trigger id="es-main-drawer" />@endunless
             @endif
             <div class="es-public-header__brand"><x-explore.brand :original="$isHome || $catalogHeader !== '' || $detailHeader || $informationHeader" /></div>
             <div class="es-public-header__dock" data-es-drawer-dock>
                 <div class="es-public-header__menu" data-es-drawer-content>
                     <nav class="es-public-header__navigation" aria-label="Navigasi utama">
-                        <x-explore.nav-links :items="$publicLinks" original-icons>
+                        <x-explore.nav-links :items="$publicLinks" original-icons mobile-icons>
                             <li>
                                 <x-explore.partner-registration-link :available="$registrationAvailable" status-id="nav-partner-status"
-                                    :message="$registrationMessage" original />
+                                    :message="$registrationMessage" original mobile-navigation />
                             </li>
                         </x-explore.nav-links>
                         <details class="es-submenu">
@@ -88,20 +87,20 @@
                             <x-explore.logout />
                         @else
                             <a class="es-button es-button--secondary es-public-login" href="{{ route('login') }}">
-                                <x-explore.figma-icon name="login" original /> Masuk Akun
+                                <x-explore.figma-icon name="login" original mobile-navigation />
+                                <span class="es-public-login__header-label">Masuk Akun</span>
+                                <span class="es-public-login__drawer-label">Masuk Akun Mitra</span>
                             </a>
                         @endauth
                     </nav>
                 </div>
             </div>
-            @unless($hasBackLink)
-                <x-explore.drawer-trigger id="es-main-drawer" :original="$isHome || $catalogDirectory || $informationHeader"
-                    :icon-src="$isAbout ? asset('images/about-v2/mobile-menu.svg') : null" />
-            @endunless
+            <x-explore.drawer-trigger id="es-main-drawer" :original="$isHome || $catalogDirectory || $informationHeader"
+                :icon-src="$isAbout ? asset('images/about-v2/mobile-menu.svg') : null" />
         </div>
     </header>
 
-    <x-explore.drawer id="es-main-drawer" public :catalog-directory="$catalogDirectory" />
+    <x-explore.drawer id="es-main-drawer" public />
     @if($detailHeader)
         <a class="es-skip" href="#aksi-detail" data-es-detail-skip hidden>Lewati ke rute dan kontak</a>
         <div class="es-detail-scrollport" data-es-detail-scrollport role="region" aria-label="Konten detail">

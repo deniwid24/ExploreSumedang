@@ -1,15 +1,15 @@
-@props(['id', 'public' => false, 'catalogDirectory' => false, 'partner' => false])
+@props(['id', 'public' => false, 'partner' => false])
 
 <dialog id="{{ $id }}" @class(['es-drawer', 'es-public-drawer' => $public]) aria-labelledby="{{ $id }}-title">
     <div class="es-drawer__content">
         <header class="es-drawer__heading">
             @if($public)
-                <x-explore.brand original :catalog-drawer="$catalogDirectory" />
+                <x-explore.brand original />
             @endif
             <h2 id="{{ $id }}-title">{{ $public || $partner ? 'Menu Navigasi' : 'Navigasi' }}</h2>
             <x-explore.button variant="secondary" :icon="true" data-es-drawer-close aria-label="Tutup menu" autofocus>
                 @if($public)
-                    <x-explore.figma-icon name="close" original />
+                    <x-explore.figma-icon name="close" original mobile-navigation />
                 @elseif($partner)
                     <x-explore.partner-icon name="close-menu" />
                 @else

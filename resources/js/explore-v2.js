@@ -74,6 +74,28 @@ if (drawerTrigger) {
         // Keep this breakpoint aligned with the workspace grid and public navigation.
         const desktop = window.matchMedia('(min-width: 64rem)');
         const adminSidebar = shell.querySelector('#es-admin-sidebar');
+        const publicDrawer = drawer.classList.contains('es-public-drawer');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let drawerAnimation;
+        let closing = false;
+
+        const canSlide = () => publicDrawer && !reducedMotion.matches && typeof drawer.animate === 'function';
+        const dismiss = () => {
+            if (!drawer.open || closing) return;
+            if (!canSlide()) {
+                drawer.close();
+                return;
+            }
+
+            const position = getComputedStyle(drawer).transform;
+            drawerAnimation?.cancel();
+            closing = true;
+            drawerAnimation = drawer.animate([{ transform: position }, { transform: 'translateY(-100%)' }], {
+                duration: 180, easing: 'ease-in', fill: 'forwards',
+            });
+            drawerAnimation.onfinish = () => drawer.close();
+        };
+
         const updateSidebarButton = () => {
             if (!adminSidebar) return;
 
@@ -104,21 +126,51 @@ if (drawerTrigger) {
             drawer.showModal();
             drawerTrigger.setAttribute('aria-expanded', 'true');
             document.documentElement.classList.add('es-drawer-open');
-            close.focus();
+            if (publicDrawer) drawer.scrollTop = 0;
+            close.focus({ preventScroll: publicDrawer });
+            if (canSlide()) {
+                drawerAnimation = drawer.animate([{ transform: 'translateY(-100%)' }, { transform: 'translateY(0)' }], {
+                    duration: 220, easing: 'ease-out',
+                });
+            }
         });
 
-        close.addEventListener('click', () => drawer.close());
+        close.addEventListener('click', dismiss);
         drawer.addEventListener('click', (event) => {
-            if (event.target === drawer) drawer.close();
+            if (event.target !== drawer) return;
+            if (publicDrawer && event.clientY < drawer.getBoundingClientRect().bottom) return;
+            dismiss();
         });
+
+        if (publicDrawer) {
+            drawer.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                dismiss();
+            });
+            drawer.addEventListener('keydown', (event) => {
+                if (event.key !== 'Tab') return;
+                const stops = [...drawer.querySelectorAll('a[href], button:not([disabled]), details > summary')]
+                    .filter((element) => element.getClientRects().length
+                        && (element.matches('summary') || !element.closest('details:not([open])')));
+                const first = stops[0];
+                const last = stops.at(-1);
+                if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : first)?.focus();
+                }
+            });
+        }
 
         drawer.addEventListener('close', () => {
+            drawerAnimation?.cancel();
+            drawerAnimation = undefined;
+            closing = false;
             dock.append(menu);
             drawerTrigger.setAttribute('aria-expanded', 'false');
             document.documentElement.classList.remove('es-drawer-open');
             updateSidebarButton();
             const focusTarget = desktop.matches && !adminSidebar ? menu.querySelector('a[href]') : drawerTrigger;
-            focusTarget?.focus();
+            focusTarget?.focus({ preventScroll: publicDrawer });
         });
 
         desktop.addEventListener('change', () => {

@@ -775,8 +775,6 @@
         box-shadow: 0 1px 8px rgb(0 0 0 / .04);
     }
 
-    .es-v2 .es-public-header--catalog-listing .es-public-header__dock { display: none; }
-
     .es-v2 :is(.es-public-header--catalog-directory, .es-public-header--catalog-listing) .es-brand {
         inline-size: 72px;
     }
