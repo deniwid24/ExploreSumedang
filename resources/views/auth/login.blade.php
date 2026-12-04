@@ -18,6 +18,9 @@
 
     <form class="es-auth-login__panel" method="POST" action="{{ route($admin ? 'admin.login.store' : 'login.store') }}" data-es-auth-form>
         @csrf
+        @if(! $admin && session('partner_account_suspended'))
+            <x-explore.alert tone="warning">Akses akun mitra ditangguhkan.</x-explore.alert>
+        @endif
         @if($errors->any())
             <x-explore.alert tone="danger">Periksa kembali data masuk Anda.</x-explore.alert>
         @endif

@@ -26,6 +26,10 @@ class RequireCurrentSession
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            if ($user->isSuspendedPartner()) {
+                $request->session()->flash('partner_account_suspended', true);
+            }
+
             throw new AuthenticationException('Silakan masuk kembali.', ['web'], route($request->routeIs('admin.*') ? 'admin.login' : 'login'));
         }
 

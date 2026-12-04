@@ -164,7 +164,7 @@ class PartnerEmailVerificationTest extends TestCase
         $user = $this->applicant();
 
         $this->assertFalse(config('partner-registration.enabled'));
-        $this->get(route('partner-applications.create'))->assertNotFound();
+        $this->get(route('partner-applications.create'))->assertOk()->assertSeeText('Pendaftaran mitra belum dibuka.');
         $this->post(route('partner-applications.store'))->assertNotFound();
 
         $this->actingAs($user, 'web')->get(route('account'))
@@ -176,6 +176,9 @@ class PartnerEmailVerificationTest extends TestCase
         $this->issue();
         $this->verify($this->lastCode())->assertRedirectToRoute('dashboard');
         $this->assertNotNull($user->fresh()->email_verified_at);
+        $this->actingAs($user->fresh())->get(route('account'))->assertOk()
+            ->assertSeeText(['Email terverifikasi', 'Menunggu persetujuan'])
+            ->assertDontSeeHtml('href="'.route('partner-email-verification.show').'"');
     }
 
     public function test_guests_and_users_without_their_own_pending_application_cannot_access_otp(): void

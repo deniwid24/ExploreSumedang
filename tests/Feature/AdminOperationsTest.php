@@ -88,6 +88,12 @@ class AdminOperationsTest extends TestCase
         $this->assertFalse(Gate::forUser($other)->allows('update', $business));
         $business->delete();
         $this->assertFalse(Gate::forUser($owner)->allows('update', $business));
+
+        $this->clearBrowser();
+        $this->login($owner);
+        $this->get(route('account'))->assertOk()
+            ->assertSeeText([$application->business_name, 'Disetujui', 'Buka Dashboard Mitra'])
+            ->assertDontSeeText($application->decision_reason);
     }
 
     #[TestWith(['unverified'])]
@@ -179,7 +185,11 @@ class AdminOperationsTest extends TestCase
         $this->get(route('umkm.show', $business->slug))->assertOk();
 
         $this->clearBrowser();
-        $this->withCookie(config('session.cookie'), $oldSession)->get(route('mitra.dashboard'))->assertRedirectToRoute('login');
+        $this->withCookie(config('session.cookie'), $oldSession)->get(route('account'))
+            ->assertRedirectToRoute('login')->assertSessionHas('partner_account_suspended');
+        $this->withCookie(config('session.cookie'), session()->getId())->get(route('login'))->assertOk()
+            ->assertSeeText('Akses akun mitra ditangguhkan.')
+            ->assertDontSeeText($partner->partner_suspension_reason);
         $this->clearBrowser();
         $this->withCookie($recaller, $rememberCookie)->get(route('mitra.dashboard'))->assertRedirectToRoute('login');
         $this->clearBrowser();

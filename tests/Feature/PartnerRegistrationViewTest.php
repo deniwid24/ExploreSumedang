@@ -54,6 +54,18 @@ class PartnerRegistrationViewTest extends TestCase
         $this->assertNotNull($form->querySelector('button[type="button"][aria-controls="password_confirmation"][aria-label][aria-pressed="false"][hidden]'));
         $this->assertNotNull($form->querySelector('label > input[name="terms_accepted"][type="checkbox"][required]:not([checked])'));
         $this->assertNotNull($form->querySelector('a[href="https://example.test/partner-terms"][rel="noopener noreferrer"]'));
+        $this->assertNotNull($page->querySelector('main a[href="'.route('legal.privacy').'"]'));
+    }
+
+    public function test_policy_drafts_are_public_when_registration_is_closed(): void
+    {
+        config(['partner-registration.enabled' => false]);
+
+        $this->get(route('legal.partner-terms'))->assertOk()
+            ->assertSeeText(['Syarat dan Ketentuan Mitra', 'Persyaratan pengajuan', 'Penangguhan akun mitra'])
+            ->assertSeeHtml('href="'.route('legal.privacy').'"');
+        $this->get(route('legal.privacy'))->assertOk()
+            ->assertSeeText(['Kebijakan Privasi', 'Google Gemini', 'Retensi dan permintaan terkait data']);
     }
 
     public function test_validation_renders_field_errors_and_only_restores_safe_input(): void

@@ -65,7 +65,7 @@
                     @if($hasTermsErrors) aria-invalid="true" aria-describedby="partner-terms-errors" @endif>
             </label>
             <p id="partner-terms-label">
-                Saya menyetujui <a href="{{ $termsUrl }}" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan</a> serta pedoman kurasi mitra Explore Sumedang.
+                Saya menyetujui <a href="{{ $termsUrl }}" target="_blank" rel="noopener noreferrer">Syarat dan Ketentuan Mitra</a> ExploreSumedang.
             </p>
         </div>
         @if($hasTermsErrors)
@@ -80,10 +80,13 @@
         </x-explore.button>
         <p class="es-auth-register__notice">
             <img src="{{ asset('images/auth-v2/register-info.svg') }}" alt="">
-            <span>Pengajuan kemitraan akan ditinjau oleh tim kurator platform.</span>
+            <span>Email terverifikasi diperlukan agar pengajuan dapat disetujui.</span>
         </p>
     </form>
 
+    <nav class="es-service-links" aria-label="Informasi pendaftaran">
+        <a href="{{ route('legal.privacy') }}" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>
+    </nav>
     @guest('web')
         <p class="es-auth-register__footer">Sudah punya akun? <a href="{{ route('login') }}">Masuk</a></p>
     @endguest

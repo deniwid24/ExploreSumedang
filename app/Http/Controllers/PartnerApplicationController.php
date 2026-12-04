@@ -22,14 +22,28 @@ class PartnerApplicationController extends Controller
 {
     public function create(PartnerRegistration $registration): Response
     {
+        if (! $registration->isAvailable()) {
+            return $this->closedRegistration();
+        }
+
         $account = Auth::guard('web')->user();
         abort_if($account !== null && ! User::query()->whereKey($account->getKey())->where('role', 'user')->exists(), 403);
 
+        $categories = $registration->eligibleCategories()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
+        if ($categories->isEmpty()) {
+            return $this->closedRegistration();
+        }
+
         return response()->view('auth.partner-register', [
-            'categories' => $registration->eligibleCategories()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
+            'categories' => $categories,
             'termsUrl' => $registration->termsUrl(),
             'termsVersion' => $registration->termsVersion(),
         ])->header('Cache-Control', 'private, no-store');
+    }
+
+    private function closedRegistration(): Response
+    {
+        return response()->view('auth.partner-registration-closed')->header('Cache-Control', 'private, no-store');
     }
 
     public function store(

@@ -20,8 +20,8 @@ class DashboardAccessTest extends TestCase
         $this->get(route($route))->assertRedirectToRoute($portal);
     }
 
-    #[TestWith(['admin', 'admin.dashboard', 'Dashboard admin', ['mitra.dashboard', 'account']])]
-    #[TestWith(['mitra', 'mitra.dashboard', 'Dashboard Mitra', ['admin.dashboard', 'account']])]
+    #[TestWith(['admin', 'admin.dashboard', 'Dashboard admin', ['mitra.dashboard']])]
+    #[TestWith(['mitra', 'mitra.dashboard', 'Dashboard Mitra', ['admin.dashboard']])]
     #[TestWith(['user', 'account', 'Akun saya', ['admin.dashboard', 'mitra.dashboard']])]
     public function test_role_can_open_only_its_own_dashboard(string $role, string $page, string $heading, array $forbidden): void
     {
@@ -32,6 +32,10 @@ class DashboardAccessTest extends TestCase
         $this->get(route('register'))->assertRedirectToRoute('dashboard');
         $this->get(route('dashboard'))->assertRedirectToRoute($page);
         $this->get(route($page))->assertOk()->assertSee($heading)->assertSee($user->name)->assertSee('Keluar');
+        $account = $this->get(route('account'))->assertOk()->assertSeeText($user->email);
+        if ($role !== 'user') {
+            $account->assertSeeHtml('href="'.route($page).'"');
+        }
 
         foreach ($forbidden as $route) {
             $this->get(route($route))->assertForbidden();

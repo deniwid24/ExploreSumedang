@@ -59,7 +59,7 @@ class ExploreV2LayoutTest extends TestCase
         $this->actingAs(User::factory()->create())->get($details)
             ->assertOk()
             ->assertDontSee($registration)
-            ->assertSee('href="'.route('dashboard').'"', false)
+            ->assertSee('href="'.route('account').'"', false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('name="_token"', false);
     }

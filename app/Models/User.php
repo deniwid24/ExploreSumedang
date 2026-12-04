@@ -31,10 +31,15 @@ class User extends Authenticatable
         return $this->hasMany(Umkm::class, 'owner_id');
     }
 
+    /** @return HasMany<PartnerApplication, $this> */
+    public function partnerApplications(): HasMany
+    {
+        return $this->hasMany(PartnerApplication::class);
+    }
+
     public function hasPendingPartnerApplication(): bool
     {
-        return PartnerApplication::query()->whereBelongsTo($this)
-            ->where('status', PartnerApplication::STATUS_PENDING)->exists();
+        return $this->partnerApplications()->where('status', PartnerApplication::STATUS_PENDING)->exists();
     }
 
     public function isSuspendedPartner(): bool

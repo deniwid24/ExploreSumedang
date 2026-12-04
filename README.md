@@ -10,6 +10,7 @@ Proyek ini mengembangkan katalog berbasis data dengan antarmuka responsif. Katal
 - Katalog dan detail destinasi wisata serta UMKM. Katalog menampilkan data berstatus publik dan menyediakan pencarian, filter kategori, serta paginasi sesuai halaman. Detail dapat menampilkan galeri, lokasi, dan informasi operasional yang tersedia.
 - Pendaftaran akun pengguna, login, logout, dan halaman akun atau dashboard dasar sesuai peran pengguna, admin, dan mitra.
 - Pengajuan mitra dengan status awal menunggu peninjauan dan verifikasi email melalui kode OTP. Pengajuan perlu diaktifkan melalui konfigurasi dengan syarat yang valid dan kategori yang memenuhi ketentuan. Pengiriman OTP nyata memerlukan konfigurasi mailer yang sesuai.
+  [Panduan persetujuan kebijakan, HTTPS lokal, dan SMTP](docs/V2.9A-PARTNER-REGISTRATION.md).
 - Pratinjau antarmuka Bino AI untuk pengembangan dan demonstrasi lokal.
 
 ## Status pengembangan

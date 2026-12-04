@@ -415,6 +415,75 @@
 
 .es-v2 .es-public-footer p { max-inline-size: 50ch; }
 
+.es-v2--public:has(.es-service-page) { display: flex; flex-direction: column; }
+.es-v2 .es-public-main:has(> .es-service-page) { flex: 1; }
+
+.es-v2 .es-service-page {
+    max-inline-size: 64rem;
+    padding-block: clamp(1.5rem, 4vw, var(--es-space-12));
+}
+
+.es-v2 :is(.es-service-stack, .es-legal__article, .es-account__panels, .es-account__identity, .es-account__registration) {
+    display: grid;
+    gap: var(--es-space-4);
+}
+
+.es-v2 .es-service-page > .es-heading p { max-inline-size: 62ch; }
+
+.es-v2 :is(.es-service-links, .es-service-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--es-space-2) var(--es-space-4);
+}
+
+.es-v2 .es-service-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--es-touch);
+    color: var(--es-deep-green);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+.es-v2 .es-public-footer .es-service-links a { color: inherit; }
+.es-v2 .es-auth-page--register .es-service-links { margin-block-start: var(--es-space-4); justify-content: center; }
+
+.es-v2 .es-legal__article { gap: var(--es-space-6); }
+.es-v2 .es-legal__article section { max-inline-size: 70ch; }
+.es-v2 .es-legal__article h2 { font-size: 1.2rem; font-weight: 600; }
+.es-v2 .es-legal__article p { margin-block-start: var(--es-space-2); color: var(--es-muted); }
+
+.es-v2 .es-account__panels { align-items: start; }
+.es-v2 .es-account__identity dt { color: var(--es-muted); font-size: .875rem; }
+.es-v2 .es-account__identity dd { margin: 0; font-weight: 600; }
+.es-v2 .es-account__identity .es-badge { margin-block-start: var(--es-space-1); }
+
+.es-v2 .es-account__applications {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.es-v2 .es-account__applications li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--es-space-2) var(--es-space-4);
+    padding-block: var(--es-space-3);
+    border-block-end: 1px solid var(--es-border);
+}
+
+.es-v2 .es-account__applications li:first-child { padding-block-start: 0; }
+.es-v2 .es-account__applications time { display: block; color: var(--es-muted); font-size: .875rem; }
+.es-v2 .es-account__registration { justify-items: start; }
+
+@media (min-width: 48rem) {
+    .es-v2 .es-account__panels { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+
 .es-v2 .es-auth-header {
     display: flex;
     align-items: center;

@@ -31,8 +31,8 @@
     $catalogDirectory = $catalogHeader === 'directory';
     $catalogListing = $catalogHeader !== '' && !$catalogDirectory;
     $detailHeader = $__env->hasSection('detail-header');
-    $registrationMessage = auth('web')->check() && $partnerRegistration->isAvailable()
-        ? 'Keluar dari akun untuk mengajukan pendaftaran mitra.'
+    $registrationMessage = auth('web')->check() && !$registrationAvailable && $partnerRegistration->isAvailable()
+        ? 'Buka Akun saya untuk melihat tindakan kemitraan yang tersedia.'
         : 'Pendaftaran mitra belum dibuka.';
     $hasBackLink = trim($__env->yieldContent('back-url')) !== '';
     $isAbout = request()->routeIs('about.index');
@@ -40,7 +40,8 @@
     $referenceHeader = $hasBackLink || $informationHeader || request()->routeIs('kategori.index');
 @endphp
 
-<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome" :local-fonts="$catalogHeader !== '' || $detailHeader || $informationHeader">
+<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', 'Beranda'))" theme="public" :home="$isHome"
+    :local-fonts="$catalogHeader !== '' || $detailHeader || $informationHeader || request()->routeIs('account', 'legal.*')">
     <header @class([
         'es-public-header',
         'es-public-header--home' => $isHome,
@@ -83,7 +84,7 @@
                     </nav>
                     <nav class="es-public-header__account" aria-label="Navigasi akun">
                         @auth('web')
-                            <a class="es-button es-button--secondary" href="{{ route('dashboard') }}">Akun saya</a>
+                            <a class="es-button es-button--secondary" href="{{ route('account') }}" @if(request()->routeIs('account')) aria-current="page" @endif>Akun saya</a>
                             <x-explore.logout />
                         @else
                             <a class="es-button es-button--secondary es-public-login" href="{{ route('login') }}">
@@ -116,7 +117,11 @@
                     <a href="{{ route('home') }}">ExploreSumedang</a>
                     <p>Informasi wisata dan promosi usaha lokal Sumedang. Proyek independen kelompok mahasiswa.</p>
                 </div>
-                <a href="{{ route('about.index') }}">Tentang Kami</a>
+                <nav class="es-service-links" aria-label="Informasi ExploreSumedang">
+                    <a href="{{ route('about.index') }}">Tentang Kami</a>
+                    <a href="{{ route('legal.partner-terms') }}">Syarat dan Ketentuan Mitra</a>
+                    <a href="{{ route('legal.privacy') }}">Kebijakan Privasi</a>
+                </nav>
             </div>
         </footer>
     @endif

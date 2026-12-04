@@ -221,6 +221,7 @@ class PartnerApplicationTest extends TestCase
     #[TestWith(['terms_version', null])]
     #[TestWith(['terms_url', null])]
     #[TestWith(['terms_url', 'http://example.test/partner-terms'])]
+    #[TestWith(['terms_url', 'https://fixture:fixture@example.test/partner-terms'])]
     #[TestWith(['category_slugs.umkm', []])]
     public function test_production_registration_stays_closed_without_all_requirements(string $key, mixed $value): void
     {
@@ -228,7 +229,11 @@ class PartnerApplicationTest extends TestCase
         config(['partner-registration.'.$key => $value]);
         $this->app->instance('env', 'production');
 
-        $this->get(route('partner-applications.create'))->assertNotFound();
+        $this->get(route('partner-applications.create'))->assertOk()
+            ->assertSeeText('Pendaftaran mitra belum dibuka.')
+            ->assertHeaderContains('Cache-Control', 'no-store')
+            ->assertDontSeeHtml('action="'.route('partner-applications.store').'"')
+            ->assertDontSeeHtml('name="terms_accepted"');
         $this->withSession(['_token' => 'valid-csrf-token'])
             ->post(route('partner-applications.store'), $this->guestFields($category) + [
                 '_token' => 'valid-csrf-token',

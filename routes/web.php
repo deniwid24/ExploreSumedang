@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
@@ -40,6 +41,8 @@ Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('wisata.show');
 Route::view('/tentang', 'about.index')->middleware('cache.headers:private;no_store')->name('about.index');
+Route::view('/syarat-ketentuan-mitra', 'legal.partner-terms')->middleware('cache.headers:private;no_store')->name('legal.partner-terms');
+Route::view('/kebijakan-privasi', 'legal.privacy')->middleware('cache.headers:private;no_store')->name('legal.privacy');
 Route::get('/umkm', [UmkmController::class, 'index'])->name('umkm.index');
 Route::get('/umkm/{slug}', [UmkmController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
@@ -77,8 +80,7 @@ Route::middleware('auth:web')->group(function (): void {
         Route::post('/cek-email/kirim-ulang', [PartnerEmailVerificationController::class, 'resend'])->name('check.resend');
     });
 
-    Route::view('/akun', 'auth.dashboard', ['heading' => 'Akun saya'])
-        ->middleware(RequireRole::class.':user')->name('account');
+    Route::get('/akun', AccountController::class)->middleware('cache.headers:private;no_store')->name('account');
     Route::prefix('admin')->name('admin.')->middleware([RequireRole::class.':admin', 'cache.headers:private;no_store'])
         ->where(['record' => '[0-9]+', 'category' => '[0-9]+', 'image' => '[0-9]+'])
         ->group(function (): void {
@@ -135,8 +137,6 @@ Route::middleware('auth:web')->group(function (): void {
         });
 });
 
-Route::middleware(EnsurePartnerRegistrationAvailable::class)->name('partner-applications.')->group(function (): void {
-    Route::get('/daftar-mitra', [PartnerApplicationController::class, 'create'])->name('create');
-    Route::post('/daftar-mitra', [PartnerApplicationController::class, 'store'])
-        ->middleware('throttle:5,1,partner-registration')->name('store');
-});
+Route::get('/daftar-mitra', [PartnerApplicationController::class, 'create'])->name('partner-applications.create');
+Route::post('/daftar-mitra', [PartnerApplicationController::class, 'store'])
+    ->middleware([EnsurePartnerRegistrationAvailable::class, 'throttle:5,1,partner-registration'])->name('partner-applications.store');
