@@ -5,12 +5,32 @@ namespace Tests\MySql;
 use App\Models\Category;
 use App\Models\Umkm;
 use App\Models\User;
+use Database\Seeders\CanonicalUmkmCategorySeeder;
+use RuntimeException;
 use Tests\Concerns\UsesMySqlSchema;
 use Tests\MySqlTestCase;
 
 class MySqlAdminCatalogTest extends MySqlTestCase
 {
     use UsesMySqlSchema;
+
+    public function test_canonical_category_seeder_detects_a_mysql_collation_conflict_and_can_be_retried(): void
+    {
+        $conflict = Category::factory()->destination()->create(['slug' => 'KERajinan']);
+
+        $this->assertThrows(fn () => $this->seed(CanonicalUmkmCategorySeeder::class), RuntimeException::class, 'Kategori kerajinan berkonflik.');
+        $this->assertDatabaseHas('categories', ['id' => $conflict->id, 'slug' => 'KERajinan', 'type' => 'destination']);
+        $this->assertDatabaseMissing('categories', ['slug' => 'kuliner']);
+        $this->assertDatabaseMissing('categories', ['slug' => 'oleh-oleh']);
+
+        $conflict->delete();
+        $this->seed(CanonicalUmkmCategorySeeder::class);
+        $ids = Category::query()->whereIn('slug', ['kuliner', 'oleh-oleh', 'kerajinan'])->orderBy('id')->pluck('id', 'slug')->all();
+        $this->seed(CanonicalUmkmCategorySeeder::class);
+
+        $this->assertSame(['kuliner', 'oleh-oleh', 'kerajinan'], array_keys($ids));
+        $this->assertSame($ids, Category::query()->whereIn('slug', array_keys($ids))->orderBy('id')->pluck('id', 'slug')->all());
+    }
 
     public function test_guarded_mysql_admin_writes_publication_and_literal_search_with_schema_constraints(): void
     {
