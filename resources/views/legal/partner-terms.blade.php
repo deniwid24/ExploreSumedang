@@ -6,12 +6,12 @@
     <div class="es-container es-service-page es-service-stack">
         <x-explore.heading title="Syarat dan Ketentuan Mitra" :level="1"
             description="Ketentuan pengajuan, pengelolaan etalase, dan akses kemitraan ExploreSumedang." />
-        <x-explore.alert tone="info">Draf untuk peninjauan pemilik proyek sebelum pendaftaran dibuka.</x-explore.alert>
+        <x-explore.alert tone="info">Versi 1.0 · Berlaku <time datetime="2026-12-06">6 Desember 2026</time> untuk penggunaan lokal dan demonstrasi proyek akademik.</x-explore.alert>
 
         <article class="es-card es-legal__article" aria-label="Ketentuan kemitraan">
             <section>
                 <h2>Persyaratan pengajuan</h2>
-                <p>Ajukan kemitraan jika Anda adalah pemilik atau berwenang mengelola usaha yang didaftarkan. Siapkan nama, email yang dapat diakses, nomor WhatsApp, nama dan alamat usaha, serta pilih kategori yang tersedia pada formulir. Akun baru memerlukan kata sandi minimal 12 karakter. Aplikasi mencatat versi ketentuan dan waktu persetujuan ketika pengajuan disimpan.</p>
+                <p>ExploreSumedang adalah proyek akademik. Pemilik atau pengelola yang berwenang dapat mengajukan usaha yang berlokasi di Sumedang pada kategori Kuliner, Oleh-oleh, atau Kerajinan. Siapkan nama, email yang dapat diakses, nomor WhatsApp, nama dan alamat usaha. Akun baru memerlukan kata sandi minimal 12 karakter. Aplikasi mencatat versi ketentuan dan waktu persetujuan ketika pengajuan disimpan.</p>
             </section>
             <section>
                 <h2>Verifikasi email dan keputusan administrator</h2>
@@ -24,11 +24,15 @@
             </section>
             <section>
                 <h2>Moderasi dan publikasi</h2>
-                <p>Administrator menentukan publikasi etalase dan dapat mengoreksi atau mengarsipkan informasi katalog. Rating dan ulasan pengunjung ditinjau sebelum tampil. Mitra dapat melihat dan melaporkan ulasan pada usaha yang dikelola. Keputusan moderasi berada pada administrator.</p>
+                <p>Administrator menentukan publikasi etalase dan dapat mengoreksi atau mengarsipkan informasi katalog. Rating dan ulasan pengunjung ditinjau sebelum tampil. Administrator dapat menolak spam, pelecehan, informasi menyesatkan, dan pelanggaran privasi. Ulasan dengan rating rendah tetap dapat diterbitkan jika memenuhi kriteria moderasi. Mitra dapat melihat ulasan pada usaha yang dikelola dan melaporkan masalah melalui email bantuan.</p>
             </section>
             <section>
                 <h2>Penangguhan akun mitra</h2>
-                <p>Administrator dapat menangguhkan akun mitra aktif dan mencatat alasan penangguhan. Penangguhan mencabut sesi dan menghentikan akses masuk mitra. Status publikasi usaha dikelola melalui tindakan administrator tersendiri.</p>
+                <p>Administrator dapat menangguhkan akun mitra aktif karena penyalahgunaan akun, informasi kelayakan yang menyesatkan, atau konten yang membahayakan pengguna atau melanggar hak pihak lain. Administrator mencatat alasan penangguhan. Penangguhan mencabut sesi dan menghentikan akses masuk mitra. Status publikasi usaha dikelola melalui tindakan administrator tersendiri.</p>
+            </section>
+            <section>
+                <h2>Bantuan dan peninjauan ulang</h2>
+                <p>Hubungi Tim Pengelola ExploreSumedang melalui <a href="mailto:sumedangxplore@gmail.com">sumedangxplore@gmail.com</a> untuk meminta bantuan, menyampaikan pengaduan, atau meminta peninjauan ulang keputusan administrator. Tim meninjau permintaan melalui email.</p>
             </section>
         </article>
 
