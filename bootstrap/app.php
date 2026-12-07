@@ -71,8 +71,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 default => 'Verifikasi email belum dapat diproses. Silakan coba lagi nanti.',
             };
 
-            return $request->expectsJson()
-                ? response()->json(['message' => $message], $status, $headers)
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], $status, $headers);
+            }
+
+            return in_array($status, [403, 404, 419, 429, 500, 503], true)
+                ? response()->view('errors.'.$status, ['description' => $message], $status, $headers)
                 : response($message, $status, $headers);
         });
 
@@ -98,7 +102,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 return $request->expectsJson()
                     ? response()->json(['message' => $message], 503, $headers)
-                    : response($message, 503, $headers);
+                    : response()->view('errors.503', ['description' => $message], 503, $headers);
             }
             if (! $request->routeIs('partner-applications.*')) {
                 return null;
@@ -108,6 +112,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return $request->expectsJson()
                 ? response()->json(['message' => $message], 503)
-                : response($message, 503);
+                : response()->view('errors.503', ['description' => $message], 503);
         });
     })->create();
