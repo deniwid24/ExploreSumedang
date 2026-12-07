@@ -44,35 +44,52 @@
                         <p>Saya Bino. Mau mencari wisata, kuliner, oleh-oleh, atau kerajinan? Sebutkan kecamatan atau anggaran jika ada.</p>
                     </x-explore.bino-message>
                 @endif
+                <div class="es-bino__starters" data-bino-starters>
+                    <section class="es-bino__recommendations" aria-labelledby="bino-recommendations">
+                        <h2 id="bino-recommendations">Pilihan dari katalog</h2>
+                        <div class="es-bino__cards">
+                            <x-explore.bino-recommendation :card="$destination" />
+                            <x-explore.bino-recommendation :card="$culinary" culinary />
+                        </div>
+                    </section>
+
+                    <aside class="es-bino__tip" aria-labelledby="bino-tip">
+                        <img src="{{ asset('images/bino-v2/tip.svg') }}" alt="">
+                        <div>
+                            <h2 id="bino-tip">Tips Bino</h2>
+                            <p>Periksa jam operasional, tiket, dan rute pada halaman detail sebelum berkunjung.</p>
+                        </div>
+                    </aside>
+
+                    <section class="es-bino__follow-up" aria-labelledby="bino-follow-up">
+                        <h2 id="bino-follow-up"><img src="{{ asset('images/bino-v2/follow-up.svg') }}" alt=""> Pertanyaan lanjutan</h2>
+                        <div data-bino-follow-ups>
+                            <a href="{{ route('wisata.index') }}" data-bino-prompt="Rekomendasi lokasi wisata">Di mana saya bisa melihat lokasi wisata?</a>
+                            <a href="{{ route('kategori.index', ['q' => 'kuliner']) }}" data-bino-prompt="Rekomendasi kuliner lokal">Apa saja pilihan kuliner lokal?</a>
+                        </div>
+                    </section>
+                </div>
                 <div class="es-bino-thread" role="log" aria-label="Pesan terbaru" data-bino-thread></div>
-            </section>
-
-            <section class="es-bino__recommendations" aria-labelledby="bino-recommendations">
-                <h2 id="bino-recommendations">Pilihan dari katalog</h2>
-                <div class="es-bino__cards" data-bino-cards>
-                    <x-explore.bino-recommendation :card="$destination" />
-                    <x-explore.bino-recommendation :card="$culinary" culinary />
-                </div>
-            </section>
-
-            <aside class="es-bino__tip" aria-labelledby="bino-tip">
-                <img src="{{ asset('images/bino-v2/tip.svg') }}" alt="">
-                <div>
-                    <h2 id="bino-tip">Tips Bino</h2>
-                    <p>Periksa jam operasional, tiket, dan rute pada halaman detail sebelum berkunjung.</p>
-                </div>
-            </aside>
-
-            <section class="es-bino__follow-up" aria-labelledby="bino-follow-up">
-                <h2 id="bino-follow-up"><img src="{{ asset('images/bino-v2/follow-up.svg') }}" alt=""> Pertanyaan lanjutan</h2>
-                <div data-bino-follow-ups>
-                    <a href="{{ route('wisata.index') }}" data-bino-prompt="Rekomendasi lokasi wisata">Di mana saya bisa melihat lokasi wisata?</a>
-                    <a href="{{ route('kategori.index', ['q' => 'kuliner']) }}" data-bino-prompt="Rekomendasi kuliner lokal">Apa saja pilihan kuliner lokal?</a>
-                </div>
+                <p class="es-bino-state" data-bino-pending aria-hidden="true" hidden>Bino sedang menyiapkan jawaban…</p>
             </section>
         </div>
         <p class="es-bino__credit">ExploreSumedang · Proyek independen kelompok mahasiswa.</p>
-        <template data-bino-assistant><x-explore.bino-message><p data-bino-text></p><small data-bino-notice></small></x-explore.bino-message></template>
+        <template data-bino-assistant>
+            <x-explore.bino-message>
+                <x-slot:attachments>
+                    <section class="es-bino__recommendations" aria-label="Pilihan dari katalog">
+                        <h3>Pilihan dari katalog</h3>
+                        <div class="es-bino__cards" data-bino-cards></div>
+                    </section>
+                    <section class="es-bino__follow-up" aria-label="Pertanyaan lanjutan">
+                        <h3><img src="{{ asset('images/bino-v2/follow-up.svg') }}" alt=""> Pertanyaan lanjutan</h3>
+                        <div data-bino-follow-ups></div>
+                    </section>
+                </x-slot:attachments>
+                <p data-bino-text></p>
+                <small data-bino-notice></small>
+            </x-explore.bino-message>
+        </template>
         <template data-bino-user><x-explore.bino-message variant="user"><p data-bino-text></p></x-explore.bino-message></template>
         <template data-bino-card>
             <article class="es-bino-suggestion">

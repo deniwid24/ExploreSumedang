@@ -12,5 +12,6 @@
             @if($time)<time datetime="{{ $time }}">{{ $time }}</time>@endif
         </div>
         <div class="es-bino-message__bubble">{{ $slot }}</div>
+        @isset($attachments){{ $attachments }}@endisset
     </div>
 </article>

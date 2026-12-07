@@ -279,7 +279,7 @@
 @media (min-width: 64rem) {
     .es-v2.es-v2--mitra .es-workspace__sidebar { border-inline-end: 1px solid var(--es-border); }
     .es-v2.es-v2--mitra .es-workspace__topbar { padding-inline: 32px; }
-    .es-v2.es-v2--mitra .es-drawer-trigger { display: none; }
+    .es-v2.es-v2--mitra .es-partner-topbar-trigger { display: none; }
     .es-v2.es-v2--mitra .es-workspace__main { padding-inline: 24px; }
     .es-partner-product-list, .es-partner-gallery ul { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .es-partner-review-filters { margin-inline: 0; padding: 0; }

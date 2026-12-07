@@ -584,10 +584,17 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 
 .es-v2 :is(.es-bino-topics a, .es-bino__follow-up a):hover { color: var(--es-deep-green); text-decoration: underline; }
 .es-v2 .es-bino__content { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; }
-.es-v2 :is(.es-bino__chat, .es-bino-thread, .es-bino__recommendations, .es-bino__cards) { display: grid; gap: 12px; }
+.es-v2 :is(.es-bino__chat, .es-bino-thread, .es-bino__recommendations, .es-bino__cards, .es-bino__starters) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+.es-v2 .es-bino__starters { gap: 16px; }
+.es-v2 :is(.es-bino__starters, .es-bino__recommendations, .es-bino__follow-up)[hidden] { display: none; }
 .es-v2 .es-bino-state { color: #404942; font-size: 12px; }
 .es-v2 .es-bino-state--error { color: var(--es-danger); }
-.es-v2 .es-bino-thread h3 { font-size: 12px; color: #404942; }
+.es-v2 .es-bino-thread > h3 { font-size: 12px; color: #404942; }
+.es-v2 [data-bino-pending] { margin-inline-start: 40px; }
 
 .es-v2 .es-bino-message {
     display: grid;
@@ -615,7 +622,8 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 }
 
 .es-v2 .es-bino-message--user .es-bino-message__bubble { background: var(--es-primary); color: white; }
-.es-v2 .es-bino__recommendations h2 { font-size: 14px; }
+.es-v2 .es-bino-message__body > :is(.es-bino__recommendations, .es-bino__follow-up) { margin-block-start: 8px; }
+.es-v2 .es-bino__recommendations > :is(h2, h3) { font-size: 14px; }
 
 .es-v2 .es-bino-suggestion {
     overflow: hidden;
@@ -734,11 +742,12 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 .es-v2 .es-bino__tip h2 { color: #271900; font: 700 12px/16px var(--es-info-heading); letter-spacing: .24px; }
 .es-v2 .es-bino__tip p { margin-block-start: 2px; font-size: 14px; line-height: 20px; }
 .es-v2 .es-bino__follow-up { display: grid; justify-items: start; gap: 6px; padding: 12px; border-radius: 12px; background: #eef4ff; }
-.es-v2 .es-bino__follow-up h2 { display: flex; align-items: center; gap: 6px; color: #404942; font: 500 11px/14px 'Inter', sans-serif; letter-spacing: .33px; }
+.es-v2 .es-bino__follow-up :is(h2, h3) { display: flex; align-items: center; gap: 6px; color: #404942; font: 500 11px/14px 'Inter', sans-serif; letter-spacing: .33px; }
 .es-v2 .es-bino__follow-up a { border-radius: 8px; font-weight: 500; letter-spacing: .24px; }
+.es-v2 .es-bino__follow-up :is(a, button) { max-inline-size: 100%; }
 .es-v2 [data-bino-follow-ups] { display: grid; gap: 6px; justify-items: start; }
 .es-v2 .es-bino__follow-up button { min-block-size: 44px; border-radius: 8px; font-weight: 500; cursor: pointer; }
-.es-v2 :is(.es-bino-message__bubble, .es-bino-suggestion__body) { overflow-wrap: anywhere; }
+.es-v2 :is(.es-bino-message__bubble, .es-bino-suggestion__body, .es-bino__follow-up) { overflow-wrap: anywhere; }
 .es-v2 .es-bino-suggestion__body [data-bino-facts] { display: grid; gap: 3px; font-size: .75rem; }
 
 .es-v2 .es-bino__credit { padding-block: 16px; text-align: center; color: #404942; font-size: 11px; }
@@ -783,6 +792,14 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
             overflow: auto;
             scroll-padding-block: 12px;
         }
+    }
+
+    @media (min-height: 29rem) and (width >= 48rem) {
+        .es-v2:has(> .es-bino-footer):not([data-es-bino-in-flow]) > :is(.es-public-main, .es-bino-footer) {
+            scrollbar-gutter: stable both-edges;
+        }
+
+        .es-v2:has(> .es-bino-footer):not([data-es-bino-in-flow]) > .es-bino-footer { overflow: hidden; }
     }
 }
 
@@ -887,7 +904,7 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 }
 
 @media (width < 48rem) {
-    .es-v2 .es-bino--preview :is(.es-bino__recommendations, .es-bino__tip) { margin-inline-start: 40px; }
+    .es-v2 .es-bino--preview .es-bino__starters > :is(.es-bino__recommendations, .es-bino__tip) { margin-inline-start: 40px; }
 }
 
 @media (width >= 48rem) {
@@ -898,17 +915,17 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
     .es-v2 .es-about__values { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .es-v2 .es-about__values > .es-card { align-content: start; }
     .es-v2 .es-bino-topics { flex-wrap: wrap; margin-inline: 0; padding-inline: 4px; overflow: visible; }
-    .es-v2 .es-bino__cards { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .es-v2 .es-bino__cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); align-items: start; }
+    .es-v2 .es-bino__cards > :only-child { max-inline-size: 29rem; }
+    .es-v2 .es-bino-message--user { max-inline-size: min(88%, 44rem); }
     .es-v2 .es-bino-footer .es-container { padding-inline: var(--es-gutter); }
     .es-v2 .es-bino-composer { border-radius: 12px; }
+    .es-v2 .es-bino-composer__actions { max-inline-size: none; }
 }
 
 @media (width >= 64rem) {
-    .es-v2 :is(.es-bino__content, .es-bino-footer .es-container) { grid-template-columns: minmax(0,1fr) minmax(19rem,.85fr); gap: 16px; }
-    .es-v2 .es-bino__content { align-items: start; }
-    .es-v2 .es-bino-footer .es-container { display: grid; }
-    .es-v2 .es-bino__recommendations { grid-column: 2; grid-row: 1 / span 3; }
-    .es-v2 .es-bino__cards { grid-template-columns: minmax(0,1fr); }
+    .es-v2 [data-bino-follow-ups] { display: flex; flex-wrap: wrap; }
+    .es-v2 .es-bino-suggestion__media { inline-size: 100%; max-block-size: 12rem; }
     .es-v2 .es-about { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .es-v2 :is(.es-about__hero, .es-about__profile, .es-about__values) { grid-column: 1 / -1; }
     .es-v2 .es-about__bino { align-self: start; }

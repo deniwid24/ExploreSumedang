@@ -7,11 +7,11 @@ if (page && form) {
     const reset = page.querySelector('[data-bino-reset]');
     const status = page.querySelector('[data-bino-status]');
     const thread = page.querySelector('[data-bino-thread]');
-    const cards = page.querySelector('[data-bino-cards]');
-    const followUps = page.querySelector('[data-bino-follow-ups]');
+    const starters = page.querySelector('[data-bino-starters]');
+    const tip = starters.querySelector('.es-bino__tip');
+    const starterFollowUp = tip.nextElementSibling;
+    const pending = page.querySelector('[data-bino-pending]');
     const initialStatus = status.textContent.trim();
-    const initialCards = [...cards.childNodes].map((node) => node.cloneNode(true));
-    const initialFollowUps = [...followUps.childNodes].map((node) => node.cloneNode(true));
     const formatMoney = new Intl.NumberFormat('id-ID');
     let busy = false;
 
@@ -33,7 +33,7 @@ if (page && form) {
         return page.querySelector(`[data-bino-${template}]`).content.cloneNode(true);
     }
 
-    function appendMessage(role, message, notice = '') {
+    function buildMessage(role, message, notice = '') {
         const fragment = duplicate(role);
         fragment.querySelector('[data-bino-text]').textContent = message;
         const detail = fragment.querySelector('[data-bino-notice]');
@@ -41,6 +41,10 @@ if (page && form) {
             detail.textContent = notice;
             detail.hidden = !notice;
         }
+        return fragment;
+    }
+
+    function appendMessage(fragment) {
         thread.append(fragment);
         while (thread.children.length > 10) thread.firstElementChild.remove();
         thread.lastElementChild.scrollIntoView({ block: 'nearest' });
@@ -55,7 +59,7 @@ if (page && form) {
         }
     }
 
-    function showCards(items) {
+    function showCards(cards, items) {
         const nodes = items.map((item) => {
             const fragment = duplicate('card');
             const text = (key, value) => { fragment.querySelector(`[data-bino-${key}]`).textContent = value; };
@@ -98,16 +102,11 @@ if (page && form) {
             });
             return fragment;
         });
-        if (!nodes.length) {
-            const empty = document.createElement('p');
-            empty.className = 'es-bino-state';
-            empty.textContent = 'Tidak ada kartu untuk jawaban ini.';
-            nodes.push(empty);
-        }
         cards.replaceChildren(...nodes);
+        cards.parentElement.hidden = nodes.length === 0;
     }
 
-    function showFollowUps(items) {
+    function showFollowUps(followUps, items) {
         const buttons = items.map((text) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -145,20 +144,28 @@ if (page && form) {
 
         input.value = '';
         setBusy(true);
-        announce('Bino sedang menyiapkan jawaban…');
-        appendMessage('user', message);
+        announce(pending.textContent.trim());
+        appendMessage(buildMessage('user', message));
+        pending.hidden = false;
+        pending.scrollIntoView({ block: 'nearest' });
 
         try {
             const result = await post(form.action, { message });
-            appendMessage('assistant', result.answer, result.notice ?? 'Pilihan disusun oleh Gemini dari katalog publik.');
-            showCards(result.cards);
-            showFollowUps(result.followUps);
+            const reply = buildMessage('assistant', result.answer, result.notice ?? 'Pilihan disusun oleh Gemini dari katalog publik.');
+            showCards(reply.querySelector('[data-bino-cards]'), result.cards);
+            showFollowUps(reply.querySelector('[data-bino-follow-ups]'), result.followUps);
+            const previousFollowUp = thread.querySelector('.es-bino__follow-up:not([hidden])');
+            if (previousFollowUp) previousFollowUp.hidden = true;
+            reply.querySelector('.es-bino__follow-up').before(tip);
+            starters.hidden = true;
+            appendMessage(reply);
             announce(initialStatus);
         } catch (error) {
             announce(error instanceof BinoRequestError ? error.message : 'Jawaban belum dapat dimuat. Coba lagi.', true);
             if (!input.value) input.value = message;
             status.scrollIntoView({ block: 'nearest' });
         } finally {
+            pending.hidden = true;
             setBusy(false);
         }
     });
@@ -184,10 +191,9 @@ if (page && form) {
         setBusy(true);
         try {
             await post(form.dataset.resetUrl, {});
+            starterFollowUp.before(tip);
             thread.replaceChildren();
-            cards.replaceChildren(...initialCards.map((node) => node.cloneNode(true)));
-            followUps.replaceChildren(...initialFollowUps.map((node) => node.cloneNode(true)));
-            followUps.parentElement.hidden = false;
+            starters.hidden = false;
             input.value = '';
             announce('Percakapan direset. ' + initialStatus);
             input.focus();

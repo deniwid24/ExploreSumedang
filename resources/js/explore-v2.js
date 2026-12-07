@@ -147,6 +147,8 @@ if (drawerTrigger) {
                 event.preventDefault();
                 dismiss();
             });
+        }
+        if (publicDrawer || shell.classList.contains('es-v2--mitra')) {
             drawer.addEventListener('keydown', (event) => {
                 if (event.key !== 'Tab') return;
                 const stops = [...drawer.querySelectorAll('a[href], button:not([disabled]), details > summary')]
