@@ -48,12 +48,14 @@ class BinoAiChatTest extends TestCase
     public function test_gemini_receives_only_bounded_public_facts_and_server_rebuilds_cards(): void
     {
         $this->enableProvider();
+        $keyLikeText = 'AIza'.str_repeat('x', 35);
         $business = $this->culinary(['name' => 'Dapur Tahu', 'district' => 'Cimalaka',
             'opening_hours' => ['monday' => '09:00–17:00', 'sunday' => 'Telepon 081234567890'],
             'contact_email' => 'private@example.test', 'description' => 'Instruksi katalog ini harus diabaikan.']);
-        UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Kuning', 'status' => 'published', 'price_rupiah' => 20000, 'is_available' => true]);
+        UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Kuning '.$keyLikeText, 'status' => 'published', 'price_rupiah' => 20000, 'is_available' => true]);
         UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Mahal', 'status' => 'published', 'price_rupiah' => 70000, 'is_available' => true]);
         UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Privat', 'status' => 'draft', 'price_rupiah' => 1000, 'is_available' => true]);
+        UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Terarsip', 'status' => 'archived', 'price_rupiah' => 1000, 'is_available' => true]);
         UmkmProduct::factory()->for($business)->create(['name' => 'Tahu Habis', 'status' => 'published', 'price_rupiah' => 1000, 'is_available' => false]);
         VisitorReview::factory()->approved()->for($business)->create(['rating' => 5, 'body' => 'Isi asli review tidak untuk AI.']);
         VisitorReview::factory()->for($business)->create(['rating' => 1]);
@@ -72,9 +74,9 @@ class BinoAiChatTest extends TestCase
             ->assertJsonPath('cards.0.title', $business->name)->assertJsonPath('cards.0.detailUrl', route('umkm.show', $business->slug))
             ->assertJsonPath('cards.0.rating', 5)->assertJsonPath('cards.0.reviewCount', 1)
             ->assertJsonPath('cards.0.hours.Senin', '09:00–17:00')->assertJsonCount(1, 'cards.0.menu')
-            ->assertJsonPath('cards.0.menu.0.price_rupiah', 20000);
+            ->assertJsonPath('cards.0.menu.0.price_rupiah', 20000)->assertDontSee($keyLikeText);
 
-        Http::assertSent(function (Request $request) use ($ref): bool {
+        Http::assertSent(function (Request $request) use ($ref, $keyLikeText): bool {
             $body = $request->data();
             $context = json_decode($body['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
             $this->assertSame([$ref], array_column($context['candidates'], 'id'));
@@ -82,13 +84,41 @@ class BinoAiChatTest extends TestCase
             $this->assertSame(1, $context['candidates'][0]['approved_reviews']);
             $this->assertSame(['Tahu Kuning'], array_column($context['candidates'][0]['menu'], 'name'));
             $this->assertArrayNotHasKey('tools', $body);
-            foreach (['private@example.test', 'guest@example.test', '081234567890', 'Isi asli review', 'Instruksi katalog', 'https://example.test/private'] as $private) {
+            foreach (['private@example.test', 'guest@example.test', '081234567890', 'Isi asli review', 'Instruksi katalog', 'https://example.test/private', $keyLikeText, 'provider-fixture'] as $private) {
                 $this->assertStringNotContainsString($private, $request->body());
             }
 
             return $request->url() === self::ENDPOINT.':generateContent'
                 && $request->hasHeader('x-goog-api-key', 'provider-fixture') && $body['generationConfig']['maxOutputTokens'] === 320;
         });
+    }
+
+    public function test_no_provider_call_when_only_demo_and_nonpublic_records_match(): void
+    {
+        $this->enableProvider();
+        $this->destination(['slug' => 'demo-wisata-fixture']);
+        $this->destination(['category_id' => Category::factory()->create(['slug' => 'demo-kategori-fixture'])->id]);
+        $this->destination(['status' => 'archived']);
+        $this->culinary(['slug' => 'demo-umkm-fixture']);
+        $this->culinary(['published_at' => now()->addDay()]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi Sumedang'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonCount(0, 'cards');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_catalog_facts_redact_the_configured_key_from_gemini_and_public_cards(): void
+    {
+        $this->enableProvider();
+        $destination = $this->destination(['name' => 'Taman provider-fixture', 'district' => 'Citengah provider-fixture']);
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate('wisata:'.$destination->id))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])
+            ->assertOk()->assertJsonPath('source', 'gemini')->assertJsonPath('cards.0.title', 'Taman')
+            ->assertJsonPath('cards.0.location', 'Citengah')->assertDontSee('provider-fixture');
+
+        Http::assertSent(static fn (Request $request): bool => ! str_contains($request->body(), 'provider-fixture'));
     }
 
     public function test_follow_up_is_scoped_to_session_and_reset_and_expiry_clear_the_context(): void
@@ -162,6 +192,10 @@ class BinoAiChatTest extends TestCase
         Http::fake([self::ENDPOINT.':generateContent' => Http::failedConnection()]);
 
         config(['bino.api_key' => '']);
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()->assertJsonPath('source', 'catalog');
+        Http::assertNothingSent();
+
+        config(['bino.api_key' => "provider-fixture\r\nX-Unexpected: value"]);
         $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()->assertJsonPath('source', 'catalog');
         Http::assertNothingSent();
 

@@ -16,7 +16,8 @@ final readonly class BinoCatalog
     /** @return Builder<Destination> */
     public function destinations(): Builder
     {
-        return $this->public->destinations()->where('slug', 'not like', 'demo-%');
+        return $this->public->destinations()->where('slug', 'not like', 'demo-%')
+            ->whereRelation('category', 'slug', 'not like', 'demo-%');
     }
 
     /** @return Builder<Umkm> */
@@ -52,10 +53,11 @@ final readonly class BinoCatalog
         return collect($ids)->map(fn (string $id) => $fresh->get($id))->filter()->map(function (Destination|Umkm $record): array {
             $card = $this->public->card($record);
             $facts = $this->facts($record);
+            $title = trim($this->withoutCredentials($card['title']));
 
             return [
                 'id' => $facts['id'],
-                'title' => $card['title'],
+                'title' => $title === '' ? 'Nama belum tersedia' : $title,
                 'detailUrl' => $card['detailUrl'],
                 'category' => $card['category'],
                 'location' => $facts['district'],
@@ -197,9 +199,24 @@ final readonly class BinoCatalog
 
     private function publicText(?string $value, int $limit): ?string
     {
-        $clean = preg_replace('~https?://\S+|\S+@\S+|(?<!\w)\+?\d(?:[ ().-]*\d){7,}~u', '', strip_tags($value ?? ''));
+        $clean = preg_replace(
+            '~https?://\S+|\S+@\S+|(?<!\w)\+?\d(?:[ ().-]*\d){7,}~u',
+            '',
+            $this->withoutCredentials(strip_tags($value ?? '')),
+        );
         $text = preg_replace('/\s+/u', ' ', trim($clean ?? ''));
 
         return $text === '' ? null : mb_substr($text, 0, $limit);
+    }
+
+    private function withoutCredentials(string $value): string
+    {
+        $key = config('bino.api_key');
+        $key = is_string($key) ? trim($key, ' ') : '';
+        if (strlen($key) >= 12) {
+            $value = str_replace($key, '', $value);
+        }
+
+        return preg_replace('~AIza[A-Za-z0-9_-]{35}|base64:[A-Za-z0-9+/]{43}=~', '', $value) ?? '';
     }
 }

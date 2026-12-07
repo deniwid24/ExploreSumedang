@@ -10,7 +10,21 @@ use Illuminate\Support\Facades\Http;
 
 final readonly class GeminiProvider
 {
-    private const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/';
+    private const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+
+    private const DIAGNOSTIC_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+
+    private const KEY_ERROR_CODES = [
+        'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_NOT_FOUND', 'API_KEY_SERVICE_BLOCKED',
+        'API_KEY_IP_ADDRESS_BLOCKED', 'API_KEY_HTTP_REFERRER_BLOCKED', 'API_KEY_ANDROID_APP_BLOCKED',
+        'API_KEY_IOS_APP_BLOCKED', 'API_KEY_BLOCKED',
+    ];
+
+    private const PUBLIC_ERROR_CODES = [
+        'UNAUTHENTICATED', 'PERMISSION_DENIED', 'INVALID_ARGUMENT', 'NOT_FOUND', 'RESOURCE_EXHAUSTED',
+        'UNAVAILABLE', 'FAILED_PRECONDITION', 'DEADLINE_EXCEEDED', 'INTERNAL', 'SERVICE_DISABLED',
+        'FREE_TIER_VERIFICATION_REQUIRED',
+    ];
 
     private const SYSTEM_INSTRUCTION = <<<'PROMPT'
         Anda Bino, asisten wisata dan UMKM ExploreSumedang, proyek independen. Pilih rujukan yang relevan dari kandidat publik.
@@ -36,44 +50,45 @@ final readonly class GeminiProvider
             return 'disabled';
         }
 
-        return trim((string) config('bino.api_key')) !== '' && $this->model() !== '' ? 'configured' : 'missing';
+        return $this->normalizeKey(config('bino.api_key')) !== null && $this->model() !== '' ? 'configured' : 'missing';
     }
 
-    /** @param list<array<string, mixed>> $candidates
+    /**
+     * @param  list<array<string, mixed>>  $candidates
      * @return array{status: string, payload: ?array}
      */
     public function generate(BinoQuery $query, array $candidates): array
     {
-        $configuration = $this->configuration();
-        if ($configuration !== 'configured') {
-            return ['status' => $configuration, 'payload' => null];
+        if (! config('bino.enabled')) {
+            return ['status' => 'disabled', 'payload' => null];
+        }
+
+        $key = $this->normalizeKey(config('bino.api_key'));
+        $model = $this->model();
+        if ($key === null || $model === '') {
+            return ['status' => 'missing', 'payload' => null];
         }
 
         $context = [
             'focus' => $query->focus, 'category' => $query->category, 'maximum_rupiah' => $query->budget,
             'minimum_rating' => $query->rating, 'follow_up' => $query->followUp, 'candidates' => $candidates,
         ];
+        $contextJson = json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        if (str_contains($contextJson, $key)) {
+            return ['status' => 'invalid', 'payload' => null];
+        }
+
         $request = [
             'systemInstruction' => ['parts' => [['text' => self::SYSTEM_INSTRUCTION]]],
-            'contents' => [['role' => 'user', 'parts' => [['text' => json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]]]],
-            'generationConfig' => [
-                'maxOutputTokens' => 320, 'temperature' => 0.2,
-                'responseMimeType' => 'application/json',
-                'responseJsonSchema' => [
-                    'type' => 'object', 'additionalProperties' => false, 'required' => ['outcome', 'ids'],
-                    'properties' => [
-                        'outcome' => ['type' => 'string', 'enum' => ['select', 'clarify']],
-                        'ids' => ['type' => 'array', 'maxItems' => 3, 'items' => ['type' => 'string', 'enum' => array_column($candidates, 'id')]],
-                    ],
-                ],
-            ],
+            'contents' => [['role' => 'user', 'parts' => [['text' => $contextJson]]]],
+            'generationConfig' => $this->generationConfig(array_column($candidates, 'id')),
         ];
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             if (! $this->usage->reserve()) {
                 return ['status' => 'limit', 'payload' => null];
             }
             try {
-                $response = $this->client()->post(self::BASE_URL.$this->model().':generateContent', $request);
+                $response = $this->client($key)->post(self::MODELS_URL.'/'.$model.':generateContent', $request);
             } catch (ConnectionException) {
                 return ['status' => 'timeout', 'payload' => null];
             }
@@ -90,6 +105,58 @@ final readonly class GeminiProvider
         return ['status' => 'received', 'payload' => is_array($payload) ? $payload : null];
     }
 
+    /** @return array{stage: string, status: string, http_status?: int, provider_code?: string, model?: string} */
+    public function diagnose(string $privateKey, BinoResponse $validator): array
+    {
+        $key = $this->normalizeKey($privateKey);
+        if ($key === null) {
+            return ['stage' => 'configuration', 'status' => 'invalid-key-format'];
+        }
+
+        $stage = 'ListModels';
+        $model = null;
+        try {
+            $models = $this->client($key)->get(self::MODELS_URL, ['pageSize' => 1000]);
+            if (! $models->successful()) {
+                return $this->diagnosticFailure($stage, $models);
+            }
+
+            $metadata = strlen($models->body()) <= 2_097_152 ? $models->json() : null;
+            $listed = $metadata['models'] ?? [];
+            if (! is_array($metadata) || ! is_array($listed) || ! array_is_list($listed)) {
+                return ['stage' => $stage, 'status' => 'invalid-response', 'http_status' => $models->status()];
+            }
+            $model = $this->diagnosticModel($listed);
+            if ($model === null) {
+                $status = empty($metadata['nextPageToken']) ? 'model-unavailable' : 'model-unverified';
+
+                return ['stage' => $stage, 'status' => $status, 'http_status' => $models->status()];
+            }
+
+            $stage = 'generateContent';
+            $fixtureId = 'fixture-1';
+            $generated = $this->client($key)->post(self::MODELS_URL.'/'.$model.':generateContent', [
+                'contents' => [['role' => 'user', 'parts' => [['text' => 'Pilih ID fixture-1 dengan outcome select dan kembalikan JSON sesuai skema.']]]],
+                'generationConfig' => $this->generationConfig([$fixtureId]),
+            ]);
+            if (! $generated->successful()) {
+                return $this->diagnosticFailure($stage, $generated) + ['model' => $model];
+            }
+
+            $payload = strlen($generated->body()) <= 65_536 ? $generated->json() : null;
+            $selection = $validator->validate(is_array($payload) ? $payload : null, [$fixtureId]);
+
+            return [
+                'stage' => $stage,
+                'status' => $selection['ids'] === [$fixtureId] ? 'verified' : 'invalid-response',
+                'http_status' => $generated->status(),
+                'model' => $model,
+            ];
+        } catch (ConnectionException) {
+            return array_filter(['stage' => $stage, 'status' => 'transport-error', 'model' => $model], static fn (mixed $value): bool => $value !== null);
+        }
+    }
+
     /** @return array{status: string, checked_at: string}|null */
     public function lastProbe(): ?array
     {
@@ -98,12 +165,16 @@ final readonly class GeminiProvider
 
     public function probe(): string
     {
-        $configuration = $this->configuration();
-        if ($configuration !== 'configured') {
-            return $configuration;
+        if (! config('bino.enabled')) {
+            return 'disabled';
+        }
+        $key = $this->normalizeKey(config('bino.api_key'));
+        $model = $this->model();
+        if ($key === null || $model === '') {
+            return 'missing';
         }
 
-        return Cache::lock($this->probeKey().':lock', 12)->get(function (): string {
+        return Cache::lock($this->probeKey().':lock', 12)->get(function () use ($key, $model): string {
             if ($status = $this->lastProbe()) {
                 return $status['status'];
             }
@@ -111,10 +182,10 @@ final readonly class GeminiProvider
                 return 'limit';
             }
             try {
-                $response = $this->client()->get(self::BASE_URL.$this->model());
+                $response = $this->client($key)->get(self::MODELS_URL.'/'.$model);
                 $methods = $response->json('supportedGenerationMethods');
                 $status = $response->successful()
-                    ? ($response->json('name') === 'models/'.$this->model()
+                    ? ($response->json('name') === 'models/'.$model
                         && is_array($methods) && in_array('generateContent', $methods, true) ? 'verified' : 'model')
                     : $this->errorStatus($response);
             } catch (ConnectionException) {
@@ -126,15 +197,85 @@ final readonly class GeminiProvider
         }) ?: 'busy';
     }
 
-    private function client(): PendingRequest
+    private function normalizeKey(mixed $value): ?string
     {
-        return Http::asJson()->acceptJson()->withHeaders(['x-goog-api-key' => trim((string) config('bino.api_key'))])
-            ->withOptions(['allow_redirects' => false, 'debug' => false])->connectTimeout(2)->timeout(6);
+        $key = is_string($value) ? trim($value, ' ') : '';
+
+        return preg_match('/\A[A-Za-z0-9._~-]{1,512}\z/', $key) === 1 ? $key : null;
+    }
+
+    private function client(string $key): PendingRequest
+    {
+        return Http::asJson()->acceptJson()->withHeaders(['x-goog-api-key' => $key])
+            ->withOptions(['allow_redirects' => false, 'debug' => false, 'verify' => true])->connectTimeout(2)->timeout(6);
+    }
+
+    /**
+     * @param  list<string>  $ids
+     * @return array{maxOutputTokens: int, temperature: float, responseMimeType: string, responseJsonSchema: array<string, mixed>}
+     */
+    private function generationConfig(array $ids): array
+    {
+        return [
+            'maxOutputTokens' => 320, 'temperature' => 0.2,
+            'responseMimeType' => 'application/json',
+            'responseJsonSchema' => [
+                'type' => 'object', 'additionalProperties' => false, 'required' => ['outcome', 'ids'],
+                'properties' => [
+                    'outcome' => ['type' => 'string', 'enum' => ['select', 'clarify']],
+                    'ids' => ['type' => 'array', 'maxItems' => 3, 'items' => ['type' => 'string', 'enum' => $ids]],
+                ],
+            ],
+        ];
+    }
+
+    /** @param list<mixed> $models */
+    private function diagnosticModel(array $models): ?string
+    {
+        foreach (self::DIAGNOSTIC_MODELS as $name) {
+            foreach ($models as $model) {
+                if (is_array($model) && ($model['name'] ?? null) === 'models/'.$name
+                    && is_array($model['supportedGenerationMethods'] ?? null)
+                    && in_array('generateContent', $model['supportedGenerationMethods'], true)) {
+                    return $name;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{stage: string, status: string, http_status: int, provider_code?: string} */
+    private function diagnosticFailure(string $stage, Response $response): array
+    {
+        $result = ['stage' => $stage, 'status' => $this->errorStatus($response), 'http_status' => $response->status()];
+        $code = $this->providerCode($response);
+
+        return $code === null ? $result : $result + ['provider_code' => $code];
+    }
+
+    private function providerCode(Response $response): ?string
+    {
+        if (strlen($response->body()) > 65_536) {
+            return null;
+        }
+
+        $details = $response->json('error.details');
+        foreach (is_array($details) ? $details : [] as $detail) {
+            $reason = is_array($detail) ? ($detail['reason'] ?? null) : null;
+            if (in_array($reason, [...self::KEY_ERROR_CODES, 'SERVICE_DISABLED', 'FREE_TIER_VERIFICATION_REQUIRED'], true)) {
+                return $reason;
+            }
+        }
+
+        $status = $response->json('error.status');
+
+        return in_array($status, self::PUBLIC_ERROR_CODES, true) ? $status : null;
     }
 
     private function errorStatus(Response $response): string
     {
-        if (in_array($response->status(), [401, 403], true) || $response->json('error.details.0.reason') === 'API_KEY_INVALID') {
+        if (in_array($response->status(), [401, 403], true) || in_array($this->providerCode($response), self::KEY_ERROR_CODES, true)) {
             return 'credentials';
         }
 
