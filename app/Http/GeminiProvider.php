@@ -7,12 +7,17 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use SensitiveParameter;
 
 final readonly class GeminiProvider
 {
     private const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-    private const DIAGNOSTIC_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+    private const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+
+    private const DIAGNOSTIC_MODELS = [self::PRIMARY_MODEL, 'gemini-3.1-flash-lite'];
+
+    private const DIAGNOSTIC_TIMEOUT_SECONDS = 30;
 
     private const KEY_ERROR_CODES = [
         'API_KEY_INVALID', 'API_KEY_EXPIRED', 'API_KEY_NOT_FOUND', 'API_KEY_SERVICE_BLOCKED',
@@ -35,10 +40,14 @@ final readonly class GeminiProvider
         Laravel akan merender jawaban berbahasa Indonesia dan semua fakta. Keluarkan hanya JSON yang diminta.
         PROMPT;
 
-    public function __construct(private BinoUsage $usage) {}
+    public function __construct(private BinoUsage $usage, private BinoCredentials $credentials) {}
 
     public function model(): string
     {
+        if (config('bino.local_preview')) {
+            return self::PRIMARY_MODEL;
+        }
+
         $model = (string) config('bino.model');
 
         return preg_match('/\A[a-z][a-z0-9.-]{1,79}\z/', $model) ? $model : '';
@@ -46,11 +55,11 @@ final readonly class GeminiProvider
 
     public function configuration(): string
     {
-        if (! config('bino.enabled')) {
+        if (! $this->credentials->enabled()) {
             return 'disabled';
         }
 
-        return $this->normalizeKey(config('bino.api_key')) !== null && $this->model() !== '' ? 'configured' : 'missing';
+        return $this->credentials->runtimeKey() !== null && $this->model() !== '' ? 'configured' : 'missing';
     }
 
     /**
@@ -59,40 +68,36 @@ final readonly class GeminiProvider
      */
     public function generate(BinoQuery $query, array $candidates): array
     {
-        if (! config('bino.enabled')) {
+        if (! $this->credentials->enabled()) {
             return ['status' => 'disabled', 'payload' => null];
         }
 
-        $key = $this->normalizeKey(config('bino.api_key'));
+        $key = $this->credentials->runtimeKey();
         $model = $this->model();
         if ($key === null || $model === '') {
             return ['status' => 'missing', 'payload' => null];
         }
 
-        $context = [
-            'focus' => $query->focus, 'category' => $query->category, 'maximum_rupiah' => $query->budget,
-            'minimum_rating' => $query->rating, 'follow_up' => $query->followUp, 'candidates' => $candidates,
-        ];
-        $contextJson = json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        if (str_contains($contextJson, $key)) {
+        $request = $this->generationRequest($query, $candidates, $model);
+        if (str_contains($request['contents'][0]['parts'][0]['text'], $key)) {
             return ['status' => 'invalid', 'payload' => null];
         }
 
-        $request = [
-            'systemInstruction' => ['parts' => [['text' => self::SYSTEM_INSTRUCTION]]],
-            'contents' => [['role' => 'user', 'parts' => [['text' => $contextJson]]]],
-            'generationConfig' => $this->generationConfig(array_column($candidates, 'id')),
-        ];
+        $deadline = hrtime(true) + $this->requestTimeout() * 1_000_000_000;
         for ($attempt = 1; $attempt <= 2; $attempt++) {
             if (! $this->usage->reserve()) {
                 return ['status' => 'limit', 'payload' => null];
             }
+            $remaining = ($deadline - hrtime(true)) / 1_000_000_000;
+            if ($remaining < 0.001) {
+                return ['status' => 'timeout', 'payload' => null];
+            }
             try {
-                $response = $this->client($key)->post(self::MODELS_URL.'/'.$model.':generateContent', $request);
+                $response = $this->client($key, $remaining)->post(self::MODELS_URL.'/'.$model.':generateContent', $request);
             } catch (ConnectionException) {
                 return ['status' => 'timeout', 'payload' => null];
             }
-            if ($response->status() !== 503 || $attempt === 2) {
+            if ($response->status() !== 503 || ! config('bino.retry_on_unavailable') || $deadline - hrtime(true) < 1_000_000_000) {
                 break;
             }
         }
@@ -100,15 +105,14 @@ final readonly class GeminiProvider
         if (! $response->successful()) {
             return ['status' => $this->errorStatus($response), 'payload' => null];
         }
-        $payload = strlen($response->body()) <= 65_536 ? $response->json() : null;
 
-        return ['status' => 'received', 'payload' => is_array($payload) ? $payload : null];
+        return ['status' => 'received', 'payload' => $this->responsePayload($response)];
     }
 
     /** @return array{stage: string, status: string, http_status?: int, provider_code?: string, model?: string} */
-    public function diagnose(string $privateKey, BinoResponse $validator): array
+    public function diagnose(#[SensitiveParameter] string $privateKey, BinoResponse $validator): array
     {
-        $key = $this->normalizeKey($privateKey);
+        $key = BinoCredentials::normalize($privateKey);
         if ($key === null) {
             return ['stage' => 'configuration', 'status' => 'invalid-key-format'];
         }
@@ -137,14 +141,13 @@ final readonly class GeminiProvider
             $fixtureId = 'fixture-1';
             $generated = $this->client($key)->post(self::MODELS_URL.'/'.$model.':generateContent', [
                 'contents' => [['role' => 'user', 'parts' => [['text' => 'Pilih ID fixture-1 dengan outcome select dan kembalikan JSON sesuai skema.']]]],
-                'generationConfig' => $this->generationConfig([$fixtureId]),
+                'generationConfig' => $this->generationConfig([$fixtureId], $model),
             ]);
             if (! $generated->successful()) {
                 return $this->diagnosticFailure($stage, $generated) + ['model' => $model];
             }
 
-            $payload = strlen($generated->body()) <= 65_536 ? $generated->json() : null;
-            $selection = $validator->validate(is_array($payload) ? $payload : null, [$fixtureId]);
+            $selection = $validator->validate($this->responsePayload($generated), [$fixtureId]);
 
             return [
                 'stage' => $stage,
@@ -157,25 +160,70 @@ final readonly class GeminiProvider
         }
     }
 
+    /** @return array{stage: string, status: string, http_status?: int, provider_code?: string, model?: string, latency_ms?: int, curl_errno?: int, validated_ids?: list<string>} */
+    public function diagnoseStructured(#[SensitiveParameter] string $privateKey, BinoResponse $validator): array
+    {
+        $key = BinoCredentials::normalize($privateKey);
+        if ($key === null) {
+            return ['stage' => 'configuration', 'status' => 'invalid-key-format'];
+        }
+
+        $model = self::PRIMARY_MODEL;
+        $expected = 'fixture-1';
+        $candidates = [
+            ['id' => $expected, 'name' => 'Fixture wisata A', 'category' => 'wisata', 'ticket_rupiah' => 0],
+            ['id' => 'fixture-2', 'name' => 'Fixture wisata B', 'category' => 'wisata', 'ticket_rupiah' => 25_000],
+        ];
+        $request = $this->generationRequest(BinoQuery::from('Rekomendasi wisata gratis', null), $candidates, $model);
+        $stage = 'generateContent';
+        $startedAt = hrtime(true);
+
+        try {
+            $response = $this->client($key, self::DIAGNOSTIC_TIMEOUT_SECONDS)
+                ->post(self::MODELS_URL.'/'.$model.':generateContent', $request);
+        } catch (ConnectionException $exception) {
+            $result = ['stage' => $stage, 'status' => 'transport-error', 'model' => $model, 'latency_ms' => $this->elapsedMilliseconds($startedAt)];
+
+            return preg_match('/cURL error (\d+):/', $exception->getMessage(), $matches)
+                ? $result + ['curl_errno' => (int) $matches[1]]
+                : $result;
+        }
+
+        $details = ['model' => $model, 'latency_ms' => $this->elapsedMilliseconds($startedAt)];
+        if ($response->status() !== 200) {
+            return $this->diagnosticFailure($stage, $response) + $details;
+        }
+
+        $selection = $validator->validate($this->responsePayload($response), array_column($candidates, 'id'));
+        $verified = $selection['status'] === 'selected' && $selection['ids'] === [$expected];
+        $result = ['stage' => $stage, 'status' => $verified ? 'verified' : 'invalid-response', 'http_status' => 200] + $details;
+
+        return $verified ? $result + ['validated_ids' => $selection['ids']] : $result;
+    }
+
     /** @return array{status: string, checked_at: string}|null */
     public function lastProbe(): ?array
     {
-        return Cache::get($this->probeKey());
+        $key = $this->credentials->runtimeKey();
+
+        return $key === null ? null : Cache::get($this->probeKey($key));
     }
 
     public function probe(): string
     {
-        if (! config('bino.enabled')) {
+        if (! $this->credentials->enabled()) {
             return 'disabled';
         }
-        $key = $this->normalizeKey(config('bino.api_key'));
+        $key = $this->credentials->runtimeKey();
         $model = $this->model();
         if ($key === null || $model === '') {
             return 'missing';
         }
 
-        return Cache::lock($this->probeKey().':lock', 12)->get(function () use ($key, $model): string {
-            if ($status = $this->lastProbe()) {
+        $probeKey = $this->probeKey($key);
+
+        return Cache::lock($probeKey.':lock', $this->requestTimeout() + 6)->get(function () use ($key, $model, $probeKey): string {
+            if ($status = Cache::get($probeKey)) {
                 return $status['status'];
             }
             if (! $this->usage->reserve()) {
@@ -191,32 +239,52 @@ final readonly class GeminiProvider
             } catch (ConnectionException) {
                 $status = 'timeout';
             }
-            Cache::put($this->probeKey(), ['status' => $status, 'checked_at' => now()->format('d M Y H:i T')], now()->addMinutes(5));
+            Cache::put($probeKey, ['status' => $status, 'checked_at' => now()->format('d M Y H:i T')], now()->addMinutes(5));
 
             return $status;
         }) ?: 'busy';
     }
 
-    private function normalizeKey(mixed $value): ?string
+    private function requestTimeout(): int
     {
-        $key = is_string($value) ? trim($value, ' ') : '';
-
-        return preg_match('/\A[A-Za-z0-9._~-]{1,512}\z/', $key) === 1 ? $key : null;
+        return max(1, min(15, (int) config('bino.request_timeout_seconds')));
     }
 
-    private function client(string $key): PendingRequest
+    private function client(#[SensitiveParameter] string $key, ?float $timeout = null): PendingRequest
     {
+        $timeout ??= $this->requestTimeout();
+        $connectTimeout = min($timeout, max(1, min(5, (int) config('bino.connect_timeout_seconds'))));
+
         return Http::asJson()->acceptJson()->withHeaders(['x-goog-api-key' => $key])
-            ->withOptions(['allow_redirects' => false, 'debug' => false, 'verify' => true])->connectTimeout(2)->timeout(6);
+            ->withOptions(['allow_redirects' => false, 'debug' => false, 'verify' => true])
+            ->connectTimeout($connectTimeout)->timeout($timeout);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $candidates
+     * @return array{systemInstruction: array, contents: array, generationConfig: array}
+     */
+    private function generationRequest(BinoQuery $query, array $candidates, string $model): array
+    {
+        $context = [
+            'focus' => $query->focus, 'category' => $query->category, 'maximum_rupiah' => $query->budget,
+            'minimum_rating' => $query->rating, 'follow_up' => $query->followUp, 'candidates' => $candidates,
+        ];
+
+        return [
+            'systemInstruction' => ['parts' => [['text' => self::SYSTEM_INSTRUCTION]]],
+            'contents' => [['role' => 'user', 'parts' => [['text' => json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]]]],
+            'generationConfig' => $this->generationConfig(array_column($candidates, 'id'), $model),
+        ];
     }
 
     /**
      * @param  list<string>  $ids
-     * @return array{maxOutputTokens: int, temperature: float, responseMimeType: string, responseJsonSchema: array<string, mixed>}
+     * @return array{maxOutputTokens: int, temperature: float, responseMimeType: string, responseJsonSchema: array<string, mixed>, thinkingConfig?: array{thinkingLevel: string}}
      */
-    private function generationConfig(array $ids): array
+    private function generationConfig(array $ids, string $model): array
     {
-        return [
+        $config = [
             'maxOutputTokens' => 320, 'temperature' => 0.2,
             'responseMimeType' => 'application/json',
             'responseJsonSchema' => [
@@ -227,6 +295,24 @@ final readonly class GeminiProvider
                 ],
             ],
         ];
+
+        if (in_array($model, self::DIAGNOSTIC_MODELS, true)) {
+            $config['thinkingConfig'] = ['thinkingLevel' => 'MINIMAL'];
+        }
+
+        return $config;
+    }
+
+    private function responsePayload(Response $response): ?array
+    {
+        $payload = strlen($response->body()) <= 65_536 ? $response->json() : null;
+
+        return is_array($payload) ? $payload : null;
+    }
+
+    private function elapsedMilliseconds(int $startedAt): int
+    {
+        return (int) round((hrtime(true) - $startedAt) / 1_000_000);
     }
 
     /** @param list<mixed> $models */
@@ -287,8 +373,8 @@ final readonly class GeminiProvider
         };
     }
 
-    private function probeKey(): string
+    private function probeKey(#[SensitiveParameter] string $key): string
     {
-        return 'bino:probe:'.hash_hmac('sha256', $this->model().'|'.(string) config('bino.api_key'), (string) config('app.key'));
+        return 'bino:probe:'.hash_hmac('sha256', $this->model().'|'.$key, (string) config('app.key'));
     }
 }

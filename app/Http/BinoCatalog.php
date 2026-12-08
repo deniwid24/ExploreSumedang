@@ -11,7 +11,15 @@ use Illuminate\Support\Collection;
 
 final readonly class BinoCatalog
 {
-    public function __construct(private PublicCatalog $public) {}
+    /** @var list<string> */
+    private array $redactedKeys;
+
+    public function __construct(private PublicCatalog $public, BinoCredentials $credentials)
+    {
+        $configuredKey = config('bino.api_key');
+        $keys = [is_string($configuredKey) ? trim($configuredKey, ' ') : '', $credentials->runtimeKey() ?? ''];
+        $this->redactedKeys = array_values(array_unique(array_filter($keys, static fn (string $key): bool => strlen($key) >= 12)));
+    }
 
     /** @return Builder<Destination> */
     public function destinations(): Builder
@@ -211,11 +219,7 @@ final readonly class BinoCatalog
 
     private function withoutCredentials(string $value): string
     {
-        $key = config('bino.api_key');
-        $key = is_string($key) ? trim($key, ' ') : '';
-        if (strlen($key) >= 12) {
-            $value = str_replace($key, '', $value);
-        }
+        $value = str_replace($this->redactedKeys, '', $value);
 
         return preg_replace('~AIza[A-Za-z0-9_-]{35}|base64:[A-Za-z0-9+/]{43}=~', '', $value) ?? '';
     }

@@ -6,6 +6,7 @@ use App\Http\BinoQuery;
 use App\Http\BinoUsage;
 use App\Http\GeminiProvider;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -18,6 +19,8 @@ class GeminiDiagnosticsTest extends TestCase
     private const PRIVATE_KEY = 'diagnostic.fixture-key';
 
     private const LIVE = ['--live' => true, '--confirm-free-tier' => true];
+
+    private const STRUCTURED = self::LIVE + ['--structured-only' => true];
 
     protected function setUp(): void
     {
@@ -202,6 +205,83 @@ class GeminiDiagnosticsTest extends TestCase
             ->doesntExpectOutputToContain('PRIVATE_FAILURE')->assertFailed();
 
         Http::assertSentCount(2);
+    }
+
+    public function test_structured_diagnosis_posts_once_to_the_verified_model_and_validates_the_fixture(): void
+    {
+        $this->setPrivateKey();
+        config(['bino.model' => 'gemini-3.1-flash-lite']);
+        $endpoint = self::MODELS.'/gemini-3.5-flash-lite:generateContent';
+        $options = [];
+        Http::fake([$endpoint => function (Request $request, array $requestOptions) use (&$options) {
+            $options = $requestOptions;
+
+            return Http::response($this->selection('fixture-1'));
+        }]);
+
+        $exitCode = Artisan::call('bino:diagnose-gemini', self::STRUCTURED);
+
+        $output = Artisan::output();
+        $report = json_decode($output, true, flags: JSON_THROW_ON_ERROR);
+        $this->assertSame(0, $exitCode);
+        $this->assertSame('verified', $report['status']);
+        $this->assertSame(200, $report['http_status']);
+        $this->assertSame('gemini-3.5-flash-lite', $report['model']);
+        $this->assertGreaterThanOrEqual(0, $report['latency_ms']);
+        $this->assertSame(['fixture-1'], $report['validated_ids']);
+        $this->assertStringNotContainsString(self::PRIVATE_KEY, $output);
+
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request) use ($endpoint): bool {
+            $data = $request->data();
+            $config = $data['generationConfig'];
+            $context = json_decode($data['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('application/json', $config['responseMimeType']);
+            $this->assertSame('MINIMAL', $config['thinkingConfig']['thinkingLevel']);
+            $this->assertSame(['fixture-1', 'fixture-2'], $config['responseJsonSchema']['properties']['ids']['items']['enum']);
+            $this->assertSame(0, $context['maximum_rupiah']);
+            $this->assertArrayNotHasKey('tools', $data);
+            $this->assertStringNotContainsString(self::PRIVATE_KEY, $request->body());
+
+            return $request->method() === 'POST' && $request->url() === $endpoint
+                && $request->hasHeader('x-goog-api-key', self::PRIVATE_KEY);
+        });
+        $this->assertTrue($options['verify']);
+        $this->assertFalse($options['allow_redirects']);
+        $this->assertSame(2, $options['connect_timeout']);
+        $this->assertSame(30.0, $options['timeout']);
+        $this->assertFalse(config('bino.enabled'));
+    }
+
+    #[TestWith(['{"outcome":"select","ids":["forged-id"]}'])]
+    #[TestWith(['{"outcome":"select","ids":["fixture-2"]}'])]
+    #[TestWith(['{"outcome":"select","ids":{"0":"fixture-1"}}'])]
+    #[TestWith(['{"outcome":"select","ids":["fixture-1"],"note":"private"}'])]
+    #[TestWith(['invalid JSON'])]
+    public function test_structured_diagnosis_rejects_invalid_or_irrelevant_answers_without_retry(string $text): void
+    {
+        $this->setPrivateKey();
+        $payload = $this->selection('fixture-1');
+        $payload['candidates'][0]['content']['parts'][0]['text'] = $text;
+        Http::fake([self::MODELS.'/gemini-3.5-flash-lite:generateContent' => Http::response($payload)]);
+
+        $this->artisan('bino:diagnose-gemini', self::STRUCTURED)
+            ->expectsOutputToContain('"status":"invalid-response","http_status":200')
+            ->doesntExpectOutputToContain('validated_ids')->doesntExpectOutputToContain($text)->assertFailed();
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_structured_diagnosis_never_retries_a_transport_failure(): void
+    {
+        $this->setPrivateKey();
+        Http::fake([self::MODELS.'/gemini-3.5-flash-lite:generateContent' => Http::failedConnection()]);
+
+        $this->artisan('bino:diagnose-gemini', self::STRUCTURED)
+            ->expectsOutputToContain('"status":"transport-error"')
+            ->doesntExpectOutputToContain(self::PRIVATE_KEY)->assertFailed();
+
+        Http::assertSentCount(1);
     }
 
     private function setPrivateKey(string $key = self::PRIVATE_KEY): void

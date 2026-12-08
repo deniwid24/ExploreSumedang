@@ -3,6 +3,7 @@
 namespace App\Http;
 
 use JsonException;
+use stdClass;
 
 final class BinoResponse
 {
@@ -22,27 +23,27 @@ final class BinoResponse
             return $invalid;
         }
         try {
-            $answer = json_decode($text, true, 8, JSON_THROW_ON_ERROR);
+            $answer = json_decode($text, false, 8, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             return $invalid;
         }
-        if (! is_array($answer) || count($answer) !== 2 || ! is_array($answer['ids'] ?? null)
-            || ! array_is_list($answer['ids']) || count($answer['ids']) > 3) {
+        if (! $answer instanceof stdClass || count(get_object_vars($answer)) !== 2
+            || ! is_array($answer->ids ?? null) || count($answer->ids) > 3) {
             return $invalid;
         }
-        if (($answer['outcome'] ?? null) === 'clarify' && $answer['ids'] === []) {
+        if (($answer->outcome ?? null) === 'clarify' && $answer->ids === []) {
             return ['status' => 'clarify', 'ids' => []];
         }
-        if (($answer['outcome'] ?? null) !== 'select' || $answer['ids'] === []) {
+        if (($answer->outcome ?? null) !== 'select' || $answer->ids === []) {
             return $invalid;
         }
-        foreach ($answer['ids'] as $id) {
+        foreach ($answer->ids as $id) {
             if (! is_string($id) || ! in_array($id, $allowed, true)) {
                 return $invalid;
             }
         }
 
-        return ['status' => 'selected', 'ids' => array_values(array_unique($answer['ids']))];
+        return ['status' => 'selected', 'ids' => array_values(array_unique($answer->ids))];
     }
 
     public static function statusLabel(string $status): string

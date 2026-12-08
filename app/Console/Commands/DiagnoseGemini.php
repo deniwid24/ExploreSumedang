@@ -2,22 +2,22 @@
 
 namespace App\Console\Commands;
 
+use App\Http\BinoCredentials;
 use App\Http\BinoResponse;
 use App\Http\GeminiProvider;
-use Dotenv\Dotenv;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 #[Signature('bino:diagnose-gemini
-    {--live : Izinkan satu ListModels dan satu generateContent jika model tersedia}
+    {--live : Izinkan pemeriksaan Gemini pada proyek Free Tier}
+    {--structured-only : Kirim satu generateContent ke Gemini 3.5 Flash-Lite dengan fixture sintetis}
     {--confirm-free-tier : Proyek key ini sudah diverifikasi pada Free Tier dan billing tidak aktif}')]
 #[Description('Periksa Gemini dengan key privat dan fixture sintetis di luar alur publik')]
 class DiagnoseGemini extends Command
 {
-    public function handle(GeminiProvider $provider, BinoResponse $validator): int
+    public function handle(GeminiProvider $provider, BinoResponse $validator, BinoCredentials $credentials): int
     {
         if (! app()->environment(['local', 'testing']) || ! $this->option('live') || ! $this->option('confirm-free-tier')) {
             $this->error('Diagnosis memerlukan lingkungan lokal serta persetujuan --live dan --confirm-free-tier.');
@@ -26,9 +26,7 @@ class DiagnoseGemini extends Command
         }
 
         try {
-            $file = Storage::disk('local')->path('.env.bino-live');
-            $values = Dotenv::createArrayBacked(dirname($file), basename($file))->safeLoad();
-            $key = $values['GEMINI_API_KEY'] ?? '';
+            $key = $credentials->diagnosticKey();
         } catch (Throwable) {
             $this->error('File credential diagnosis tidak dapat dibaca atau diproses.');
 
@@ -42,7 +40,9 @@ class DiagnoseGemini extends Command
         }
 
         try {
-            $result = $provider->diagnose($key, $validator);
+            $result = $this->option('structured-only')
+                ? $provider->diagnoseStructured($key, $validator)
+                : $provider->diagnose($key, $validator);
         } catch (Throwable) {
             $this->error('Diagnosis Gemini berhenti karena kesalahan lokal.');
 

@@ -9,9 +9,11 @@ use App\Models\Umkm;
 use App\Models\UmkmProduct;
 use App\Models\User;
 use App\Models\VisitorReview;
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
@@ -22,6 +24,8 @@ class BinoAiChatTest extends TestCase
     use UsesIsolatedDatabase;
 
     private const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite';
+
+    private const PREVIEW_KEY = 'local-preview-fixture-key';
 
     public function test_catalog_budget_distinguishes_free_tickets_from_unknown_and_filters_publication(): void
     {
@@ -121,6 +125,85 @@ class BinoAiChatTest extends TestCase
         Http::assertSent(static fn (Request $request): bool => ! str_contains($request->body(), 'provider-fixture'));
     }
 
+    public function test_https_loopback_preview_uses_only_the_private_key_and_keeps_the_daily_quota(): void
+    {
+        $this->enableLocalPreview('local');
+        Storage::disk('local')->put('.env.bino-live', 'GEMINI_API_KEY='.self::PREVIEW_KEY);
+        config(['bino.daily_requests' => 1, 'bino.model' => 'gemini-3.1-flash-lite']);
+        $destination = $this->destination(['name' => 'Taman '.self::PREVIEW_KEY, 'slug' => 'taman-preview-fixture']);
+        $candidate = 'wisata:'.$destination->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
+        $url = 'https://localhost:8443'.route('bino-ai.ask', absolute: false);
+        $this->postJson($url, ['message' => 'Rekomendasi wisata'])->assertOk()
+            ->assertJsonPath('source', 'gemini')->assertJsonPath('cards.0.title', 'Taman')->assertDontSee(self::PREVIEW_KEY);
+        $this->postJson($url, ['message' => 'Rekomendasi wisata'])->assertOk()
+            ->assertJsonPath('source', 'catalog')->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSentCount(1);
+        Http::assertSent(static fn (Request $request): bool => $request->hasHeader('x-goog-api-key', self::PREVIEW_KEY)
+            && ! str_contains($request->body(), self::PREVIEW_KEY));
+    }
+
+    #[TestWith(['local', 'http://localhost:8443', '127.0.0.1'])]
+    #[TestWith(['local', 'https://localhost:8443', '192.0.2.9'])]
+    #[TestWith(['local', 'https://example.test', '127.0.0.1'])]
+    #[TestWith(['production', 'https://localhost:8443', '127.0.0.1'])]
+    public function test_preview_ignores_the_private_and_environment_keys_outside_local_https_loopback(string $environment, string $origin, string $remoteAddress): void
+    {
+        $this->enableLocalPreview($environment);
+        Storage::disk('local')->put('.env.bino-live', 'GEMINI_API_KEY='.self::PREVIEW_KEY);
+        $candidate = 'wisata:'.$this->destination()->id;
+
+        $this->withServerVariables(['REMOTE_ADDR' => $remoteAddress])
+            ->withHeaders(['X-Forwarded-Proto' => 'https', 'X-Forwarded-For' => '127.0.0.1', 'X-Forwarded-Host' => 'localhost'])
+            ->postJson($origin.route('bino-ai.ask', absolute: false), ['message' => 'Rekomendasi wisata'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertNothingSent();
+    }
+
+    #[TestWith([null])]
+    #[TestWith(['Bearer malformed-key'])]
+    public function test_preview_never_falls_back_to_the_environment_key_when_the_private_key_is_unusable(?string $fileKey): void
+    {
+        $this->enableLocalPreview('local');
+        if ($fileKey !== null) {
+            Storage::disk('local')->put('.env.bino-live', 'GEMINI_API_KEY="'.$fileKey.'"');
+        }
+        $this->destination();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '::1'])
+            ->postJson('https://[::1]:8443'.route('bino-ai.ask', absolute: false), ['message' => 'Rekomendasi wisata'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonCount(1, 'cards');
+
+        Http::assertNothingSent();
+        $this->assertSame(0, app(BinoUsage::class)->used());
+    }
+
+    #[TestWith(['oleh-oleh', 'Rekomendasi oleh-oleh'])]
+    #[TestWith(['kerajinan', 'Rekomendasi kerajinan'])]
+    public function test_gemini_recommends_published_businesses_in_the_requested_category(string $slug, string $prompt): void
+    {
+        $this->enableProvider();
+        $category = Category::factory()->umkm()->create(['slug' => $slug]);
+        $published = Umkm::factory()->for($category)->create(['status' => 'published', 'published_at' => now()->subDay()]);
+        Umkm::factory()->for($category)->create(['status' => 'published', 'published_at' => now()->subDay()])->delete();
+        $this->culinary();
+        $candidate = 'umkm:'.$published->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => $prompt])->assertOk()
+            ->assertJsonPath('source', 'gemini')->assertJsonCount(1, 'cards')->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSent(static function (Request $request) use ($candidate, $slug): bool {
+            $context = json_decode($request->data()['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+            return $context['category'] === $slug && array_column($context['candidates'], 'id') === [$candidate];
+        });
+    }
+
     public function test_follow_up_is_scoped_to_session_and_reset_and_expiry_clear_the_context(): void
     {
         config(['bino.enabled' => false]);
@@ -164,6 +247,43 @@ class BinoAiChatTest extends TestCase
             ->assertJsonPath('notice', 'Layanan AI sedang tidak tersedia. Hasil berasal dari katalog lokal.')
             ->assertDontSee('SENSITIVE PROVIDER RESPONSE');
         Http::assertSentCount($attempts);
+    }
+
+    public function test_http_503_retry_uses_the_remaining_request_budget_and_retains_tls(): void
+    {
+        $this->enableProvider();
+        $this->destination();
+        config(['bino.request_timeout_seconds' => 4, 'bino.connect_timeout_seconds' => 1]);
+        $attempts = [];
+        Http::fake([self::ENDPOINT.':generateContent' => static function (Request $request, array $options) use (&$attempts): PromiseInterface {
+            $attempts[] = $options;
+
+            return Http::response(status: 503);
+        }]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()
+            ->assertJsonPath('source', 'catalog');
+
+        Http::assertSentCount(2);
+        $this->assertLessThanOrEqual(4, $attempts[0]['timeout']);
+        $this->assertLessThan($attempts[0]['timeout'], $attempts[1]['timeout']);
+        $this->assertSame(1, $attempts[0]['connect_timeout']);
+        $this->assertTrue($attempts[1]['verify']);
+        $this->assertSame(2, app(BinoUsage::class)->used());
+    }
+
+    public function test_http_503_falls_back_after_one_attempt_when_retries_are_disabled(): void
+    {
+        $this->enableProvider();
+        config(['bino.retry_on_unavailable' => false]);
+        $candidate = 'wisata:'.$this->destination()->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response(status: 503)]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()
+            ->assertJsonPath('source', 'catalog')->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSentCount(1);
+        $this->assertSame(1, app(BinoUsage::class)->used());
     }
 
     #[TestWith(['invalid-json'])]
@@ -301,6 +421,15 @@ class BinoAiChatTest extends TestCase
     {
         config(['bino.enabled' => true, 'bino.api_key' => 'provider-fixture', 'bino.model' => 'gemini-3.5-flash-lite']);
         Http::preventStrayRequests();
+    }
+
+    private function enableLocalPreview(string $environment): void
+    {
+        $this->enableProvider();
+        $this->app->detectEnvironment(static fn (): string => $environment);
+        Storage::fake('local');
+        config(['bino.local_preview' => true]);
+        $this->withHeader('Sec-Fetch-Site', 'same-origin');
     }
 
     /** @return array<string, mixed> */
