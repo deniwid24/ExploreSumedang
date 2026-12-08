@@ -56,8 +56,6 @@ Route::get('/media/katalog/{collection}/{image}', [CatalogImageController::class
     ->whereIn('collection', ['wisata', 'umkm'])->whereNumber('image')->name('catalog-image.show');
 Route::get('/media/produk/{product}', [PartnerProductController::class, 'publicPhoto'])
     ->whereNumber('product')->name('product-image.show');
-Route::resource('mahasiswa', MahasiswaController::class)->except('show');
-
 Route::middleware('guest:web')->group(function (): void {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
@@ -68,6 +66,9 @@ Route::middleware('guest:web')->group(function (): void {
 });
 
 Route::middleware('auth:web')->group(function (): void {
+    Route::resource('mahasiswa', MahasiswaController::class)->except('show')
+        ->middleware([RequireRole::class.':admin', 'cache.headers:private;no_store']);
+
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 

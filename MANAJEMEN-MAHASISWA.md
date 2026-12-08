@@ -12,7 +12,7 @@ npm.cmd run build
 php artisan serve
 ```
 
-Buka http://127.0.0.1:8000. Halaman utama dan `/mahasiswa` menampilkan direktori mahasiswa. Gunakan **Tambah mahasiswa** untuk memasukkan data pertama. Data disimpan di database yang dikonfigurasi dalam `.env` (saat ini SQLite).
+Buka http://127.0.0.1:8000/mahasiswa dan masuk sebagai administrator. Gunakan **Tambah mahasiswa** untuk memasukkan data pertama. Data disimpan di database yang dikonfigurasi dalam `.env`.
 
 Jika dependensi belum tersedia, jalankan `composer install` dan `npm.cmd install` terlebih dahulu. Untuk instalasi baru, salin `.env.example` ke `.env` dan jalankan `php artisan key:generate`.
 
@@ -38,4 +38,4 @@ Tes fitur menggunakan SQLite dalam memori sehingga tidak mengubah data aplikasi.
 
 ## Batas penggunaan
 
-Aplikasi ini disiapkan untuk penggunaan lokal dan belum memiliki autentikasi atau pembatasan hak akses. Jangan gunakan untuk menyimpan data pribadi mahasiswa pada server publik sebelum menambahkan login dan otorisasi.
+Modul ini hanya tersedia bagi akun administrator. Simpan data pribadi mahasiswa sesuai kewenangan dan kebutuhan pengelolaan yang berlaku.
