@@ -7,6 +7,7 @@
         $description = match ($catalog->label()) {
             'Wisata' => 'Kelola data destinasi wisata, lokasi, jam operasional, tiket, dan informasi publik.',
             'Kuliner' => 'Kelola data direktori kuliner khas, rumah makan, kafe, dan sentra kuliner tradisional Sumedang.',
+            'Oleh-Oleh' => 'Kelola direktori toko oleh-oleh dan buah tangan yang ditampilkan pada katalog publik.',
             'Kerajinan' => 'Kelola direktori usaha kerajinan, pengrajin, dan sentra kriya Sumedang.',
             default => 'Kelola data usaha lokal Sumedang, kategori, lokasi, galeri, dan publikasi.',
         };
@@ -19,7 +20,7 @@
     @if($catalog->label() === 'UMKM')
         <div class="es-admin-catalog-trail"><x-explore.breadcrumb :items="$breadcrumb" admin /></div>
     @endif
-    <div @class(['es-admin-heading', 'es-admin-heading--panel' => in_array($catalog->label(), ['Kuliner', 'UMKM'], true)])>
+    <div @class(['es-admin-heading', 'es-admin-heading--panel' => in_array($catalog->label(), ['Kuliner', 'Oleh-Oleh', 'UMKM'], true)])>
         <div>
             @unless($catalog->label() === 'UMKM')<x-explore.breadcrumb :items="$breadcrumb" admin />@endunless
             <h1>{{ $catalog->title() }}</h1>

@@ -696,3 +696,8 @@ html.es-drawer-open > body.es-v2 {
 @media (width >= 80rem) {
     .es-v2 { --es-gutter: var(--es-space-8); }
 }
+.es-v2 .es-bino-mark {
+    display: block;
+    flex: none;
+    object-fit: contain;
+}

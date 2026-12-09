@@ -5,7 +5,7 @@
 @section('content')
     <div @class(['es-container es-public-page es-bino', 'es-bino--preview' => $isPreview]) data-bino>
         <header class="es-card es-bino__identity">
-            <img src="{{ asset('images/bino-ai/mascot.webp') }}" width="48" height="48" alt="">
+            <x-explore.bino-mark :size="48" />
             <div class="es-bino__intro">
                 <div class="es-bino__title">
                     <h1>Bino AI</h1>

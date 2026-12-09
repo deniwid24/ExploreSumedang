@@ -21,7 +21,7 @@ final readonly class AdminCatalog
         $destination = $request->routeIs('admin.destinations.*');
         $variant = $request->query('category');
 
-        return new self($destination, ! $destination && in_array($variant, ['kuliner', 'kerajinan'], true) ? $variant : null);
+        return new self($destination, ! $destination && is_string($variant) && isset(PublicCatalog::BUSINESSES[$variant]) ? $variant : null);
     }
 
     public function makeRecord(): Destination|Umkm
@@ -87,12 +87,7 @@ final readonly class AdminCatalog
 
     public function label(): string
     {
-        return match (true) {
-            $this->destination => 'Wisata',
-            $this->variant === 'kuliner' => 'Kuliner',
-            $this->variant === 'kerajinan' => 'Kerajinan',
-            default => 'UMKM',
-        };
+        return $this->destination ? 'Wisata' : (PublicCatalog::BUSINESSES[$this->variant ?? ''] ?? 'UMKM');
     }
 
     public function route(string $action, array $parameters = []): string

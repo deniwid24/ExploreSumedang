@@ -47,7 +47,10 @@
         <h2 id="shortcuts-heading">Kelola Data</h2>
         <div class="es-admin-actions es-admin-actions--shortcuts">
             <a class="es-button es-button--secondary" href="{{ route('admin.destinations.index') }}">Wisata</a>
-            <a class="es-button es-button--secondary" href="{{ route('admin.umkms.index') }}">UMKM</a>
+            @foreach(\App\Http\PublicCatalog::BUSINESSES as $slug => $label)
+                <a class="es-button es-button--secondary" href="{{ route('admin.umkms.index', ['category' => $slug]) }}">{{ $label }}</a>
+            @endforeach
+            <a class="es-button es-button--secondary" href="{{ route('admin.umkms.index') }}">Semua UMKM</a>
             <a class="es-button es-button--secondary" href="{{ route('admin.categories.index') }}">Kategori</a>
         </div>
     </section>

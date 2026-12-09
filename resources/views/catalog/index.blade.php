@@ -8,13 +8,13 @@
         'oleh-oleh' => ['Oleh-Oleh Khas Unggulan', 'Bawa pulang kelezatan ubi madu Cilembu, keripik gurih, dan aneka buah tangan khas Priangan Sumedang', 'usaha oleh-oleh', 'oleh-oleh'],
     ];
     [$heading, $description, $itemLabel, $emptyLabel] = $catalogTitles[$catalogKey];
+    $pageTitle = $heading;
     $isTourism = $catalogKey === 'wisata';
     $catalogRoute = $isTourism ? 'wisata.index' : 'umkm.index';
     $category = $isTourism ? [] : ['category' => $catalogKey];
     $searching = $filters['q'] !== '' || ($isTourism && $filters['category'] !== '');
 @endphp
 
-@section('title', $heading)
 @section('catalog-header', $catalogKey)
 @section('back-url', route('kategori.index'))
 @section('back-label', 'Kembali ke kategori')
@@ -52,8 +52,8 @@
                 <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel" :navigation-label="'Halaman katalog '.$itemLabel" compact-single-page />
             @endif
         </section>
-        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI">
-            <x-explore.figma-icon name="bino" original />
+        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
+            <x-explore.bino-mark :size="38" />
         </a>
     </div>
 @endsection

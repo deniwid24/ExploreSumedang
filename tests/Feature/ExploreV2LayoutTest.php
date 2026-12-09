@@ -114,9 +114,16 @@ class ExploreV2LayoutTest extends TestCase
         $identity = $role === 'admin' ? '.es-admin-identity strong' : '.es-workspace__identity';
         $this->assertSame($user->name, $document->querySelector($identity)->textContent);
         $links = $document->querySelectorAll('.es-workspace__navigation a');
-        $this->assertCount($role === 'admin' ? 11 : 5, $links);
+        $this->assertCount($role === 'admin' ? 12 : 5, $links);
         $this->assertSame(route($role.'.dashboard'), $links->item(0)->getAttribute('href'));
         $this->assertSame('page', $links->item(0)->getAttribute('aria-current'));
+        if ($role === 'admin') {
+            $categoryLinks = $document->querySelectorAll('.es-admin-nav details li a');
+            $this->assertCount(4, $categoryLinks);
+            $this->assertSame('Oleh-Oleh', $categoryLinks->item(2)->textContent);
+            $this->assertSame(route('admin.umkms.index', ['category' => 'oleh-oleh']), $categoryLinks->item(2)->getAttribute('href'));
+            $this->assertSame('Semua UMKM', trim($document->querySelector('.es-admin-nav > a[href="'.route('admin.umkms.index').'"]')->textContent));
+        }
         $logout = $document->querySelector('.es-workspace__menu form');
         $this->assertSame('POST', $logout->getAttribute('method'));
         $this->assertSame(route('logout'), $logout->getAttribute('action'));

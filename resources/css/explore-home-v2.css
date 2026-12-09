@@ -27,7 +27,7 @@
     position: relative;
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    padding-block: 16px max(32px, env(safe-area-inset-bottom, 0px));
+    padding-block: 16px max(96px, calc(80px + env(safe-area-inset-bottom, 0px)));
 }
 
 .es-v2 .es-home-page .es-catalog-search__pill {
@@ -159,6 +159,8 @@
     position: relative;
     isolation: isolate;
     gap: 8px;
+    justify-content: center;
+    align-items: center;
     min-block-size: var(--es-touch);
     padding: 0 16px;
     border: 0;
@@ -171,14 +173,14 @@
 .es-v2 .es-home-hero .es-button::before {
     position: absolute;
     z-index: -1;
-    inset: 4px 0 0;
+    inset: 0;
     border-radius: inherit;
     background: var(--es-surface);
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
     content: '';
 }
 
-.es-v2 .es-home-hero__avatar { flex: 0 0 20px; block-size: 20px; }
+.es-v2 .es-home-hero .es-button img { flex: none; }
 .es-v2 .es-home-hero :focus-visible { outline-color: var(--es-surface); }
 
 .es-v2 .es-home-page .es-catalog-heading {
@@ -345,16 +347,9 @@
     box-shadow: 0 4px 20px rgb(0 0 0 / .18);
 }
 
-.es-v2 .es-home-bino span { inline-size: 48px; block-size: 48px; }
-.es-v2 .es-home-bino:hover { border-color: var(--es-primary); }
-
-.es-v2 .es-home-page:not(:has(.es-home-partner)),
-.es-v2 .es-home-page:has(.es-home-partner details[open]) {
-    padding-block-end: max(96px, calc(72px + env(safe-area-inset-bottom, 0px)));
-}
+.es-v2 .es-home-bino:is(:hover, :focus-visible) { border-color: var(--es-primary); }
 
 @media (width < 360px) {
-    .es-v2 .es-catalog-page.es-home-page { padding-block-end: max(96px, calc(72px + env(safe-area-inset-bottom, 0px))); }
     .es-v2 .es-home-partner { grid-template-columns: minmax(0, 1fr); }
 }
 

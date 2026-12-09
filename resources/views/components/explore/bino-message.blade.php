@@ -4,7 +4,7 @@
 
 <article @class(['es-bino-message', 'es-bino-message--user' => $isUser])>
     @unless($isUser)
-        <img class="es-bino-message__avatar" src="{{ asset('images/bino-ai/mascot.webp') }}" width="32" height="32" alt="">
+        <x-explore.bino-mark class="es-bino-message__avatar" :size="32" />
     @endunless
     <div class="es-bino-message__body">
         <div class="es-bino-message__meta">

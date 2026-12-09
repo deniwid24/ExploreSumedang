@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', $category->name)
+@php($pageTitle = $category->name)
 
 @section('content')
     <div class="es-admin-heading">

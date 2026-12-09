@@ -21,6 +21,22 @@ class AdminOperationsTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
+    public function test_review_heading_and_breadcrumb_escape_plain_text_once(): void
+    {
+        $this->admin();
+
+        $response = $this->get(route('admin.reviews.index'))->assertOk()
+            ->assertSee('Rating &amp; Ulasan</span>', false)
+            ->assertSee('<h1>Rating &amp; Ulasan</h1>', false)
+            ->assertDontSee('Rating &amp;amp; Ulasan', false);
+        $this->assertStringContainsString('<nav aria-label="Breadcrumb"', $response->getContent());
+
+        $heading = $this->blade('<x-explore.admin-operations-heading :title="$label" description="Ulasan" />', [
+            'label' => '<em>Nama & Mitra</em>',
+        ]);
+        $heading->assertSee('&lt;em&gt;Nama &amp; Mitra&lt;/em&gt;', false)->assertDontSee('<em>Nama', false);
+    }
+
     public function test_operations_require_an_admin_and_private_pages_are_not_cached(): void
     {
         $application = $this->application();

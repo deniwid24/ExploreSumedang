@@ -2,7 +2,7 @@
 @php($partnerWorkspace = $workspaceTheme === 'mitra')
 @php($partnerHeader = trim($__env->yieldContent('partner-header', 'dashboard')))
 
-<x-explore.v2-shell :title="trim($__env->yieldContent('title', $workspaceName))" :theme="$workspaceTheme" :local-fonts="$adminWorkspace || $partnerWorkspace">
+<x-explore.v2-shell :title="$pageTitle ?? trim($__env->yieldContent('title', $workspaceName))" :theme="$workspaceTheme" :local-fonts="$adminWorkspace || $partnerWorkspace">
     <div class="es-workspace">
         <aside class="es-workspace__sidebar" @if($adminWorkspace) id="es-admin-sidebar" @endif>
             <div class="es-workspace__sticky" data-es-drawer-dock>
@@ -66,7 +66,7 @@
                     @section('workspace-breadcrumb')
                         @unless($partnerWorkspace)<x-explore.breadcrumb :admin="$adminWorkspace" :items="[
                             ['label' => $workspaceName, 'href' => route($workspaceHome)],
-                            ['label' => trim($__env->yieldContent('title', 'Dashboard'))],
+                            ['label' => $pageTitle ?? trim($__env->yieldContent('title', 'Dashboard'))],
                         ]" />@endunless
                     @show
                 </div>
@@ -79,7 +79,7 @@
 
             <main id="konten" tabindex="-1" class="es-workspace__main @yield('admin-main-class') @yield('partner-main-class')">
                 @unless($adminWorkspace || $partnerWorkspace)
-                    <x-explore.heading :title="trim($__env->yieldContent('title', 'Dashboard'))" :level="1" />
+                    <x-explore.heading :title="$pageTitle ?? trim($__env->yieldContent('title', 'Dashboard'))" :level="1" />
                 @endunless
                 @if($adminWorkspace && session('admin_status'))
                     <x-explore.alert tone="success">{{ session('admin_status') }}</x-explore.alert>

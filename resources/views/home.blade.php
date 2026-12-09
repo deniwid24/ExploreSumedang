@@ -14,8 +14,8 @@
             <h1 id="beranda-title">Jelajahi Pesona Sumedang</h1>
             <p>Jelajahi keindahan alam Sumedang, kuliner khas, kerajinan lokal, dan oleh-oleh. Temukan tempat dan usaha yang sudah tayang di katalog ExploreSumedang.</p>
             <a class="es-button es-button--secondary" href="{{ route('bino-ai.index') }}">
-                <span class="es-home-hero__avatar" aria-hidden="true"></span>
-                Tanya Bino AI
+                <x-explore.bino-mark :size="20" />
+                <span>Tanya Bino AI</span>
                 <x-explore.figma-icon name="hero-arrow" original />
             </a>
         </section>
@@ -52,7 +52,7 @@
         @endguest
 
         <a class="es-home-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
-            <span aria-hidden="true"></span>
+            <x-explore.bino-mark :size="48" />
         </a>
     </div>
 @endsection

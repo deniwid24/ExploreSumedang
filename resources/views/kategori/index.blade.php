@@ -28,8 +28,8 @@
                 :empty-title="$query === '' ? 'Belum ada rekomendasi' : 'Tidak ada rekomendasi yang cocok'"
                 :empty-message="$query === '' ? 'Wisata dan usaha yang sudah dipublikasikan akan muncul di sini.' : 'Coba nama lain atau jelajahi katalog melalui kategori di atas.'" />
         </section>
-        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI">
-            <x-explore.figma-icon name="bino" original />
+        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
+            <x-explore.bino-mark :size="48" />
         </a>
     </div>
 @endsection

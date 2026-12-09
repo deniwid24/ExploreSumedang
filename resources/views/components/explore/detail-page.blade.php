@@ -117,28 +117,28 @@
     <nav class="es-detail__actions" id="aksi-detail" tabindex="-1" aria-label="Aksi kunjungan dan kontak">
         @if($maps)
             <a class="es-button es-button--secondary" href="{{ $maps }}" target="_blank" rel="noopener noreferrer">
-                <x-explore.figma-icon name="action-route" detail />Rute Maps
+                <x-explore.figma-icon name="action-route" detail /><span>Rute Maps</span>
             </a>
         @else
-            <button class="es-button es-button--secondary" type="button" disabled><x-explore.figma-icon name="action-route" detail />Rute belum tersedia</button>
+            <button class="es-button es-button--secondary" type="button" disabled><x-explore.figma-icon name="action-route" detail /><span>Rute belum tersedia</span></button>
         @endif
         @if($whatsapp)
             <a class="es-button es-button--primary" href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">
-                <x-explore.figma-icon name="whatsapp" detail />Hubungi via WhatsApp
+                <x-explore.figma-icon name="whatsapp" detail /><span>Hubungi via WhatsApp</span>
             </a>
         @elseif($dialNumber)
-            <a class="es-button es-button--primary" href="tel:{{ $dialNumber }}"><x-explore.figma-icon name="action-contact" detail />Hubungi Pengelola</a>
+            <a class="es-button es-button--primary" href="tel:{{ $dialNumber }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
         @elseif($email)
-            <a class="es-button es-button--primary" href="mailto:{{ str_replace('%40', '@', rawurlencode($email)) }}"><x-explore.figma-icon name="action-contact" detail />Hubungi Pengelola</a>
+            <a class="es-button es-button--primary" href="mailto:{{ str_replace('%40', '@', rawurlencode($email)) }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
         @else
-            <button class="es-button es-button--primary" type="button" disabled><x-explore.figma-icon name="action-contact" detail />Kontak belum tersedia</button>
+            <button class="es-button es-button--primary" type="button" disabled><x-explore.figma-icon name="action-contact" detail /><span>Kontak belum tersedia</span></button>
         @endif
     </nav>
 
     @if($isTourism)
         <section class="es-detail__guide" aria-labelledby="detail-bino">
             <header>
-                <span class="es-detail__guide-avatar" aria-hidden="true"></span>
+                <span class="es-detail__guide-avatar"><x-explore.bino-mark :size="32" /></span>
                 <div><h2 id="detail-bino">Bino AI</h2><p>Panduan jelajah Sumedang</p></div>
                 <span class="es-detail__guide-badge"><x-explore.figma-icon name="bino-bolt" detail />Tips Wisata</span>
             </header>

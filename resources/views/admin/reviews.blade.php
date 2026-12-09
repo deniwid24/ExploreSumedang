@@ -1,9 +1,9 @@
 @extends('layouts.admin')
-@section('title', 'Rating & Ulasan')
+@php($pageTitle = 'Rating & Ulasan')
 @section('admin-main-class', 'es-admin-operations es-ops-reviews')
 
 @section('content')
-    <x-explore.admin-operations-heading title="Rating & Ulasan" description="Pantau rating dan tinjau ulasan pengunjung Explore Sumedang.">
+    <x-explore.admin-operations-heading :title="$pageTitle" description="Pantau rating dan tinjau ulasan pengunjung Explore Sumedang.">
         <a class="es-button es-button--primary" href="{{ route('admin.reviews.index', ['status' => 'pending']) }}">Antrean Moderasi</a>
     </x-explore.admin-operations-heading>
 

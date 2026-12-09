@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', $record->name)
+@php($pageTitle = $record->name)
 
 @section('content')
     <div class="es-admin-heading">

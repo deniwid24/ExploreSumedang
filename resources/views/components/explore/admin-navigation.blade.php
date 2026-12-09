@@ -4,12 +4,10 @@
     $categories = $item('admin.categories.index', 'Kelola Kategori', 'category', request()->routeIs('admin.categories.*'));
     $catalog = \App\Http\AdminCatalog::forRequest(request());
     $businessPage = request()->routeIs('admin.umkms.*');
-    $data = [
-        ['Wisata', route('admin.destinations.index'), $catalog->destination],
-        ['Kuliner', route('admin.umkms.index', ['category' => 'kuliner']), $businessPage && $catalog->variant === 'kuliner'],
-        ['UMKM', route('admin.umkms.index'), $businessPage && $catalog->variant === null],
-        ['Kerajinan', route('admin.umkms.index', ['category' => 'kerajinan']), $businessPage && $catalog->variant === 'kerajinan'],
-    ];
+    $data = [['Wisata', route('admin.destinations.index'), $catalog->destination]];
+    foreach (\App\Http\PublicCatalog::BUSINESSES as $slug => $label) {
+        $data[] = [$label, route('admin.umkms.index', ['category' => $slug]), $businessPage && $catalog->variant === $slug];
+    }
     $operations = [
         ['admin.partners', 'index', 'Kelola Akun Mitra', 'partners'],
         ['admin.reviews', 'index', 'Rating & Ulasan', 'reviews'],
@@ -31,6 +29,9 @@
             @endforeach
         </ul>
     </details>
+    <a href="{{ route('admin.umkms.index') }}" @if($businessPage && $catalog->variant === null) aria-current="page" @endif>
+        <x-explore.admin-icon name="stat-business" />Semua UMKM
+    </a>
     <a href="{{ route($categories['route']) }}" @if($categories['active']) aria-current="page" @endif>
         <x-explore.admin-icon :name="$categories['icon']" />{{ $categories['label'] }}
     </a>

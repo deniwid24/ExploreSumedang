@@ -83,37 +83,42 @@ class AdminMasterDataTest extends TestCase
 
     #[TestWith(['destinations', 'wisata.show'])]
     #[TestWith(['umkms', 'umkm.show'])]
-    public function test_admin_can_create_edit_publish_archive_and_soft_delete_catalog_records(string $collection, string $publicRoute): void
+    #[TestWith(['umkms', 'umkm.show', 'oleh-oleh'])]
+    public function test_admin_can_create_edit_publish_archive_and_soft_delete_catalog_records(string $collection, string $publicRoute, ?string $variant = null): void
     {
         $admin = $this->signIn();
         $isDestination = $collection === 'destinations';
-        $category = $isDestination ? Category::factory()->destination()->create() : Category::factory()->umkm()->create();
+        $categoryFactory = $isDestination ? Category::factory()->destination() : Category::factory()->umkm();
+        $category = $categoryFactory->create($variant === null ? [] : ['slug' => $variant]);
         $fields = $this->fields($category) + ($isDestination ? ['ticket_price' => '12000.50'] : ['website_url' => 'https://example.test']);
         $model = $isDestination ? Destination::class : Umkm::class;
         $route = 'admin.'.$collection;
+        $indexParameters = $variant === null ? [] : ['category' => $variant];
 
-        $this->get(route($route.'.create'))->assertOk()->assertSeeText('Tambah');
-        $this->post(route($route.'.store'), $fields)->assertRedirect();
+        $this->get(route($route.'.create', $indexParameters))->assertOk()->assertSeeText('Tambah');
+        $created = $this->post(route($route.'.store', $indexParameters), $fields);
         $record = $model::query()->sole();
+        $recordParameters = ['record' => $record] + $indexParameters;
+        $created->assertRedirectToRoute($route.'.show', $recordParameters);
         $this->assertSame('draft', $record->status);
         $this->assertNull($record->published_at);
         $this->assertEquals($isDestination ? $admin->id : null, $isDestination ? $record->created_by : $record->owner_id);
         $this->get(route($publicRoute, $record->slug))->assertNotFound();
-        $this->get(route($route.'.edit', $record))->assertOk()->assertSee('08:00–17:00');
+        $this->get(route($route.'.edit', $recordParameters))->assertOk()->assertSee('08:00–17:00');
 
-        $this->patch(route($route.'.update', $record), array_replace($fields, ['status' => 'published', 'name' => 'Nama berubah']))
-            ->assertRedirectToRoute($route.'.show', $record);
+        $this->patch(route($route.'.update', $recordParameters), array_replace($fields, ['status' => 'published', 'name' => 'Nama berubah']))
+            ->assertRedirectToRoute($route.'.show', $recordParameters);
         $this->assertNotNull($record->fresh()->published_at);
-        $this->get(route($route.'.show', $record))->assertOk()->assertSeeText('Nama berubah');
+        $this->get(route($route.'.show', $recordParameters))->assertOk()->assertSeeText('Nama berubah');
         $this->get(route($publicRoute, $record->slug))->assertOk()->assertSeeText('Nama berubah');
 
-        $this->patch(route($route.'.update', $record), array_replace($fields, ['status' => 'archived']))->assertRedirect();
+        $this->patch(route($route.'.update', $recordParameters), array_replace($fields, ['status' => 'archived']))->assertRedirect();
         $this->assertNull($record->fresh()->published_at);
         $this->get(route($publicRoute, $record->slug))->assertNotFound();
-        $this->delete(route($route.'.destroy', $record))->assertRedirectToRoute($route.'.index');
+        $this->delete(route($route.'.destroy', $recordParameters))->assertRedirectToRoute($route.'.index', $indexParameters);
         $this->assertSoftDeleted($record);
-        $this->get(route($route.'.show', $record))->assertNotFound();
-        $this->postJson(route($route.'.store'), $fields)->assertUnprocessable()->assertJsonValidationErrors('slug');
+        $this->get(route($route.'.show', $recordParameters))->assertNotFound();
+        $this->postJson(route($route.'.store', $indexParameters), $fields)->assertUnprocessable()->assertJsonValidationErrors('slug');
     }
 
     public function test_culinary_and_craft_variants_scope_listing_child_actions_and_categories(): void
@@ -147,6 +152,34 @@ class AdminMasterDataTest extends TestCase
             'category_id', 'latitude', 'longitude', 'status', 'owner_id', 'created_by', 'published_at', 'disk', 'path',
         ]);
         $this->assertDatabaseCount('destinations', 0);
+    }
+
+    #[TestWith(['kuliner', 'Kuliner'])]
+    #[TestWith(['oleh-oleh', 'Oleh-Oleh'])]
+    #[TestWith(['kerajinan', 'Kerajinan'])]
+    public function test_admin_category_menu_keeps_listing_search_and_editor_scoped(string $slug, string $label): void
+    {
+        $this->signIn();
+        $category = Category::factory()->umkm()->create(['slug' => $slug, 'name' => $label]);
+        $other = Category::factory()->umkm()->create(['slug' => 'jasa-lokal', 'name' => 'Jasa Lokal']);
+        $record = Umkm::factory()->for($category)->create(['name' => 'Pencarian tepat']);
+        $outside = Umkm::factory()->for($other)->create(['name' => 'Pencarian di luar kategori']);
+        $url = route('admin.umkms.index', ['category' => $slug]);
+
+        $response = $this->get(route('admin.umkms.index', ['category' => $slug, 'q' => 'Pencarian']))->assertOk()
+            ->assertSeeText('Data '.$label)->assertSeeText($record->name)->assertDontSeeText($outside->name)
+            ->assertSeeText('Semua UMKM');
+        $this->assertMatchesRegularExpression('~href="'.preg_quote($url, '~').'"\s+aria-current="page"~', $response->getContent());
+        $this->get(route('admin.umkms.index'))->assertOk()->assertSeeText($record->name)->assertSeeText($outside->name);
+        $this->get(route('admin.umkms.show', $outside))->assertOk()->assertSeeText($outside->name);
+        $this->get(route('admin.umkms.create', ['category' => $slug]))->assertOk()
+            ->assertSeeText('Tambah '.$label)->assertDontSeeText($other->name);
+        $this->get(route('admin.umkms.edit', ['record' => $record, 'category' => $slug]))->assertOk()
+            ->assertSeeText('Edit '.$label)
+            ->assertSee('href="'.$url.'">Data '.$label.'</a>', false);
+        $this->get(route('admin.umkms.edit', ['record' => $outside, 'category' => $slug]))->assertNotFound();
+        $this->postJson(route('admin.umkms.store', ['category' => $slug]), $this->fields($other))
+            ->assertUnprocessable()->assertJsonValidationErrors('category_id');
     }
 
     public function test_literal_search_escapes_wildcards_and_retains_filters_during_pagination(): void

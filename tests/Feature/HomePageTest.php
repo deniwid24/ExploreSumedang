@@ -33,6 +33,29 @@ class HomePageTest extends TestCase
             ->assertDontSee(route('register'));
     }
 
+    public function test_bino_shortcut_and_travel_tips_use_the_original_local_image(): void
+    {
+        $destination = Destination::factory()->create(['status' => 'published', 'published_at' => now()]);
+        $home = $this->get(route('home'))->assertOk();
+        $detail = $this->get(route('wisata.show', $destination->slug))->assertOk();
+        $homeDocument = HTMLDocument::createFromString($home->getContent(), LIBXML_NOERROR);
+        $detailDocument = HTMLDocument::createFromString($detail->getContent(), LIBXML_NOERROR);
+
+        $shortcut = $homeDocument->querySelector('.es-home-bino[aria-label="Buka Bino AI"][title="Buka Bino AI"]');
+        $this->assertNotNull($shortcut);
+        $this->assertSame(route('bino-ai.index'), $shortcut->getAttribute('href'));
+
+        $homeAction = $homeDocument->querySelector('.es-home-hero a .es-bino-mark');
+        foreach ([$shortcut->querySelector('img'), $homeAction, $detailDocument->querySelector('.es-detail__guide-avatar img')] as $image) {
+            $this->assertNotNull($image);
+            $this->assertSame(asset('images/bino-ai/mascot.webp'), $image->getAttribute('src'));
+            $this->assertGreaterThan(0, (int) $image->getAttribute('width'));
+            $this->assertGreaterThan(0, (int) $image->getAttribute('height'));
+        }
+
+        $this->assertSame(IMAGETYPE_WEBP, getimagesize(public_path('images/bino-ai/mascot.webp'))[2]);
+    }
+
     public function test_home_uses_distinct_public_record_identities_and_their_own_media_without_mock_ratings(): void
     {
         $culinary = Category::factory()->umkm()->create(['slug' => 'kuliner']);
