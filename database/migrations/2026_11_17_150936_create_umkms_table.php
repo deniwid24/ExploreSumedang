@@ -39,7 +39,7 @@ return new class extends Migration
 
         $connection = Schema::getConnection();
 
-        if ($connection->getDriverName() === 'mysql') {
+        if (in_array($connection->getDriverName(), ['mysql', 'mariadb'], true)) {
             $table = $connection->getQueryGrammar()->wrapTable('umkms');
 
             $connection->statement("ALTER TABLE {$table}

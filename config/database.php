@@ -3,6 +3,13 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$mariaDbSslCa = env('MYSQL_ATTR_SSL_CA');
+
+if (env('APP_ENV') === 'production' && env('DB_CONNECTION') === 'mariadb'
+    && (! is_string($mariaDbSslCa) || ! is_file($mariaDbSslCa) || ! is_readable($mariaDbSslCa))) {
+    throw new RuntimeException('Production MariaDB requires a readable CA bundle in MYSQL_ATTR_SSL_CA.');
+}
+
 return [
 
     /*
@@ -79,9 +86,10 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => extension_loaded('pdo_mysql') && filled($mariaDbSslCa) ? [
+                Mysql::ATTR_SSL_CA => $mariaDbSslCa,
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => true,
+            ] : [],
         ],
 
         'pgsql' => [

@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->append(DiscardPartnerEmailVerificationQuery::class);
         $middleware->web(append: [RequireCurrentSession::class]);
         $middleware->trimStrings(except: ['otp']);
@@ -87,6 +88,12 @@ return Application::configure(basePath: dirname(__DIR__))
                 return false;
             }
             if (! request()->routeIs('partner-applications.*')) {
+                if (app()->environment('production')) {
+                    Log::error('Operasi database gagal.', ['driver_code' => (int) ($exception->errorInfo[1] ?? 0)]);
+
+                    return false;
+                }
+
                 return null;
             }
 
