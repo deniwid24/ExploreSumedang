@@ -819,6 +819,9 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 }
 
 .es-v2 .es-about__hero {
+    --es-about-hero-overlay:
+        linear-gradient(90deg, rgb(8 28 19 / .72), rgb(8 28 19 / .64) 74%, rgb(8 28 19 / .33)),
+        linear-gradient(180deg, transparent 20%, rgb(6 20 14 / .42));
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -827,7 +830,10 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
     min-block-size: 260px;
     padding: 20px;
     border-radius: 24px;
-    background: linear-gradient(to top, #0b412f, #3c7263 52%, #a9abad);
+    background:
+        var(--es-about-hero-overlay),
+        url('../../public/images/hero/hero-sumedang.webp') 57% center / cover no-repeat,
+        linear-gradient(to top, #0b412f, #3c7263 52%, #a9abad);
     color: white;
     box-shadow: 0 4px 6px -1px rgb(0 0 0 / .1), 0 2px 4px -2px rgb(0 0 0 / .1);
 }
@@ -915,7 +921,11 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 
 @media (width >= 48rem) {
     .es-v2 .es-public-page { padding-block-start: 24px; }
-    .es-v2 .es-about__hero { padding: 32px; }
+    .es-v2 .es-about__hero {
+        --es-about-hero-overlay: linear-gradient(90deg, rgb(6 20 14 / .77), rgb(8 28 19 / .64) 35rem, rgb(8 28 19 / .10) 88%);
+        padding: 32px;
+        background-position: center 57%;
+    }
     .es-v2 .es-about__hero h1 { font-size: 36px; line-height: 1.2; }
     .es-v2 .es-about__title-break { display: none; }
     .es-v2 .es-about__values { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -933,6 +943,7 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
     .es-v2 [data-bino-follow-ups] { display: flex; flex-wrap: wrap; }
     .es-v2 .es-bino-suggestion__media { inline-size: 100%; max-block-size: 12rem; }
     .es-v2 .es-about { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .es-v2 .es-about__hero { background-position: center 62%; }
     .es-v2 :is(.es-about__hero, .es-about__profile, .es-about__values) { grid-column: 1 / -1; }
     .es-v2 .es-about__bino { align-self: start; }
 }
