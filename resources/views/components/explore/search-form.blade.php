@@ -1,5 +1,6 @@
 @props([
     'categories' => [],
+    'categoryLabel' => 'Jenis wisata',
     'compact' => false,
     'filterDisclosure' => false,
     'fixedCategory' => null,
@@ -37,14 +38,15 @@
         @if(count($categories) > 0)
             @if($filterDisclosure)
                 <details @class(['es-catalog-search__disclosure', 'es-catalog-search__disclosure--filtered' => ($filters['category'] ?? '') !== '']) @if($errors->has('category')) open @endif>
-                    <summary class="es-button es-button--secondary es-button--icon" aria-label="{{ ($filters['category'] ?? '') !== '' ? 'Ubah filter jenis wisata yang aktif' : 'Filter jenis wisata' }}">
+                    <summary class="es-button es-button--secondary es-button--icon"
+                        aria-label="{{ ($filters['category'] ?? '') !== '' ? 'Ubah filter '.lcfirst($categoryLabel).' yang aktif' : 'Filter '.lcfirst($categoryLabel) }}">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
                             <path d="M4 6h16l-6 7v4l-4 2v-6Z"/>
                         </svg>
                     </summary>
             @endif
             <div class="es-catalog-search__filter">
-                <label for="{{ $prefix }}-category">Jenis wisata</label>
+                <label for="{{ $prefix }}-category">{{ $categoryLabel }}</label>
                 <select id="{{ $prefix }}-category" name="category" @error('category') aria-invalid="true" aria-describedby="{{ $prefix }}-category-error" @enderror>
                     <option value="">Semua kategori</option>
                     @foreach($categories as $category)

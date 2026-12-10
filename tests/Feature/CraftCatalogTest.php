@@ -83,9 +83,9 @@ class CraftCatalogTest extends TestCase
             ->assertViewIs('catalog.index')->assertViewHas('craftCategoryAvailable', true);
         $this->assertSame(0, $result->viewData('businesses')->total());
 
-        $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index')->assertSeeText($business->name);
+        $this->get(route('umkm.index'))->assertOk()->assertViewIs('catalog.index')->assertSeeText($business->name);
         $this->get(route('umkm.index', ['category' => $otherCategory->slug]))->assertOk()
-            ->assertViewIs('umkm.index')->assertSeeText($business->name);
+            ->assertViewIs('catalog.index')->assertSeeText($business->name);
     }
 
     public function test_craft_search_validation_redirects_back_to_the_craft_catalog(): void

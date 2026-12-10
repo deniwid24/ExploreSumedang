@@ -62,15 +62,13 @@ class JasaLokalCatalogTest extends TestCase
         $draft = Umkm::factory()->for($category)->create(['name' => 'Pemandu Privat']);
 
         $this->get(route('umkm.index', ['category' => 'jasa-lokal', 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.jasa-lokal')
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
             ->assertSeeText('Pemandu Publik')
             ->assertSeeText('Jalan Pasar, Sumedang Selatan')
             ->assertSeeText('Tur budaya dari penyedia.')
             ->assertSee('umkm/foto-pemandu.webp')
             ->assertSeeText('Tarif belum tersedia')
-            ->assertSeeText('Menampilkan 1 penyedia')
-            ->assertSeeText('Daftar Penyedia Jasa')
-            ->assertSee('placeholder="Cari nama penyedia jasa..."', false)
+            ->assertSee('placeholder="Cari nama penyedia jasa"', false)
             ->assertSee('href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer"', false)
             ->assertSee('href="'.route('umkm.show', 'pemandu-publik').'"', false)
             ->assertDontSeeText('Pemandu Privat')
@@ -99,8 +97,7 @@ class JasaLokalCatalogTest extends TestCase
             ->assertSee('&lt;strong&gt;Pemandu&lt;/strong&gt;', false)
             ->assertSee('&lt;img src=x onerror=alert(1)&gt;', false)
             ->assertDontSee('<img src=x onerror=alert(1)>', false)
-            ->assertDontSee('href="https://wa.me/', false)
-            ->assertSee('disabled aria-label="Hubungi WA belum tersedia"', false);
+            ->assertDontSee('href="https://wa.me/', false);
     }
 
     #[TestWith([null], 'missing category')]
@@ -126,7 +123,7 @@ class JasaLokalCatalogTest extends TestCase
 
         $this->get(route('kategori.index'))->assertOk()->assertDontSee('href="'.$categoryUrl.'"', false);
         $this->get(route('umkm.index', ['category' => $alias->slug, 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.index');
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false);
         $this->get($categoryUrl)->assertOk()->assertSeeText('Belum ada penyedia jasa yang dipublikasikan');
         $this->get($categoryUrl.'&q=tidak-ada')->assertOk()->assertSeeText('Penyedia jasa tidak ditemukan')
             ->assertSee('href="'.$categoryUrl.'">Reset pencarian', false);
@@ -144,7 +141,7 @@ class JasaLokalCatalogTest extends TestCase
 
         $filters = ['category' => 'jasa-lokal', 'q' => 'Pemandu'];
         $response = $this->get(route('umkm.index', $filters + ['preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.jasa-lokal')->assertViewHas('isPreview', false)
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
             ->assertSee('name="category" value="jasa-lokal"', false)
             ->assertSee('aria-label="Halaman katalog jasa lokal"', false)
             ->assertSee('rel="next"', false)

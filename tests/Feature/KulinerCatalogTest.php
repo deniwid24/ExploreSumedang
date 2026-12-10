@@ -146,7 +146,7 @@ class KulinerCatalogTest extends TestCase
 
         $this->get(route('kategori.index'))->assertOk()->assertSee('href="'.$canonicalUrl.'"', false);
         $this->get(route('umkm.index', ['category' => $alias->slug, 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.index');
+            ->assertOk()->assertViewIs('catalog.index');
         $this->get($canonicalUrl)->assertOk()->assertViewIs('catalog.index')
             ->assertSeeText('Belum ada usaha kuliner yang dipublikasikan');
         $this->get($canonicalUrl.'&q=tidak-ada')->assertOk()->assertSeeText('Usaha kuliner tidak ditemukan')

@@ -82,7 +82,7 @@ class ExploreV2LayoutTest extends TestCase
         $header = $document->querySelector('.es-public-header__dock');
         $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('wisata.index').'"]'));
         $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('umkm.index', ['category' => 'kuliner']).'"]'));
-        $this->assertSame('Masuk Akun Mitra', $header->querySelector('.es-public-login__drawer-label')->textContent);
+        $this->assertSame('Masuk Akun', $header->querySelector('.es-public-login__drawer-label')->textContent);
         $active = $header->querySelector('nav > ul > li > a[aria-current="page"]');
         $this->assertSame($label, $active === null ? null : trim($active->textContent));
     }

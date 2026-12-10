@@ -6,14 +6,14 @@
     $registrationOpen = ! $admin && app(\App\Http\PartnerRegistration::class)->isAvailable();
 @endphp
 
-@section('title', $admin ? 'Login Admin' : 'Login Mitra')
+@section('title', $admin ? 'Login Admin' : 'Masuk Akun')
 @section('auth-screen', $variant)
 
 @section('content')
     <div class="es-auth-login__intro">
         @if($admin)<span class="es-auth-login__badge">Portal Admin</span>@endif
-        <h1 id="es-auth-title">{{ $admin ? 'Masuk Admin' : 'Masuk Mitra' }}</h1>
-        <p>{{ $admin ? 'Akses konsol operasional & manajemen platform.' : 'Kelola etalase usaha dan destinasi Anda.' }}</p>
+        <h1 id="es-auth-title">{{ $admin ? 'Masuk Admin' : 'Masuk Akun' }}</h1>
+        <p>{{ $admin ? 'Akses konsol operasional & manajemen platform.' : 'Masuk dengan email dan kata sandi akun Anda.' }}</p>
     </div>
 
     <form class="es-auth-login__panel" method="POST" action="{{ route($admin ? 'admin.login.store' : 'login.store') }}" data-es-auth-form>
@@ -24,8 +24,8 @@
         @if($errors->any())
             <x-explore.alert tone="danger">Periksa kembali data masuk Anda.</x-explore.alert>
         @endif
-        <x-explore.auth-field name="email" :label="$admin ? 'Email Administrator' : 'Email Usaha'" type="email"
-            :placeholder="$admin ? 'nama@domain.com' : 'nama@usaha.com'" :value="is_string(old('email')) ? old('email') : null"
+        <x-explore.auth-field name="email" :label="$admin ? 'Email Administrator' : 'Email'" type="email"
+            placeholder="nama@domain.com" :value="is_string(old('email')) ? old('email') : null"
             :leading-icon="$admin ? asset('images/auth-v2/admin-email.svg') : null"
             :trailing-icon="$admin ? null : asset('images/auth-v2/mitra-email.svg')"
             autocomplete="username" maxlength="255" required />
@@ -62,7 +62,7 @@
     @unless($admin)
         <p class="es-auth-login__footer">
             @if($registrationOpen)
-                Belum punya akun? <a href="{{ route('partner-applications.create') }}">Daftar Mitra</a>
+                Ingin mendaftarkan usaha? <a href="{{ route('partner-applications.create') }}">Daftar Mitra</a>
             @else
                 Pendaftaran mitra belum dibuka.
             @endif

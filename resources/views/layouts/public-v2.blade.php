@@ -90,7 +90,7 @@
                             <a class="es-button es-button--secondary es-public-login" href="{{ route('login') }}">
                                 <x-explore.figma-icon name="login" original mobile-navigation />
                                 <span class="es-public-login__header-label">Masuk Akun</span>
-                                <span class="es-public-login__drawer-label">Masuk Akun Mitra</span>
+                                <span class="es-public-login__drawer-label">Masuk Akun</span>
                             </a>
                         @endauth
                     </nav>

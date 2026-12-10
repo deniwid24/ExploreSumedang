@@ -6,6 +6,7 @@ use App\Http\PublicCatalog;
 use App\Http\Requests\DestinationSearchRequest;
 use App\Http\VisitorReviews;
 use App\Models\Category;
+use App\Models\Destination;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -16,10 +17,10 @@ class DestinationController extends Controller
     {
         $filters = $request->filters();
         $isLodgingCatalog = $filters['category'] === PublicCatalog::LODGING;
-        $legacyLodging = $isLodgingCatalog || ($filters['category'] !== ''
+        $includesLodging = $isLodgingCatalog || ($filters['category'] !== ''
             && PublicCatalog::lodgingCategories(Category::query()->where('type', 'destination')->where('is_active', true))
                 ->where('slug', $filters['category'])->exists());
-        $destinations = $catalog->destinations(includeLodging: $legacyLodging);
+        $destinations = $catalog->destinations(includeLodging: $includesLodging);
 
         if ($filters['q'] !== '') {
             $name = strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']);
@@ -39,7 +40,7 @@ class DestinationController extends Controller
         $data = [
             'destinations' => $destinations,
             'categories' => Category::query()->where('type', 'destination')->where('is_active', true)
-                ->when(! $legacyLodging, fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
+                ->when(! $includesLodging, fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
                 ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
             'filters' => $filters,
@@ -56,15 +57,19 @@ class DestinationController extends Controller
             return response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store']);
         }
 
-        if ($legacyLodging) {
-            return view($catalogView, $data + ['isPreview' => false]);
-        }
-
         return view('catalog.index', $data + [
-            'catalogKey' => 'wisata',
+            'catalogKey' => $isLodgingCatalog ? 'penginapan' : 'wisata',
             'catalogCategories' => $catalog->categories(),
             'paginator' => $destinations,
-            'cards' => $destinations->getCollection()->map($catalog->card(...)),
+            'showDestinationSummary' => $includesLodging,
+            'cards' => $destinations->getCollection()->map(function (Destination $destination) use ($catalog, $includesLodging): array {
+                $card = $catalog->card($destination);
+                if ($includesLodging) {
+                    $card['summary'] = $destination->summary ?: $destination->description;
+                }
+
+                return $card;
+            }),
             'isPreview' => false,
         ]);
     }

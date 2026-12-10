@@ -16,13 +16,19 @@ class AuthenticationTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_public_navigation_offers_login_and_legacy_auth_forms_keep_csrf(): void
+    public function test_public_navigation_offers_shared_login_and_auth_forms_keep_csrf(): void
     {
         $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertDontSee(route('register'));
-        $this->get(route('login'))->assertOk()->assertSee('autocomplete="current-password"', false)->assertSee('name="_token"', false);
+        $this->get(route('login'))->assertOk()->assertSeeText('Masuk Akun')->assertDontSeeText('Email Usaha')
+            ->assertSee('autocomplete="current-password"', false)->assertSee('name="_token"', false)
+            ->assertSeeText('Reset sandi belum tersedia');
         $this->get(route('admin.login'))->assertOk()->assertSeeText('Masuk Admin')
             ->assertSee('action="'.route('admin.login.store').'"', false)->assertSee('name="_token"', false);
-        $this->get(route('register'))->assertOk()->assertSee('name="password_confirmation"', false)->assertSee('name="_token"', false);
+        $this->get(route('register'))->assertOk()->assertSeeText('Buat akun')
+            ->assertSee('es-auth-page--register')->assertSee('images/auth-v2/brand.png')
+            ->assertSee('action="'.route('register.store').'"', false)
+            ->assertSee('name="password_confirmation"', false)->assertSee('name="_token"', false)
+            ->assertSee('href="'.route('login').'"', false);
     }
 
     public function test_correct_credentials_rotate_the_session_and_can_remember_the_user(): void

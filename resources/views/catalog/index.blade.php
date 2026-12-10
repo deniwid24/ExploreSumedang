@@ -3,33 +3,42 @@
 @php
     $catalogTitles = [
         'wisata' => ['Destinasi Wisata Unggulan', 'Jelajahi keindahan alam Priangan, curug asri, dan rekreasi keluarga Sumedang', 'wisata', 'wisata'],
-        'kuliner' => ['Kuliner Khas Unggulan', 'Nikmati kelezatan kuliner otentik khas Tatar Sumedang dan rumah makan pilihan', 'usaha kuliner', 'kuliner'],
-        'kerajinan' => ['Kerajinan & Kriya Unggulan', 'Sentuhan seni dan kreativitas karya pengrajin lokal Sumedang, dari anyaman bambu bernilai seni hingga keramik tanah liat Priangan', 'usaha kriya', 'Kerajinan'],
-        'oleh-oleh' => ['Oleh-Oleh Khas Unggulan', 'Bawa pulang kelezatan ubi madu Cilembu, keripik gurih, dan aneka buah tangan khas Priangan Sumedang', 'usaha oleh-oleh', 'oleh-oleh'],
+        'penginapan' => ['Penginapan, Glamping & Villa Sumedang', 'Temukan peristirahatan nyaman di kaki bukit, tepi sungai alami, dan pusat kota Sumedang.', 'penginapan', 'penginapan'],
+        'umkm' => ['Jelajahi UMKM Sumedang', 'Temukan usaha lokal berdasarkan nama atau kategori.', 'UMKM', 'UMKM'],
+        'jasa-lokal' => ['Jasa Lokal & Pemandu Wisata Sumedang', 'Temukan penyedia jasa di Sumedang berdasarkan nama.', 'penyedia jasa', 'penyedia jasa'],
+        'kuliner' => ['Kuliner Khas Unggulan', 'Nikmati kelezatan kuliner otentik khas Tatar Sumedang dan rumah makan pilihan', 'usaha kuliner', 'usaha kuliner'],
+        'kerajinan' => ['Kerajinan & Kriya Unggulan', 'Sentuhan seni dan kreativitas karya pengrajin lokal Sumedang, dari anyaman bambu bernilai seni hingga keramik tanah liat Priangan', 'usaha kriya', 'usaha Kerajinan'],
+        'oleh-oleh' => ['Oleh-Oleh Khas Unggulan', 'Bawa pulang kelezatan ubi madu Cilembu, keripik gurih, dan aneka buah tangan khas Priangan Sumedang', 'usaha oleh-oleh', 'usaha oleh-oleh'],
     ];
-    [$heading, $description, $itemLabel, $emptyLabel] = $catalogTitles[$catalogKey];
+    [$heading, $description, $itemLabel, $emptySubject] = $catalogTitles[$catalogKey];
+    $heading = $catalogHeading ?? $heading;
     $pageTitle = $heading;
-    $isTourism = $catalogKey === 'wisata';
+    $isLodging = $catalogKey === 'penginapan';
+    $isLocalService = $catalogKey === 'jasa-lokal';
+    $isTourism = $catalogKey === 'wisata' || $isLodging;
     $catalogRoute = $isTourism ? 'wisata.index' : 'umkm.index';
-    $category = $isTourism ? [] : ['category' => $catalogKey];
-    $searching = $filters['q'] !== '' || ($isTourism && $filters['category'] !== '');
+    $canFilter = in_array($catalogKey, ['wisata', 'umkm'], true);
+    $category = $canFilter ? [] : ['category' => $catalogKey];
+    $searching = $filters['q'] !== '' || ($canFilter && $filters['category'] !== '');
+    $catalogVariant = $isLodging ? 'wisata' : $catalogKey;
 @endphp
 
-@section('catalog-header', $catalogKey)
+@section('catalog-header', $catalogVariant)
 @section('back-url', route('kategori.index'))
 @section('back-label', 'Kembali ke kategori')
 
 @section('content')
-    <div class="es-container es-catalog-page es-public-catalog es-public-catalog--listing es-public-catalog--{{ $catalogKey }}">
+    <div class="es-container es-catalog-page es-public-catalog es-public-catalog--listing es-public-catalog--{{ $catalogVariant }}">
         <x-explore.search-form compact :catalog-route="$catalogRoute" prefix="katalog" :filters="$filters"
             :catalog-search-icon="$catalogKey === 'kerajinan' ? 'search-kerajinan' : 'search'"
-            :categories="$isTourism ? $categories : []" :filter-disclosure="$isTourism" :fixed-category="$category['category'] ?? null"
+            :categories="$canFilter ? $categories : []" :filter-disclosure="$canFilter" :fixed-category="$category['category'] ?? null"
+            :category-label="$isTourism ? 'Jenis wisata' : 'Kategori usaha'"
             :search-label="'Cari nama '.$itemLabel" :search-placeholder="'Cari nama '.$itemLabel"
             :search-button="'Cari '.$itemLabel" :aria-label="'Pencarian '.$itemLabel" />
 
         <div>
             <p class="es-public-catalog__switch-title">Eksplor Kategori</p>
-            <x-explore.catalog-categories :items="$catalogCategories" :current="$catalogKey" compact />
+            <x-explore.catalog-categories :items="$catalogCategories" :current="$catalogVariant" compact />
         </div>
 
         <section class="es-catalog-section" aria-labelledby="judul-katalog">
@@ -46,10 +55,13 @@
             @if(!($craftCategoryAvailable ?? true))
                 <x-explore.empty-state empty-title="Kategori Kerajinan belum tersedia" empty-message="Jelajahi kategori lain sambil menunggu katalog Kerajinan tersedia." />
             @else
-                <x-explore.catalog-grid :cards="$cards" :show-contact="!$isTourism" :catalog-variant="$catalogKey" show-meta
-                    :empty-title="$searching ? ucfirst($itemLabel).' tidak ditemukan' : 'Belum ada '.($isTourism ? 'wisata' : 'usaha '.$emptyLabel).' yang dipublikasikan'"
+                <x-explore.catalog-grid :cards="$cards" :show-contact="!$isTourism" :show-summary="$showDestinationSummary ?? false"
+                    :catalog-variant="$catalogVariant" show-meta
+                    :price-note="$isLodging || $isLocalService ? 'Tarif belum tersedia' : null"
+                    :empty-title="$searching ? ucfirst($itemLabel).' tidak ditemukan' : 'Belum ada '.$emptySubject.' yang dipublikasikan'"
                     :empty-message="$searching ? 'Coba nama lain atau reset pencarian.' : 'Kunjungi kembali halaman ini untuk melihat pilihan yang tersedia.'" />
-                <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel" :navigation-label="'Halaman katalog '.$itemLabel" compact-single-page />
+                <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel"
+                    :navigation-label="'Halaman katalog '.($isLocalService ? 'jasa lokal' : $itemLabel)" compact-single-page />
             @endif
         </section>
         <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">

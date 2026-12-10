@@ -1,4 +1,4 @@
-@props(['card', 'showContact' => false, 'homeLabels' => null, 'showMeta' => false, 'catalogVariant' => null])
+@props(['card', 'showContact' => false, 'showSummary' => false, 'homeLabels' => null, 'showMeta' => false, 'catalogVariant' => null, 'priceNote' => null])
 @php
     $isCatalog = $catalogVariant !== null;
     $ratingLabel = \App\Http\VisitorReviews::label($card['rating'] ?? null);
@@ -38,7 +38,7 @@
                     {{ implode(', ', array_filter([$showContact ? $card['address'] : null, $card['location']])) }}
                 </p>
             @endif
-            @if($showContact && $card['summary'])
+            @if(($showContact || $showSummary) && $card['summary'])
                 <p class="es-catalog-card__summary">{{ $card['summary'] }}</p>
             @endif
             @if(!$showMeta && $card['price'])
@@ -50,7 +50,9 @@
         </div>
         @if($showMeta)
             <div class="es-catalog-card__meta">
-                @if($card['price'])
+                @if($priceNote !== null)
+                    <p class="es-catalog-card__price">{{ $priceNote }}</p>
+                @elseif($card['price'])
                     <p class="es-catalog-card__price"><span>Tiket masuk</span> {{ $card['price'] }}</p>
                 @endif
                 @if($isCatalog)

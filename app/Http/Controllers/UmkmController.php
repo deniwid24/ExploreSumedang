@@ -95,22 +95,25 @@ class UmkmController extends Controller
             if ($isPreview) {
                 return response()->view($catalogView, $data + ['isPreview' => true], headers: ['Cache-Control' => 'private, no-store']);
             }
-
-            return $isV2Catalog
-                ? $this->catalogView($catalog, $data + ['isPreview' => false])
-                : view($catalogView, $data + ['isPreview' => false]);
         }
 
-        return view('umkm.index', $data);
+        return $this->catalogView($catalog, $data);
     }
 
     private function catalogView(PublicCatalog $catalog, array $data): View
     {
+        $category = $data['filters']['category'];
+        $catalogKey = isset(PublicCatalog::BUSINESSES[$category]) || $category === self::LOCAL_SERVICE_CATEGORY_SLUG
+            ? $category
+            : 'umkm';
+
         return view('catalog.index', $data + [
-            'catalogKey' => $data['filters']['category'],
+            'catalogKey' => $catalogKey,
+            'catalogHeading' => $catalogKey === 'umkm' ? $data['categories']->firstWhere('slug', $category)?->name : null,
             'catalogCategories' => $catalog->categories(),
             'paginator' => $data['businesses'],
             'cards' => $data['businesses']->getCollection()->map($catalog->card(...)),
+            'isPreview' => false,
         ]);
     }
 

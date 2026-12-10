@@ -46,11 +46,10 @@ class LodgingCatalogTest extends TestCase
 
         $this->get(route('wisata.index', ['category' => $category->slug, 'preview' => 'figma']))
             ->assertOk()
-            ->assertViewIs('wisata.penginapan')
+            ->assertViewIs('catalog.index')->assertSee('es-v2--public')
             ->assertSeeTextInOrder(['Pondok Publik', 'Situraja', 'Deskripsi pengelola.', 'Tarif belum tersedia'])
             ->assertSee('destinations/pondok.jpg')
             ->assertSee(route('wisata.show', $destination->slug))
-            ->assertSee('Lihat kamar belum tersedia')
             ->assertDontSeeText('Pondok Pribadi')
             ->assertDontSeeText('Rp 99.000')
             ->assertDontSeeText('Glamping Riverside Citengah')
@@ -76,18 +75,23 @@ class LodgingCatalogTest extends TestCase
         $this->get(route('kategori.index'))->assertOk()->assertDontSeeText('Penginapan');
     }
 
-    public function test_lodging_view_is_selected_only_by_the_exact_slug(): void
+    public function test_lodging_view_uses_the_v2_catalog_for_the_exact_slug_and_existing_aliases(): void
     {
         Category::factory()->destination()->create(['slug' => 'penginapan']);
         $other = Category::factory()->destination()->create(['name' => 'Penginapan', 'slug' => 'penginapan-lain']);
 
         $url = route('wisata.index', ['category' => 'penginapan']);
         $this->get(route('kategori.index'))->assertOk()->assertDontSee($url);
-        $this->get($url)->assertOk()->assertViewIs('wisata.penginapan');
+        $this->get($url)->assertOk()->assertViewIs('catalog.index')
+            ->assertSee('name="category" value="penginapan"', false);
 
         $this->get(route('wisata.index'))->assertOk()->assertViewIs('catalog.index');
+        $aliasListing = $this->published($other, ['name' => 'Penginapan Alias Uji', 'summary' => null, 'description' => 'Deskripsi alias publik.']);
         $this->get(route('wisata.index', ['category' => $other->slug, 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('wisata.index')->assertViewHas('isPreview', false);
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
+            ->assertSeeText($aliasListing->name)
+            ->assertSeeText('Deskripsi alias publik.')
+            ->assertSee('value="'.$other->slug.'" selected', false);
     }
 
     public function test_search_and_pagination_remain_within_lodging_and_use_live_data(): void
@@ -102,7 +106,7 @@ class LodgingCatalogTest extends TestCase
 
         $filters = ['category' => $category->slug, 'q' => 'Villa'];
         $response = $this->get(route('wisata.index', $filters + ['preview' => 'figma']))
-            ->assertOk()->assertViewIs('wisata.penginapan')->assertViewHas('isPreview', false)
+            ->assertOk()->assertViewIs('catalog.index')->assertViewHas('isPreview', false)
             ->assertDontSee('Villa Luar Kategori')
             ->assertSee('name="category" value="penginapan"', false)
             ->assertSee('rel="next"', false);
@@ -111,7 +115,7 @@ class LodgingCatalogTest extends TestCase
         $this->assertCount(9, $destinations->items());
 
         $this->get($destinations->nextPageUrl())
-            ->assertOk()->assertViewIs('wisata.penginapan')->assertSee('Villa 1')->assertDontSee('Villa 10');
+            ->assertOk()->assertViewIs('catalog.index')->assertSee('Villa 1')->assertDontSee('Villa 10');
         $this->get(route('wisata.index', $filters + ['page' => 3]))->assertNotFound();
     }
 

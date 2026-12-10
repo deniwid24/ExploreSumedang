@@ -13,9 +13,9 @@ class PublicUmkmTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_generic_legacy_catalog_keeps_its_empty_state(): void
+    public function test_generic_catalog_uses_the_public_v2_shell_and_keeps_its_empty_state(): void
     {
-        $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index')
+        $this->get(route('umkm.index'))->assertOk()->assertViewIs('catalog.index')->assertSee('es-v2--public')
             ->assertSee('Belum ada UMKM yang dipublikasikan');
     }
 
@@ -27,8 +27,11 @@ class PublicUmkmTest extends TestCase
         $this->published(['name' => 'Kriya 100% Anyaman']);
 
         $response = $this->get(route('umkm.index', ['q' => ' 100% ', 'category' => $category->slug]))
-            ->assertOk()->assertSee($match->name)->assertSee($category->name)->assertSee($match->district)
-            ->assertSee('Lihat detail');
+            ->assertOk()->assertViewIs('catalog.index')->assertSeeText($match->name)->assertSeeText($category->name)
+            ->assertSeeText($match->district)->assertSee('href="'.route('umkm.show', $match->slug).'"', false)
+            ->assertSeeText('Kategori usaha')
+            ->assertSee('value="'.$category->slug.'" selected', false)
+            ->assertSee('href="'.route('umkm.index').'">Reset pencarian', false);
 
         $this->assertSame([$match->id], $response->viewData('businesses')->modelKeys());
         $this->assertTrue($response->viewData('businesses')->first()->relationLoaded('images'));

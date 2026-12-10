@@ -114,9 +114,9 @@ class SouvenirCatalogTest extends TestCase
         Category::factory()->umkm()->create(['slug' => 'oleh-oleh']);
         $other = Category::factory()->umkm()->create(['name' => 'Oleh-Oleh', 'slug' => 'oleh-oleh-lain']);
 
-        $this->get(route('umkm.index'))->assertOk()->assertViewIs('umkm.index');
+        $this->get(route('umkm.index'))->assertOk()->assertViewIs('catalog.index');
         $this->get(route('umkm.index', ['category' => $other->slug, 'preview' => 'figma']))
-            ->assertOk()->assertViewIs('umkm.index');
+            ->assertOk()->assertViewIs('catalog.index');
 
         $url = route('umkm.index', ['category' => 'oleh-oleh']);
         $this->get($url)->assertOk()->assertViewIs('catalog.index')->assertSeeText('Belum ada usaha oleh-oleh yang dipublikasikan');
