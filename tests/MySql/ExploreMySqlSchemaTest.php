@@ -246,7 +246,7 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
     {
         $record = $modelClass::factory()->create(['latitude' => null, 'longitude' => null]);
 
-        $this->assertMySqlConstraintRejected(fn () => DB::table($record->getTable())->where('id', $record->id)->update($coordinates), 3819);
+        $this->assertMySqlConstraintRejected(fn () => DB::table($record->getTable())->where('id', $record->id)->update($coordinates), $this->checkConstraintErrorCode());
 
         $this->assertNull($record->fresh()->latitude);
         $this->assertNull($record->fresh()->longitude);
@@ -299,7 +299,7 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
     {
         $destination = Destination::factory()->create(['ticket_price' => '1000.00']);
 
-        $this->assertMySqlConstraintRejected(fn () => DB::table('destinations')->where('id', $destination->id)->update(['ticket_price' => '-0.01']), 3819);
+        $this->assertMySqlConstraintRejected(fn () => DB::table('destinations')->where('id', $destination->id)->update(['ticket_price' => '-0.01']), $this->checkConstraintErrorCode());
 
         $this->assertSame('1000.00', $destination->fresh()->ticket_price);
     }
@@ -322,7 +322,7 @@ class ExploreMySqlSchemaTest extends MySqlTestCase
     {
         $record = $modelClass::factory()->create(['status' => 'draft', 'published_at' => null]);
 
-        $this->assertMySqlConstraintRejected(fn () => DB::table($record->getTable())->where('id', $record->id)->update(['status' => 'published']), 3819);
+        $this->assertMySqlConstraintRejected(fn () => DB::table($record->getTable())->where('id', $record->id)->update(['status' => 'published']), $this->checkConstraintErrorCode());
 
         $this->assertSame('draft', $record->fresh()->status);
         $this->assertNull($record->fresh()->published_at);

@@ -1,31 +1,32 @@
-# ExploreSumedang
+# ExploreSumedang V3.0.8A
 
 ExploreSumedang adalah proyek Ujian Akhir Semester (UAS) mata kuliah **Pemrograman Berbasis Web** di **Universitas Sebelas April**. Aplikasi web ini membantu pengunjung menemukan destinasi wisata, kuliner, oleh-oleh, dan kerajinan di Sumedang serta melihat informasi usaha lokal yang tersedia.
 
-Proyek ini mengembangkan katalog berbasis data dengan antarmuka responsif. Katalog membantu pengunjung menemukan informasi lokasi, jam operasional, harga, dan kontak usaha ketika data tersebut tersedia. Alur pengajuan mitra disiapkan untuk mendukung pengelolaan informasi usaha pada tahap berikutnya.
+**Rilis final UAS · 14 Desember 2026.** Katalog publik memuat 5 destinasi dan 11 UMKM dengan sampul berlabel ilustrasi kategori. Sebanyak 19 produk ditahan sebagai draf dan 2 menu tanpa satuan tetap tercatat pada daftar sumber privat. [Buka website production](https://exploresumedang.alwaysdata.net/)
 
 ## Fitur yang sudah tersedia
 
 - Beranda, halaman kategori, dan halaman Tentang dengan navigasi responsif.
 - Katalog dan detail destinasi wisata serta UMKM. Katalog menampilkan data berstatus publik dan menyediakan pencarian, filter kategori, serta paginasi sesuai halaman. Detail dapat menampilkan galeri, lokasi, dan informasi operasional yang tersedia.
-- Pendaftaran akun pengguna, login, logout, dan halaman akun atau dashboard dasar sesuai peran pengguna, admin, dan mitra.
-- Pengajuan mitra dengan status awal menunggu peninjauan dan verifikasi email melalui kode OTP. Pengajuan perlu diaktifkan melalui konfigurasi dengan syarat yang valid dan kategori yang memenuhi ketentuan. Pengiriman OTP nyata memerlukan konfigurasi mailer yang sesuai.
-  [Panduan persetujuan kebijakan, HTTPS lokal, dan SMTP](docs/V2.9A-PARTNER-REGISTRATION.md).
-- Pratinjau antarmuka Bino AI untuk pengembangan dan demonstrasi lokal.
+- Registrasi pengguna, login, logout, pembatasan akses berdasarkan peran, dan dashboard admin serta mitra.
+- Pengajuan mitra dengan verifikasi email OTP melalui SMTP, peninjauan oleh admin, dan pengelolaan profil, jam, galeri, serta produk usaha milik mitra.
+- Master data katalog, review hak foto, publikasi batch dengan dry run dan checksum, serta rollback dengan jurnal bertanda tangan.
+- Rating dan ulasan pengunjung dengan moderasi admin.
+- Bino AI mencari kandidat dari katalog publik, menerima pertanyaan bahasa Indonesia, memvalidasi pilihan Gemini, serta memakai fallback katalog saat provider gagal atau dinonaktifkan.
 
-## Status pengembangan
+## Dokumen rilis
 
-Proyek berada pada tahap progres UAS. Alur persetujuan pengajuan mitra, penetapan kepemilikan usaha atau destinasi, serta dashboard operasional admin dan mitra masih dalam pengembangan. Pengelolaan katalog oleh admin dan mitra, produk atau menu, rating dan moderasi ulasan, laporan, serta layanan percakapan Bino AI masih tercantum dalam rencana pengembangan. Rincian tersedia di [dokumen kebutuhan produk](docs/PRD.md) dan [spesifikasi desain](docs/DESIGN.md).
+- [Laporan final UAS, arsitektur, dan status production](docs/UAS-FINAL.md)
+- [Pengujian black-box rilis final](docs/UAS-BLACK-BOX.csv)
+- [Skenario demonstrasi dan daftar screenshot](docs/UAS-DEMO.md)
+- [Spesifikasi kebutuhan dan desain](docs/PRD.md) · [Spesifikasi desain V2](docs/DESIGN.md)
 
-| Branch | Cakupan |
-| --- | --- |
-| `main` | Baseline aplikasi sebelum redesign V2, termasuk katalog, autentikasi berbasis peran, pengajuan mitra, dan verifikasi email OTP. |
-| `redesign/ui-ux-v2` | Branch aktif progres UAS dengan fondasi desain V2, tata letak responsif, dan pembaruan halaman publik, katalog, serta halaman detail. |
+Source rilis disiapkan pada branch `redesign/ui-ux-v2` dengan tag `v3.0.8a-uas-final-20261214`.
 
 ## Teknologi
 
-- PHP 8.5 dan Laravel 13 dengan Blade serta Eloquent ORM.
-- SQLite atau MySQL untuk penyimpanan lokal. Suite pengujian standar memakai SQLite dalam memori.
+- PHP 8.5 dan Laravel 13.46 dengan Blade serta Eloquent ORM.
+- MariaDB pada production. SQLite dan MySQL/MariaDB lokal tersedia untuk pengembangan dan pengujian terisolasi.
 - JavaScript, CSS, Tailwind CSS 4, Vite 8, dan npm untuk aset antarmuka.
 - Composer untuk dependensi PHP dan PHPUnit 12 untuk pengujian.
 
@@ -41,6 +42,8 @@ Proyek berada pada tahap progres UAS. Alur persetujuan pengajuan mitra, penetapa
 | `database/` | Migration, factory, dan seeder. |
 | `tests/` | Suite unit, fitur, dan integrasi MySQL terpisah. |
 | `docs/` | Spesifikasi kebutuhan produk dan desain V2. |
+
+Request browser melewati route dan middleware Laravel, lalu controller membaca atau memperbarui model Eloquent. Blade merender tampilan dan Vite membundel aset. Media galeri berada pada disk privat dan disajikan melalui endpoint yang memeriksa visibilitas katalog. OTP memakai SMTP. Bino mengolah pesan lokal dan mengirim fakta katalog terbatas ke provider Gemini saat diaktifkan. [Diagram arsitektur dan relasi data](docs/UAS-FINAL.md#arsitektur)
 
 ## Instalasi lokal
 
@@ -94,7 +97,7 @@ Jalankan Vite pada terminal kedua untuk memuat perubahan aset saat pengembangan.
 npm run dev
 ```
 
-Buka `http://127.0.0.1:8000`. Untuk memakai aset hasil build, jalankan `npm run build` dan gunakan server Laravel. Build dengan cache font kosong memerlukan akses ke penyedia font yang dikonfigurasi pada Vite.
+Buka `http://127.0.0.1:8000`. Untuk memakai aset hasil build, jalankan `npm run build` dan gunakan server Laravel. Build dengan cache font kosong memerlukan akses ke penyedia font yang dikonfigurasi pada Vite. Konfigurasi production tetap dikelola di hosting. Salinan source memakai `.env.example`; integrasi Gemini dan SMTP bersifat opsional di lokal. [Panduan OTP dan SMTP](docs/V2.9A-PARTNER-REGISTRATION.md)
 
 ## Pengujian terisolasi
 

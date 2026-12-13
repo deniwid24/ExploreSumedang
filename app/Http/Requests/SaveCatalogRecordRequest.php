@@ -38,7 +38,6 @@ class SaveCatalogRecordRequest extends FormRequest
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90', 'decimal:0,7'],
             'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180', 'decimal:0,7'],
             'opening_hours' => ['sometimes', 'array:'.implode(',', array_keys(AdminCatalog::DAYS))],
-            'opening_hours.*' => ['nullable', 'string', 'max:120'],
             'status' => ['required', Rule::in(array_keys(AdminCatalog::STATUSES))],
             'photo' => self::photoRules(),
             'photo_alt' => ['nullable', 'string', 'max:255'],
@@ -49,7 +48,7 @@ class SaveCatalogRecordRequest extends FormRequest
             'path' => ['prohibited'],
         ];
 
-        return $rules + ($catalog->destination
+        return $rules + AdminCatalog::openingHourRules() + ($catalog->destination
             ? ['ticket_price' => ['nullable', 'numeric', 'between:0,9999999999.99', 'decimal:0,2']]
             : [
                 'contact_phone' => ['nullable', 'string', 'max:25', 'regex:/\A\+?[0-9][0-9 .()\-]{6,24}\z/'],

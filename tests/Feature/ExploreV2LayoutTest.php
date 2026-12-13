@@ -114,7 +114,7 @@ class ExploreV2LayoutTest extends TestCase
         $identity = $role === 'admin' ? '.es-admin-identity strong' : '.es-workspace__identity';
         $this->assertSame($user->name, $document->querySelector($identity)->textContent);
         $links = $document->querySelectorAll('.es-workspace__navigation a');
-        $this->assertCount($role === 'admin' ? 12 : 5, $links);
+        $this->assertCount($role === 'admin' ? 13 : 5, $links);
         $this->assertSame(route($role.'.dashboard'), $links->item(0)->getAttribute('href'));
         $this->assertSame('page', $links->item(0)->getAttribute('aria-current'));
         if ($role === 'admin') {
@@ -123,6 +123,7 @@ class ExploreV2LayoutTest extends TestCase
             $this->assertSame('Oleh-Oleh', $categoryLinks->item(2)->textContent);
             $this->assertSame(route('admin.umkms.index', ['category' => 'oleh-oleh']), $categoryLinks->item(2)->getAttribute('href'));
             $this->assertSame('Semua UMKM', trim($document->querySelector('.es-admin-nav > a[href="'.route('admin.umkms.index').'"]')->textContent));
+            $this->assertSame('Review Foto Katalog', trim($document->querySelector('.es-admin-nav > a[href="'.route('admin.catalog-photo-reviews.index').'"]')->textContent));
         }
         $logout = $document->querySelector('.es-workspace__menu form');
         $this->assertSame('POST', $logout->getAttribute('method'));

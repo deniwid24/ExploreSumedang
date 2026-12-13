@@ -20,21 +20,56 @@ final readonly class CatalogImportPackage
 
     public static function open(string $folder): self
     {
+        $root = self::root($folder);
+
+        return self::load($root);
+    }
+
+    /** @return array{contents: string, mime: string} */
+    public static function preview(string $folder, string $relative, string $checksum): array
+    {
+        if (! self::isImagePath($relative)) {
+            throw new InvalidArgumentException('Path foto tidak valid.');
+        }
+        $contents = self::read(self::root($folder), $relative, self::MAX_IMAGE_BYTES);
+        if (! hash_equals($checksum, hash('sha256', $contents))) {
+            throw new InvalidArgumentException('Foto tidak cocok dengan checksum review.');
+        }
+
+        return ['contents' => $contents, 'mime' => self::imageMime($relative)];
+    }
+
+    private static function root(string $folder): string
+    {
         if (! preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}\z/', $folder)) {
             throw new InvalidArgumentException('Nama folder paket harus berupa satu nama di disk privat.');
         }
 
         $private = realpath(storage_path('app/private'));
-        $public = realpath(public_path()) ?: public_path();
-        $publicStorage = realpath(storage_path('app/public')) ?: storage_path('app/public');
-        if ($private === false || self::inside($private, $public) || self::inside($private, $publicStorage)) {
+        if ($private === false) {
             throw new InvalidArgumentException('Direktori paket privat tidak tersedia.');
         }
         $root = $private.DIRECTORY_SEPARATOR.$folder;
         if (! is_dir($root) || is_link($root) || realpath($root) !== $root) {
             throw new InvalidArgumentException('Folder paket tidak ditemukan atau bukan direktori privat biasa.');
         }
+        self::assertPrivatePath($root);
 
+        return $root;
+    }
+
+    public static function assertPrivatePath(string $privatePath): void
+    {
+        foreach ([public_path(), public_path('storage'), storage_path('app/public'), config('filesystems.disks.public.root')] as $path) {
+            $publicRoot = is_string($path) ? realpath($path) : false;
+            if ($publicRoot !== false && (self::inside($privatePath, $publicRoot) || self::inside($publicRoot, $privatePath))) {
+                throw new InvalidArgumentException('Folder foto terhubung ke penyimpanan publik.');
+            }
+        }
+    }
+
+    private static function load(string $root): self
+    {
         $manifest = self::read($root, 'manifest.sha256', 256 * 1024);
         $manifestEntries = preg_split('/\r?\n/', rtrim($manifest, "\r\n"));
         if (count($manifestEntries) > 1002) {
@@ -103,7 +138,7 @@ final readonly class CatalogImportPackage
 
     public static function isImagePath(mixed $path): bool
     {
-        return is_string($path) && preg_match(self::IMAGE_PATH, $path) === 1;
+        return is_string($path) && strlen($path) <= 255 && preg_match(self::IMAGE_PATH, $path) === 1;
     }
 
     public static function isList(mixed $list, int $limit): bool
@@ -124,11 +159,7 @@ final readonly class CatalogImportPackage
 
         $path = $manifest['path'];
         $dimensions = @getimagesize($path);
-        $expected = match (strtolower(pathinfo($relative, PATHINFO_EXTENSION))) {
-            'jpg', 'jpeg' => 'image/jpeg',
-            'png' => 'image/png',
-            'webp' => 'image/webp',
-        };
+        $expected = self::imageMime($relative);
         if (! $dimensions || @$mime->file($path) !== $expected || $dimensions['mime'] !== $expected
             || min($dimensions[0], $dimensions[1]) < 1 || max($dimensions[0], $dimensions[1]) > 6000
             || ($asset['width'] ?? null) !== $dimensions[0] || ($asset['height'] ?? null) !== $dimensions[1]
@@ -137,6 +168,15 @@ final readonly class CatalogImportPackage
         }
 
         return ['path' => $path, 'hash' => $manifest['hash'], 'approved' => ($asset['rights_status'] ?? null) === 'approved'];
+    }
+
+    private static function imageMime(string $relative): string
+    {
+        return match (strtolower(pathinfo($relative, PATHINFO_EXTENSION))) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+        };
     }
 
     /** @param  array{path: string, hash: string, approved: bool}  $image */

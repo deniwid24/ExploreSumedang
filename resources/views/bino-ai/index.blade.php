@@ -94,7 +94,7 @@
         <template data-bino-card>
             <article class="es-bino-suggestion">
                 <div class="es-bino-suggestion__media">
-                    <span class="es-bino-suggestion__no-image">Foto belum tersedia</span>
+                    <x-explore.catalog-placeholder data-bino-placeholder />
                     <span class="es-bino-suggestion__category" data-bino-category></span>
                 </div>
                 <div class="es-bino-suggestion__body">

@@ -26,7 +26,7 @@
 @endphp
 
 <article class="es-container es-public-page es-detail">
-    <x-explore.media-gallery :images="$record->images" :name="$record->name" />
+    <x-explore.media-gallery :images="$record->images" :name="$record->name" :category="$isTourism ? 'wisata' : $record->category->slug" />
 
     <div class="es-card es-detail__overview">
         <header class="es-detail__heading">
@@ -163,6 +163,9 @@
                     <li class="es-detail__item es-detail__product">
                         @if($product->photo_path)
                             <img src="{{ route('product-image.show', $product) }}" alt="" loading="lazy">
+                            @if(filled($product->photo_caption))<p>{{ $product->photo_caption }}</p>@endif
+                        @else
+                            <x-explore.catalog-placeholder :category="$record->category->slug" />
                         @endif
                         <h3>{{ $product->name }}</h3>
                         @if(filled($product->description))<p>{{ $product->description }}</p>@endif

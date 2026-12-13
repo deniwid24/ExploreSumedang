@@ -19,11 +19,12 @@ class MySqlVisitorReviewSchemaTest extends MySqlTestCase
         $destination = Destination::factory()->create(['status' => 'published', 'published_at' => now()->subDay()]);
         $business = Umkm::factory()->create(['status' => 'published', 'published_at' => now()->subDay()]);
         $row = ['destination_id' => $destination->id, 'rating' => 2, 'created_at' => now(), 'updated_at' => now()];
+        $checkConstraint = $this->checkConstraintErrorCode();
         $invalid = [
-            [['destination_id' => null], 3819],
-            [['umkm_id' => $business->id], 3819],
-            [['rating' => 6], 3819],
-            [['status' => 'approved'], 3819],
+            [['destination_id' => null], $checkConstraint],
+            [['umkm_id' => $business->id], $checkConstraint],
+            [['rating' => 6], $checkConstraint],
+            [['status' => 'approved'], $checkConstraint],
             [['destination_id' => 0], 1452],
         ];
         foreach ($invalid as [$overrides, $nativeCode]) {

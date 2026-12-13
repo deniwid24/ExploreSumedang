@@ -106,6 +106,7 @@ class PartnerProductController extends Controller
                 $item->fill($request->safe()->except('photo'));
                 if ($path !== null) {
                     $item->photo_path = $path;
+                    $item->photo_caption = null;
                 }
                 abort_unless($record->products()->save($item) !== false, 503);
                 if ($path !== null && AdminCatalogImages::isManagedPath($old)) {

@@ -105,6 +105,20 @@ class PartnerWorkspaceTest extends TestCase
         ], $business->fresh()->opening_hours);
     }
 
+    public function test_partner_schedule_rejects_unknown_days_and_preserves_saved_hours(): void
+    {
+        [$owner, $business] = $this->assignment();
+        $business->update(['opening_hours' => ['monday' => '08:00–17:00']]);
+        $fields = array_replace($this->profile(), [
+            'opening_hours' => ['monday' => str_repeat('a', 121), 'holiday' => 'Tutup'],
+        ]);
+
+        $this->actingAs($owner)->patchJson(route('mitra.profile.update', $business), $fields)
+            ->assertUnprocessable()->assertJsonValidationErrors(['opening_hours', 'opening_hours.monday']);
+
+        $this->assertSame(['monday' => '08:00–17:00'], $business->fresh()->opening_hours);
+    }
+
     public function test_product_crud_and_public_media_respect_both_publication_layers_and_availability(): void
     {
         Storage::fake('local');

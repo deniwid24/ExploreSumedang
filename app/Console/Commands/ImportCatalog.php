@@ -16,7 +16,7 @@ class ImportCatalog extends Command
         {--destination-category= : Slug kategori wisata yang telah disetujui}
         {--bungkeng-category= : Kategori utama Tahu Bungkeng (kuliner atau oleh-oleh)}
         {--update-draft=* : Source ID draf yang boleh diperbarui}
-        {--copy-approved-photos : Salin foto yang telah diperiksa haknya ke disk privat}
+        {--copy-approved-photos : Opsi lama. Pemasangan foto kini melalui app:review-catalog-photos}
         {--apply : Terapkan rencana yang telah disetujui}
         {--approve= : Kode persetujuan dari dry run dengan opsi yang sama}
         {--json : Tampilkan laporan JSON tanpa kontak atau isi sumber}';
@@ -50,7 +50,7 @@ class ImportCatalog extends Command
 
             return self::INVALID;
         } catch (Throwable) {
-            $this->error('Import gagal. Periksa status database dan unggahan batch sebelum mengulang.');
+            $this->error('Import gagal. Periksa status database batch sebelum mengulang.');
 
             return self::FAILURE;
         }

@@ -18,9 +18,9 @@ use Throwable;
 class BinoAiController extends Controller
 {
     public const CATALOG_TOPICS = [
-        ['food', 'Tahu Renyah Legendaris', 'tahu'],
-        ['nature', 'Wisata Alam Citengah', 'Citengah'],
-        ['craft', 'Sentra Anyaman Bambu', 'anyaman'],
+        ['food', 'Kuliner Tahu', 'tahu'],
+        ['nature', 'Wisata di Citengah', 'Citengah'],
+        ['craft', 'Kerajinan Anyaman', 'anyaman'],
         ['souvenir', 'Oleh-Oleh Khas', 'oleh-oleh'],
     ];
 

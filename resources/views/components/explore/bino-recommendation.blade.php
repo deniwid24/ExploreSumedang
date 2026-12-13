@@ -12,7 +12,7 @@
         @if($card['image'] ?? null)
             <img src="{{ $card['image']['url'] }}" alt="{{ $card['image']['alt'] }}" loading="lazy">
         @else
-            <span class="es-bino-suggestion__no-image">Foto belum tersedia</span>
+            <x-explore.catalog-placeholder :category="$culinary ? 'kuliner' : 'wisata'" />
         @endif
         <span class="es-bino-suggestion__category">{{ $card['category'] ?? $label }}</span>
         @if(($card['location'] ?? null) || $ratingLabel)

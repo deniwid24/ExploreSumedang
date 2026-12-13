@@ -82,8 +82,7 @@
 
 .es-v2 .es-media-gallery__image { position: relative; display: block; }
 
-.es-v2 .es-media-gallery__image::after,
-.es-v2 .es-media-gallery__placeholder::before {
+.es-v2 .es-media-gallery__image::after {
     position: absolute;
     inset: 0;
     border-radius: inherit;
@@ -106,19 +105,7 @@
     font-size: 14px;
 }
 
-.es-v2 .es-media-gallery__placeholder {
-    position: relative;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    gap: 8px;
-    padding: 16px;
-    background: #e5eeff;
-    text-align: center;
-}
-
-.es-v2 .es-media-gallery__placeholder > * { position: relative; }
-.es-v2 .es-media-gallery__placeholder svg { inline-size: 64px; }
+.es-v2 .es-media-gallery__placeholder > img { inline-size: 4rem; block-size: 4rem; }
 
 .es-v2 .es-media-gallery__controls { position: absolute; inset: 0; pointer-events: none; }
 
@@ -394,6 +381,7 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 .es-v2 .es-detail__item-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; margin-block-start: 12px; }
 .es-v2 .es-detail__item { border: 1px solid var(--es-detail-line); border-radius: 16px; background: white; box-shadow: var(--es-detail-shadow); }
 .es-v2 .es-detail__item > div { aspect-ratio: 4 / 3; border-radius: 15px 15px 0 0; background: var(--es-detail-pale); }
+.es-v2 .es-detail__item > .es-catalog-placeholder { background: var(--es-catalog-placeholder-bg, var(--es-detail-pale)); }
 .es-v2 .es-detail__item h3 { padding: 12px; font-size: 16px; line-height: 24px; }
 .es-v2 .es-detail__panel { border-radius: 16px; background: white; padding: var(--es-detail-card-padding); box-shadow: var(--es-detail-shadow); }
 .es-v2 .es-detail__empty { display: grid; gap: 4px; padding-block: 12px; font-size: 14px; line-height: 20px; }
@@ -649,6 +637,7 @@ html.es-drawer-open .es-v2.es-detail-docked .es-detail-scrollport { overflow: hi
 }
 
 .es-v2 .es-bino-suggestion__media > img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.es-v2 .es-bino-suggestion__media > .es-catalog-placeholder { position: absolute; inset: 0; }
 .es-v2 .es-bino-suggestion__media:has(> img)::after {
     position: absolute;
     inset: 0;

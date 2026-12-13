@@ -23,10 +23,14 @@ final readonly class BinoQuery
         'jam', 'operasional', 'operasionalnya', 'buka', 'bukanya', 'tutup', 'hari', 'rating', 'ratingnya', 'bintang', 'ulasan', 'fasilitas', 'estimasi',
         'harganya', 'tiketnya', 'lokasinya', 'alamatnya', 'menu', 'menunya',
         'sekarang', 'hari', 'ini', 'besok', 'berapa', 'lama', 'perjalanan',
+        'berdasarkan', 'berikan', 'beritahu', 'begitu', 'bisakah', 'cerita', 'ceritakan', 'data', 'detail', 'exploresumedang',
+        'info', 'informasi', 'informasinya', 'ingin', 'jelaskan', 'katalog', 'ketahui', 'mengenai', 'menurut', 'perlu', 'secara',
+        'sebutkan', 'singkat', 'tercatat', 'tersedia',
     ];
 
     /** @param list<string> $terms
      * @param  list<string>  $previousIds
+     * @param  list<string>  $typoTerms
      */
     public function __construct(
         public ?string $category,
@@ -37,12 +41,13 @@ final readonly class BinoQuery
         public array $previousIds,
         public bool $unsupported,
         public bool $followUp,
+        public array $typoTerms = [],
     ) {}
 
     /** @param array{category: ?string, budget: ?int, rating: ?float, ids: list<string>}|null $previous */
     public static function from(string $message, ?array $previous): self
     {
-        $text = mb_strtolower($message);
+        $text = preg_replace('~https?://\S+|\S+@\S+~u', ' ', mb_strtolower($message));
         $unsupported = preg_match('/\b(?:penginapan|hotel|resor|jasa lokal)\b/u', $text) === 1;
         $focus = match (true) {
             preg_match('/\b(?:fasilitas|berapa lama|estimasi|status buka|buka sekarang|buka hari ini|masih buka)\b/u', $text) === 1 => 'unverified',
@@ -66,9 +71,12 @@ final readonly class BinoQuery
             || preg_match('/\b([1-5](?:[.,][0-9])?)\s*bintang\b/u', $text, $found)) {
             $rating = min(5.0, (float) str_replace(',', '.', $found[1]));
         }
-        $text = preg_replace('~https?://\S+|\S+@\S+~u', ' ', $text);
         $words = preg_split('/[^\pL]+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
         $terms = array_slice(array_values(array_unique(array_filter($words, static fn (string $word): bool => mb_strlen($word) >= 2 && mb_strlen($word) <= 40 && ! in_array($word, self::STOP_WORDS, true)))), 0, 6);
+        $namePart = preg_split('/\b(?:di|dekat|sekitar|kecamatan)\b/u', $text, 2)[0];
+        $nameWords = preg_split('/[^\pL]+/u', $namePart, -1, PREG_SPLIT_NO_EMPTY);
+        $typoTerms = array_values(array_filter($terms, static fn (string $term): bool => preg_match('/\A[a-z]{4,40}\z/', $term) === 1
+            && in_array($term, $nameWords, true)));
         $reuse = $previous !== null && $category === null
             && ($terms === [] || preg_match('/\A\s*(?:yang|kalau|di|dekat|sekitar)\b/u', $text) === 1);
         $sameCandidates = $reuse && $terms === [] && $budget === null && $rating === null && ! preg_match('/\blain\b/u', $text);
@@ -77,7 +85,7 @@ final readonly class BinoQuery
             $category ?? ($reuse ? $previous['category'] : null),
             $budget ?? ($reuse ? $previous['budget'] : null),
             $rating ?? ($reuse ? $previous['rating'] : null),
-            $focus, $terms, $sameCandidates ? $previous['ids'] : [], $unsupported, $reuse,
+            $focus, $terms, $sameCandidates ? $previous['ids'] : [], $unsupported, $reuse, $typoTerms,
         );
     }
 

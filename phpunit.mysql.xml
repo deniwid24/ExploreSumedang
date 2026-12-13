@@ -12,6 +12,8 @@
             <file>tests/MySql/ExploreMySqlSchemaTest.php</file>
             <file>tests/MySql/MySqlAuthenticationTest.php</file>
             <file>tests/MySql/MySqlAdminCatalogTest.php</file>
+            <file>tests/MySql/MySqlCatalogPhotoReviewTest.php</file>
+            <file>tests/MySql/MySqlCatalogPublicationTest.php</file>
             <file>tests/MySql/MySqlPartnerReviewTest.php</file>
             <file>tests/MySql/MySqlPartnerWorkspaceTest.php</file>
             <file>tests/MySql/MySqlVisitorReviewTest.php</file>

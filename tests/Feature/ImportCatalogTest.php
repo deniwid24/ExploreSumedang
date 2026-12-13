@@ -33,7 +33,7 @@ class ImportCatalogTest extends TestCase
 
         $this->assertSame('dry-run', $report['mode']);
         $this->assertSame(1, $report['counts']['kuliner']['record']['created']);
-        $this->assertSame(1, $report['counts']['kuliner']['photo']['created']);
+        $this->assertSame(1, $report['counts']['kuliner']['photo']['skipped']);
         $this->assertDatabaseCount('umkms', 0);
         $this->assertSame($before, Storage::disk('local')->allFiles());
     }
@@ -194,22 +194,22 @@ class ImportCatalogTest extends TestCase
         $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
-    public function test_approved_photos_are_private_and_drafts_are_excluded_from_web_and_bino(): void
+    public function test_manifest_approval_cannot_attach_photos_and_drafts_are_excluded_from_web_and_bino(): void
     {
         Category::factory()->create(['type' => 'umkm', 'slug' => 'kuliner']);
         $photo = 'images/approved.png';
         $this->package([$this->business(['images' => [$photo], 'menu_items' => [$this->menu(['image' => $photo])]])], [$photo => $this->png()]);
 
-        $this->apply(['--copy-approved-photos' => true]);
+        $report = $this->apply(['--copy-approved-photos' => true]);
 
         $record = Umkm::sole();
-        $image = $record->images()->sole();
         $product = $record->products()->sole();
-        $this->assertSame('local', $image->disk);
-        Storage::disk('local')->assertExists([$image->path, $product->photo_path]);
+        $this->assertSame(2, $report['counts']['kuliner']['photo']['skipped']);
+        $this->assertDatabaseCount('umkm_images', 0);
+        $this->assertNull($product->photo_path);
+        $this->assertSame([], Storage::disk('local')->allFiles('catalog-uploads'));
         $this->assertSame([], Storage::disk('public')->allFiles());
         $this->get(route('umkm.show', $record->slug))->assertNotFound();
-        $this->get(route('catalog-image.show', ['umkm', $image]))->assertNotFound();
         $this->get(route('product-image.show', $product))->assertNotFound();
         $this->assertFalse(app(BinoCatalog::class)->businesses()->exists());
     }

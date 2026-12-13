@@ -76,13 +76,23 @@ if (page && form) {
             if (detailUrl) link.href = detailUrl;
             else link.remove();
 
+            const placeholder = fragment.querySelector('[data-bino-placeholder]');
             const photo = item.image?.url ? safeUrl(item.image.url) : null;
             if (photo) {
                 const img = document.createElement('img');
                 img.src = photo;
                 img.alt = item.image.alt || '';
                 img.loading = 'lazy';
-                fragment.querySelector('.es-bino-suggestion__no-image').replaceWith(img);
+                img.addEventListener('error', () => img.replaceWith(placeholder), { once: true });
+                placeholder.replaceWith(img);
+            }
+
+            const category = item.id.startsWith('wisata:') ? 'wisata' : item.category.toLowerCase();
+            const icon = new Map([['wisata', 'nature'], ['kuliner', 'food'], ['kerajinan', 'craft'], ['oleh-oleh', 'souvenir']]).get(category);
+            if (icon) {
+                const illustration = placeholder.querySelector('img');
+                illustration.src = new URL(`${icon}.svg`, illustration.src).href;
+                placeholder.dataset.catalogIcon = icon;
             }
 
             const facts = fragment.querySelector('[data-bino-facts]');

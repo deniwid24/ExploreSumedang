@@ -37,7 +37,7 @@ final class AdminCatalogImages
         return $path;
     }
 
-    public function attach(Destination|Umkm $record, string $path, ?string $alt): void
+    public function attach(Destination|Umkm $record, string $path, ?string $alt, ?string $caption = null): void
     {
         $images = $record->images();
         $position = ($images->max('sort_order') ?? -1) + 1;
@@ -45,7 +45,7 @@ final class AdminCatalogImages
             throw ValidationException::withMessages(['photo' => 'Hapus foto sebelum menambah foto baru. Galeri menampung maksimal 12 foto.']);
         }
 
-        $image = $images->create(['disk' => 'local', 'path' => $path, 'alt_text' => $alt, 'sort_order' => $position]);
+        $image = $images->create(['disk' => 'local', 'path' => $path, 'alt_text' => $alt, 'caption' => $caption, 'sort_order' => $position]);
         abort_unless($image->exists, 503);
     }
 

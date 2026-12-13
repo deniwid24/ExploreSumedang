@@ -27,6 +27,93 @@ class BinoAiChatTest extends TestCase
 
     private const PREVIEW_KEY = 'local-preview-fixture-key';
 
+    #[TestWith(['Curug Gorobog'])]
+    #[TestWith(['Gorobog'])]
+    #[TestWith(['Ceritakan tentang Curug Gorobog'])]
+    #[TestWith(['Tolong jelaskan secara singkat apa yang perlu saya ketahui tentang Curug Gorobog berdasarkan informasi dari katalog ExploreSumedang.'])]
+    #[TestWith(['Ceritakan tentang Curug Gorobg'])]
+    public function test_natural_and_direct_searches_find_the_named_destination(string $message): void
+    {
+        config(['bino.enabled' => false]);
+        Http::preventStrayRequests();
+        $destination = $this->destination(['name' => 'Curug Gorobog']);
+        $this->destination(['name' => 'Curug Cigorobog']);
+        $this->destination(['name' => 'Curug Cinulang']);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => $message])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonPath('cards.0.id', 'wisata:'.$destination->id);
+        Http::assertNothingSent();
+    }
+
+    public function test_natural_catalog_recommendation_sends_only_public_culinary_candidates(): void
+    {
+        $this->enableProvider();
+        $business = $this->culinary(['name' => 'NOMA SPACE', 'contact_phone' => '081234567890']);
+        $this->culinary(['name' => 'Kafe Draf', 'status' => 'draft']);
+        $this->culinary(['name' => 'Kafe Demo', 'slug' => 'demo-umkm-kafe']);
+        $this->destination();
+        $candidate = 'umkm:'.$business->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasikan tempat kuliner di Sumedang berdasarkan katalog'])
+            ->assertOk()->assertJsonPath('source', 'gemini')->assertJsonCount(1, 'cards')->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSent(function (Request $request) use ($candidate): bool {
+            $context = json_decode($request->data()['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame('kuliner', $context['category']);
+            $this->assertSame([$candidate], array_column($context['candidates'], 'id'));
+            $this->assertStringNotContainsString('081234567890', $request->body());
+
+            return true;
+        });
+    }
+
+    public function test_typo_and_natural_follow_up_keep_catalog_filters(): void
+    {
+        $this->enableProvider();
+        $business = $this->culinary(['name' => 'NOMA SPACE', 'district' => 'Cimalaka', 'opening_hours' => ['monday' => '09:00-17:00']]);
+        $wrongDistrict = $this->culinary(['name' => 'Noma Space Baru', 'district' => 'Tanjungsari']);
+        $lowRating = $this->culinary(['name' => 'Noma Space Kopi', 'district' => 'Cimalaka']);
+        $overBudget = $this->culinary(['name' => 'Noma Space Rasa', 'district' => 'Cimalaka']);
+        $this->destination(['name' => 'Noma Space', 'district' => 'Cimalaka', 'ticket_price' => 10000]);
+        foreach ([[$business, 5, 20000], [$wrongDistrict, 5, 20000], [$lowRating, 3, 20000], [$overBudget, 5, 60000]] as [$record, $rating, $price]) {
+            VisitorReview::factory()->approved()->for($record)->create(['rating' => $rating]);
+            UmkmProduct::factory()->for($record)->create(['status' => 'published', 'price_rupiah' => $price, 'is_available' => true]);
+        }
+        $candidate = 'umkm:'.$business->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+        $this->withCookie(config('session.cookie'), Str::random(40))->withCredentials();
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Tolong carikan kuliner Noma Spcae di Cimalaka, rating minimal 4 dan anggaran Rp50.000'])
+            ->assertOk()->assertJsonPath('source', 'gemini')->assertJsonPath('cards.0.id', $candidate);
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Kalau begitu, bisa jelaskan jam bukanya berdasarkan katalog?'])
+            ->assertOk()->assertJsonPath('source', 'gemini')->assertJsonPath('cards.0.id', $candidate)
+            ->assertJsonPath('cards.0.hours.Senin', '09:00-17:00');
+
+        $contexts = Http::recorded()->map(static fn (array $pair): array => json_decode(
+            $pair[0]->data()['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR,
+        ));
+        $this->assertSame([false, true], $contexts->pluck('follow_up')->all());
+        foreach ($contexts as $context) {
+            $this->assertSame([$candidate], array_column($context['candidates'], 'id'));
+            $this->assertSame('kuliner', $context['category']);
+            $this->assertSame(50000, $context['maximum_rupiah']);
+            $this->assertSame(4, $context['minimum_rating']);
+        }
+    }
+
+    public function test_typo_lookup_skips_drafts_and_demo_records_and_requires_the_requested_district(): void
+    {
+        $this->enableProvider();
+        $this->destination(['name' => 'Curug Gorobog', 'district' => 'Cimalaka', 'status' => 'draft']);
+        $this->destination(['name' => 'Curug Gorobog Demo', 'district' => 'Cimalaka', 'slug' => 'demo-curug-gorobog']);
+        $this->destination(['name' => 'Curug Gorobog Lain', 'district' => 'Tanjungsari']);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Ceritakan tentang Curug Gorobg di Cimalaka'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonCount(0, 'cards');
+        Http::assertNothingSent();
+    }
+
     public function test_catalog_budget_distinguishes_free_tickets_from_unknown_and_filters_publication(): void
     {
         config(['bino.enabled' => false]);

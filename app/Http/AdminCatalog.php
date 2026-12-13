@@ -70,6 +70,17 @@ final readonly class AdminCatalog
         return '%'.strtr($text, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
     }
 
+    /** @return array<string, list<string>> */
+    public static function openingHourRules(): array
+    {
+        $rules = [];
+        foreach (array_keys(self::DAYS) as $day) {
+            $rules['opening_hours.'.$day] = ['nullable', 'string', 'max:120'];
+        }
+
+        return $rules;
+    }
+
     public static function openingHoursText(mixed $hours): ?string
     {
         return match (true) {

@@ -106,24 +106,37 @@ final readonly class BinoCatalog
      */
     private function records(BinoQuery $query, array $ids, bool $images = false): Collection
     {
+        $exact = $this->candidates($query, $ids, $images, allowTypo: false);
+
+        return $exact->isEmpty() && ($query->typoTerms ?? []) !== []
+            ? $this->candidates($query, $ids, $images, allowTypo: true)
+            : $exact;
+    }
+
+    /** @param list<string> $ids
+     * @return Collection<string, Destination|Umkm>
+     */
+    private function candidates(BinoQuery $query, array $ids, bool $images, bool $allowTypo): Collection
+    {
         $destinations = $query->category === null || $query->category === 'wisata'
-            ? $this->find($this->destinations(), $query, 'wisata', $ids, $images)
+            ? $this->find($this->destinations(), $query, 'wisata', $ids, $images, $allowTypo)
             : collect();
         $businesses = $query->category !== 'wisata'
-            ? $this->find($this->businesses(), $query, 'umkm', $ids, $images)
+            ? $this->find($this->businesses(), $query, 'umkm', $ids, $images, $allowTypo)
             : collect();
 
         return collect([
             ...$destinations->take(3)->all(), ...$businesses->take(3)->all(),
             ...$destinations->slice(3)->all(), ...$businesses->slice(3)->all(),
-        ])->take(6)->keyBy(fn (Destination|Umkm $record): string => ($record instanceof Destination ? 'wisata:' : 'umkm:').$record->getKey());
+        ])->sortByDesc('bino_name_rank')->take(6)
+            ->keyBy(fn (Destination|Umkm $record): string => ($record instanceof Destination ? 'wisata:' : 'umkm:').$record->getKey());
     }
 
     /** @param Builder<Destination>|Builder<Umkm> $records
      * @param  list<string>  $ids
      * @return Collection<int, Destination|Umkm>
      */
-    private function find(Builder $records, BinoQuery $query, string $type, array $ids, bool $images): Collection
+    private function find(Builder $records, BinoQuery $query, string $type, array $ids, bool $images, bool $allowTypo): Collection
     {
         $tourism = $type === 'wisata';
         $table = $records->getModel()->getTable();
@@ -154,19 +167,12 @@ final readonly class BinoCatalog
             $average = VisitorReview::query()->approved()->whereColumn($foreignKey, $table.'.id')->selectRaw('avg(rating)');
             $records->whereRaw('('.$average->toSql().') >= CAST(? AS DECIMAL(5, 2))', [...$average->getBindings(), $query->rating]);
         }
-        foreach ($query->terms as $term) {
-            $like = AdminCatalog::literalSearch($term);
-            $records->where(function (Builder $matches) use ($like, $tourism, $query): void {
-                $matches->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("lower(district) LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("lower(address) LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereRaw("lower(summary) LIKE ? ESCAPE '!'", [$like])
-                    ->orWhereHas('category', fn (Builder $category) => $category->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like]));
-                if (! $tourism) {
-                    $matches->orWhereHas('products', fn (Builder $items) => $this->availableMenu($items, $query)
-                        ->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like]));
-                }
-            });
+        if ($allowTypo) {
+            $records->whereKey($this->typoIds($records, $query, $tourism));
+        } else {
+            foreach ($query->terms as $term) {
+                $this->matchTerm($records, $query, $tourism, $term);
+            }
         }
         if (! $tourism) {
             $records->with(['products' => function ($items) use ($query): void {
@@ -179,7 +185,86 @@ final readonly class BinoCatalog
             }]);
         }
 
-        return $this->public->withRatings($records->select($columns))->latest('published_at')->latest('id')->limit(6)->get();
+        $records->select($columns);
+        if ($query->terms !== []) {
+            $phrase = implode(' ', $query->terms);
+            $records->selectRaw(<<<'SQL'
+                case
+                    when lower(name) = ? then 3
+                    when lower(name) LIKE ? ESCAPE '!' or lower(name) LIKE ? ESCAPE '!' or lower(name) LIKE ? ESCAPE '!' then 2
+                    when lower(name) LIKE ? ESCAPE '!' then 1
+                    else 0
+                end as bino_name_rank
+                SQL, [$phrase, $phrase.' %', '% '.$phrase, '% '.$phrase.' %', AdminCatalog::literalSearch($phrase)])
+                ->orderByDesc('bino_name_rank');
+        }
+
+        return $this->public->withRatings($records)->latest('published_at')->latest('id')->limit(6)->get();
+    }
+
+    /** @param Builder<Destination>|Builder<Umkm> $records */
+    private function matchTerm(Builder $records, BinoQuery $query, bool $tourism, string $term): void
+    {
+        $like = AdminCatalog::literalSearch($term);
+        $records->where(function (Builder $matches) use ($like, $tourism, $query): void {
+            $matches->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("lower(district) LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("lower(address) LIKE ? ESCAPE '!'", [$like])
+                ->orWhereRaw("lower(summary) LIKE ? ESCAPE '!'", [$like])
+                ->orWhereHas('category', fn (Builder $category) => $category->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like]));
+            if (! $tourism) {
+                $matches->orWhereHas('products', fn (Builder $items) => $this->availableMenu($items, $query)
+                    ->whereRaw("lower(name) LIKE ? ESCAPE '!'", [$like]));
+            }
+        });
+    }
+
+    /** @param Builder<Destination>|Builder<Umkm> $records
+     * @return list<int>
+     */
+    private function typoIds(Builder $records, BinoQuery $query, bool $tourism): array
+    {
+        $ids = [];
+        foreach ($query->typoTerms as $typo) {
+            $matches = clone $records;
+            foreach (array_diff($query->terms, [$typo]) as $term) {
+                $this->matchTerm($matches, $query, $tourism, $term);
+            }
+            if (strlen($typo) >= 5) {
+                // One edit leaves at least one of these two-letter fragments intact.
+                $matches->where(fn (Builder $names) => $names
+                    ->whereRaw("lower(name) LIKE ? ESCAPE '!'", [AdminCatalog::literalSearch(substr($typo, 0, 2))])
+                    ->orWhereRaw("lower(name) LIKE ? ESCAPE '!'", [AdminCatalog::literalSearch(substr($typo, -2))]));
+            }
+            $matchingIds = $matches->select(['id', 'name'])->latest('published_at')->latest('id')->toBase()->lazy(100)
+                ->filter(fn (\stdClass $record): bool => $this->nameMatchesTypo($record->name, $typo))
+                ->take(6)->pluck('id')->all();
+            $ids = [...$ids, ...$matchingIds];
+        }
+
+        return array_values(array_unique($ids));
+    }
+
+    private function nameMatchesTypo(string $name, string $term): bool
+    {
+        $words = preg_split('/[^\pL]+/u', mb_strtolower($name), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($words as $word) {
+            if (levenshtein($term, $word) === 1) {
+                return true;
+            }
+            if (strlen($word) === strlen($term) && $word !== $term) {
+                for ($index = 0; $index < strlen($term) - 1; $index++) {
+                    if ($term[$index] !== $word[$index]) {
+                        if (substr_replace($term, $term[$index + 1].$term[$index], $index, 2) === $word) {
+                            return true;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @param Builder<UmkmProduct> $items

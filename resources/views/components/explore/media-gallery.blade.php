@@ -1,4 +1,4 @@
-@props(['images', 'name'])
+@props(['images', 'name', 'category' => null])
 
 @php
     $photos = $images->map(fn ($image) => [
@@ -20,10 +20,7 @@
             @endif
         </figure>
     @empty
-        <div class="es-media-gallery__placeholder">
-            <x-explore.landscape />
-            <p>Foto belum tersedia</p>
-        </div>
+        <x-explore.catalog-placeholder :$category class="es-media-gallery__placeholder" />
     @endforelse
 
     @if($photos->count() > 1)

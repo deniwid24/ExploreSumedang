@@ -3,25 +3,19 @@
 namespace App;
 
 use App\Http\AdminCatalog;
-use App\Http\AdminCatalogImages;
 use App\Http\PublicCatalog;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Umkm;
 use App\Models\UmkmProduct;
 use DomainException;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use RuntimeException;
-use Throwable;
 
 final class CatalogImport
 {
-    public function __construct(private AdminCatalogImages $images) {}
-
     /** @param list<string> $updateSources */
     public function run(CatalogImportPackage $package, ?string $destinationCategory, ?string $bungkengCategory, array $updateSources, bool $copyPhotos, ?string $approval): array
     {
@@ -29,30 +23,16 @@ final class CatalogImport
             return $this->plan($package, $destinationCategory, $bungkengCategory, $updateSources, $copyPhotos, false);
         }
 
-        $written = [];
-        $readyToCommit = false;
-        try {
-            return DB::transaction(function () use ($package, $destinationCategory, $bungkengCategory, $updateSources, $copyPhotos, $approval, &$written, &$readyToCommit): array {
-                $plan = $this->plan($package, $destinationCategory, $bungkengCategory, $updateSources, $copyPhotos, true);
-                if (! hash_equals($plan['approval'], $approval)) {
-                    throw new DomainException('Rencana berubah atau persetujuan salah. Jalankan dry run lagi.');
-                }
-
-                $plan['applied'] = $this->persist($plan['changes'], $written);
-                $readyToCommit = true;
-
-                return $plan;
-            });
-        } catch (Throwable $error) {
-            if ($readyToCommit) {
-                throw new RuntimeException('Hasil commit perlu diperiksa sebelum menghapus file.', previous: $error);
-            }
-            foreach ($written as $path) {
-                $this->images->deleteFile($path);
+        return DB::transaction(function () use ($package, $destinationCategory, $bungkengCategory, $updateSources, $copyPhotos, $approval): array {
+            $plan = $this->plan($package, $destinationCategory, $bungkengCategory, $updateSources, $copyPhotos, true);
+            if (! hash_equals($plan['approval'], $approval)) {
+                throw new DomainException('Rencana berubah atau persetujuan salah. Jalankan dry run lagi.');
             }
 
-            throw $error;
-        }
+            $plan['applied'] = $this->persist($plan['changes']);
+
+            return $plan;
+        });
     }
 
     /** @param list<string> $updateSources */
@@ -145,12 +125,8 @@ final class CatalogImport
             }
 
             $canWrite = in_array($status, ['created', 'updated'], true) || $existing !== null;
-            $photos = [];
             foreach (array_unique(array_filter($row['images'] ?? [], CatalogImportPackage::isImagePath(...))) as $path) {
-                $image = $this->photo($package, $reports, $row, $path, $copyPhotos && $status === 'created' && count($photos) < 12);
-                if ($image !== null) {
-                    $photos[] = $image;
-                }
+                $this->reportPhoto($package, $reports, $row, $path);
             }
             foreach ($row['images'] ?? [] as $path) {
                 if (! CatalogImportPackage::isImagePath($path)) {
@@ -158,7 +134,7 @@ final class CatalogImport
                 }
             }
 
-            $products = $this->products($package, $reports, $row, $destination, $canWrite, $existing, $copyPhotos);
+            $products = $this->products($package, $reports, $row, $destination, $canWrite, $existing);
             if ($existing !== null && $status === 'skipped' && $products !== []) {
                 $status = 'updated';
                 $problems = [];
@@ -170,7 +146,7 @@ final class CatalogImport
             if (in_array($status, ['created', 'updated'], true)) {
                 $changes[] = [
                     'source' => $source, 'destination' => $destination, 'id' => $existing?->id,
-                    'before' => $existing?->getRawOriginal(), 'attributes' => $attributes, 'photos' => $photos, 'products' => $products,
+                    'before' => $existing?->getRawOriginal(), 'attributes' => $attributes, 'products' => $products,
                 ];
             }
         }
@@ -247,8 +223,7 @@ final class CatalogImport
             'latitude' => 'nullable|required_with:longitude|numeric|between:-90,90|decimal:0,7',
             'longitude' => 'nullable|required_with:latitude|numeric|between:-180,180|decimal:0,7',
             'opening_hours' => 'nullable|array:'.implode(',', array_keys(AdminCatalog::DAYS)),
-            'opening_hours.*' => 'nullable|string|max:120',
-        ];
+        ] + AdminCatalog::openingHourRules();
         if ($destination) {
             $rules['ticket_price'] = 'nullable|numeric|between:0,9999999999.99|decimal:0,2';
         }
@@ -292,7 +267,7 @@ final class CatalogImport
     }
 
     /** @param  array<string, mixed>  $row */
-    private function products(CatalogImportPackage $package, array &$reports, array $row, bool $destination, bool $canWrite, Destination|Umkm|null $existing, bool $copyPhotos): array
+    private function products(CatalogImportPackage $package, array &$reports, array $row, bool $destination, bool $canWrite, Destination|Umkm|null $existing): array
     {
         $seen = $existing instanceof Umkm ? $existing->products()->pluck('name')->map($this->normalize(...))->all() : [];
         $products = [];
@@ -325,29 +300,28 @@ final class CatalogImport
                 }
             }
             $reports[] = $this->item($row['category_source'], $source, 'product', $status, $issues);
-            $photo = isset($product['image']) ? $this->photo($package, $reports, ['source_id' => $source, 'category_source' => $row['category_source']], $product['image'], $copyPhotos && $status === 'created') : null;
+            if (isset($product['image'])) {
+                $this->reportPhoto($package, $reports, ['source_id' => $source, 'category_source' => $row['category_source']], $product['image']);
+            }
             if ($status === 'created') {
-                $products[] = ['attributes' => $attributes, 'photo' => $photo];
+                $products[] = $attributes;
             }
         }
 
         return $products;
     }
 
-    private function photo(CatalogImportPackage $package, array &$reports, array $row, mixed $path, bool $mayCopy): ?array
+    private function reportPhoto(CatalogImportPackage $package, array &$reports, array $row, mixed $path): void
     {
         $image = CatalogImportPackage::isImagePath($path) ? ($package->images[$path] ?? []) : [];
         [$status, $reason] = match (true) {
             isset($image['problem']) => ['invalid', $image['problem']],
             ! isset($image['path']) => ['invalid', 'path_atau_metadata_foto_tidak_valid'],
             ! $image['approved'] => ['skipped', 'hak_foto_belum_disetujui'],
-            ! $mayCopy => ['skipped', 'salin_foto_tidak_dipilih_induk_tidak_layak_atau_galeri_penuh'],
-            default => ['created', 'salin_ke_disk_privat'],
+            default => ['skipped', 'perlu_review_foto_admin'],
         };
         $report = $this->item($row['category_source'], $row['source_id'], 'photo', $status, [$reason]);
         $reports[] = $report + (CatalogImportPackage::isImagePath($path) ? ['asset' => $path] : []);
-
-        return $status === 'created' ? $image : null;
     }
 
     private function sameIdentity(Destination|Umkm $record, array $attributes): bool
@@ -371,10 +345,9 @@ final class CatalogImport
 
     /**
      * @param  list<array<string, mixed>>  $changes
-     * @param  list<string>  $written
      * @return list<array<string, mixed>>
      */
-    private function persist(array $changes, array &$written): array
+    private function persist(array $changes): array
     {
         $applied = [];
         foreach ($changes as $change) {
@@ -384,51 +357,18 @@ final class CatalogImport
             if (! $record->save()) {
                 throw new RuntimeException('Data katalog tidak dapat disimpan.');
             }
-            $attachments = [];
-            foreach ($change['photos'] as $photo) {
-                $path = $this->storePhoto($photo, $written);
-                $this->images->attach($record, $path, null);
-                $attachments[] = $path;
-            }
             $productIds = [];
-            foreach ($change['products'] as $data) {
-                $item = $record->products()->make($data['attributes']);
-                if ($data['photo'] !== null) {
-                    $item->photo_path = $this->storePhoto($data['photo'], $written);
-                    $attachments[] = $item->photo_path;
-                }
+            foreach ($change['products'] as $attributes) {
+                $item = $record->products()->make($attributes);
                 if (! $item->save()) {
                     throw new RuntimeException('Produk tidak dapat disimpan.');
                 }
                 $productIds[] = $item->id;
             }
             $applied[] = ['source' => $change['source'], 'table' => $record->getTable(), 'id' => $record->id,
-                'status' => $change['id'] === null ? 'created' : 'updated', 'product_ids' => $productIds, 'private_paths' => $attachments];
+                'status' => $change['id'] === null ? 'created' : 'updated', 'product_ids' => $productIds, 'private_paths' => []];
         }
 
         return $applied;
-    }
-
-    /** @param array{path: string, hash: string, approved: bool} $image
-     * @param  list<string>  $written
-     */
-    private function storePhoto(array $image, array &$written): string
-    {
-        CatalogImportPackage::assertUnchangedImage($image);
-        $disk = Storage::disk('local');
-        $root = realpath(storage_path('app/private'));
-        $uploadDir = $disk->path('catalog-uploads');
-        if ($root === false || realpath($disk->path('')) !== $root || is_link($uploadDir)
-            || (is_dir($uploadDir) && realpath($uploadDir) !== $root.DIRECTORY_SEPARATOR.'catalog-uploads')) {
-            throw new RuntimeException('Disk unggahan privat tidak aman.');
-        }
-
-        $path = $this->images->store(new UploadedFile($image['path'], basename($image['path']), test: true));
-        $written[] = $path;
-        if (@hash_file('sha256', $disk->path($path)) !== $image['hash']) {
-            throw new RuntimeException('Checksum salinan foto privat tidak cocok.');
-        }
-
-        return $path;
     }
 }

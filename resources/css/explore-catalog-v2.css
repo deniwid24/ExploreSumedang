@@ -250,22 +250,30 @@
     color: var(--es-text);
 }
 
-.es-v2 .es-catalog-card__placeholder {
+.es-v2 .es-catalog-placeholder {
     display: grid;
     align-content: center;
     justify-items: center;
-    gap: var(--es-space-1);
-    padding: var(--es-space-8) var(--es-space-2) var(--es-space-2);
+    gap: var(--es-space-2);
+    padding: 16px;
+    background: var(--es-catalog-placeholder-bg, var(--es-success-surface));
+    border-radius: inherit;
     color: var(--es-muted);
     font-size: .75rem;
     text-align: center;
 }
 
-.es-v2 .es-catalog-card__placeholder svg {
-    inline-size: 2.25rem;
-    block-size: 2.25rem;
-    color: var(--es-primary);
+.es-v2 .es-catalog-placeholder > img {
+    position: static;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    object-fit: contain;
 }
+
+.es-v2 .es-catalog-placeholder[data-catalog-icon="food"] { --es-catalog-placeholder-bg: #faeee6; }
+.es-v2 .es-catalog-placeholder[data-catalog-icon="craft"] { --es-catalog-placeholder-bg: #f3ebf8; }
+.es-v2 .es-catalog-placeholder[data-catalog-icon="souvenir"] { --es-catalog-placeholder-bg: #fbf2dc; }
+.es-v2 .es-catalog-card__placeholder { padding-block-start: var(--es-space-8); }
 
 .es-v2 .es-catalog-card__body {
     display: grid;

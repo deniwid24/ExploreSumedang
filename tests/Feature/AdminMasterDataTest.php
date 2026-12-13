@@ -328,6 +328,20 @@ class AdminMasterDataTest extends TestCase
         $this->assertFalse(app(PartnerRegistration::class)->eligibleCategories()->whereKey($category->id)->exists());
     }
 
+    public function test_admin_schedule_accepts_only_known_days_and_bounded_text(): void
+    {
+        $this->signIn();
+        $category = Category::factory()->destination()->create();
+        $fields = array_replace($this->fields($category), [
+            'opening_hours' => ['monday' => str_repeat('a', 121), 'holiday' => 'Tutup'],
+        ]);
+
+        $this->postJson(route('admin.destinations.store'), $fields)
+            ->assertUnprocessable()->assertJsonValidationErrors(['opening_hours', 'opening_hours.monday']);
+
+        $this->assertDatabaseCount('destinations', 0);
+    }
+
     private function signIn(): User
     {
         $admin = User::factory()->create(['role' => 'admin']);

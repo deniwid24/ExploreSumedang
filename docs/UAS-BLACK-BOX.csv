@@ -1,0 +1,18 @@
+﻿ID,Lingkungan,Skenario,Harapan,Bukti aktual,Status
+F-01,Production GET,Akses beranda dan health,Dapat dibuka tanpa kredensial; health HTTP 200,/ dan /up HTTP 200 melalui HTTPS,Lulus
+F-02,Production GET,Katalog dan paginasi,Daftar wisata dan UMKM dapat dibuka,"/wisata, /umkm dan /umkm?page=2 HTTP 200",Lulus
+F-03,Production GET,Detail destinasi,Lima detail tersedia publik,5/5 detail destinasi HTTP 200,Lulus
+F-04,Production GET,Detail UMKM,Sebelas detail tersedia publik,11/11 detail UMKM HTTP 200,Lulus
+F-05,Production GET,Sampul ilustrasi,Detail melabeli ilustrasi dan media dapat dibuka,16/16 detail memuat keterangan ilustrasi; 16/16 URL media HTTP 200 dengan signature JPEG,Lulus
+F-06,Production GET,Halaman Bino,Antarmuka dapat dibuka,/bino-ai HTTP 200; hanya halaman dibuka,Lulus
+F-07,Production GET,Halaman masuk dan pengajuan,"Formulir masuk publik, masuk admin dan pengajuan dapat dibuka","/login, /admin/login dan /daftar-mitra HTTP 200",Lulus
+F-08,Production GET,Dashboard tanpa sesi,Tamu diarahkan ke halaman masuk sesuai peran,Admin HTTP 302 ke /admin/login; mitra HTTP 302 ke /login,Lulus
+F-09,PHPUnit lokal,Regresi aplikasi,Seluruh suite standar lulus,493 tes dan 5.891 assertion; SQLite dalam memori,Lulus
+F-10,PHPUnit lokal,Bino dan Gemini tiruan,"Kandidat relevan, fallback, respons provider divalidasi, dan rate limit berlaku",Termasuk dalam suite standar. Panggilan provider disimulasikan,Lulus
+F-11,PHPUnit lokal,Login dan isolasi peran admin/mitra,"Role, sesi, CSRF dan kepemilikan karya dibatasi",Termasuk regresi standar pada data fixture,Lulus
+F-12,PHPUnit lokal,OTP dan SMTP tiruan,"Validasi, batas percobaan, kedaluwarsa dan penggunaan sekali diuji",Termasuk regresi standar dengan mailer uji,Lulus
+F-13,Uji katalog lokal pada tahap finalisasi produk,"19 draf, 2 menu tanpa satuan",Sampul terbit tidak diubah; produk tertahan pada CLI existing,"Salinan dengan 16 sampul menghasilkan 19 induk_belum_layak, 2 satuan belum lengkap, 0 ready",Lulus
+F-14,Uji katalog lokal pada tahap finalisasi produk,Ketersediaan tidak diketahui dan rollback,"Produk berizin terbit dengan is_available=false, lalu kembali draf lewat jurnal","Pada salinan tanpa penghalang sampul, Soerya Rp22.000/gelas terbit tidak tersedia, rollback mengembalikan draf",Lulus
+F-15,Build dan manifest lokal,Aset Vite dan manifest Composer,Source dapat dibangun pada salinan tanpa .env workspace,Vite 8.4.2 dan composer validate lulus; peringatan fallback font opsional tercatat,Lulus
+F-16,Laporan operator production,Gemini langsung dan SMTP Gmail/OTP,Alur layanan eksternal berfungsi pada situs aktif,Operator melaporkan berhasil; finalisasi ini tidak mengirim pesan atau prompt produksi,Dilaporkan operator
+F-17,Laporan operator production,"Dashboard setelah login, status draf dan ngrok","Panel aktif, 19 produk draf, 2 menu sumber, tunnel berhenti",Operator melaporkan kondisi tersebut; finalisasi memeriksa akses publik dan redirect tamu saja,Dilaporkan operator

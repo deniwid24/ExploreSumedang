@@ -9,6 +9,7 @@
         $data[] = [$label, route('admin.umkms.index', ['category' => $slug]), $businessPage && $catalog->variant === $slug];
     }
     $operations = [
+        ['admin.catalog-photo-reviews', 'index', 'Review Foto Katalog', 'catalog'],
         ['admin.partners', 'index', 'Kelola Akun Mitra', 'partners'],
         ['admin.reviews', 'index', 'Rating & Ulasan', 'reviews'],
         ['admin.bino', 'index', 'Data Bino AI', 'bino'],

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminCatalogController;
+use App\Http\Controllers\AdminCatalogPhotoReviewController;
 use App\Http\Controllers\AdminCategoryController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminInsightsController;
@@ -89,6 +90,14 @@ Route::middleware('auth:web')->group(function (): void {
             Route::resource('wisata', AdminCatalogController::class)->names('destinations')->parameters(['wisata' => 'record']);
             Route::resource('umkm', AdminCatalogController::class)->names('umkms')->parameters(['umkm' => 'record']);
             Route::resource('kategori', AdminCategoryController::class)->names('categories')->parameters(['kategori' => 'category']);
+
+            Route::prefix('review-foto')->name('catalog-photo-reviews.')->group(function (): void {
+                Route::get('/', [AdminCatalogPhotoReviewController::class, 'index'])->name('index');
+                Route::get('/{review}', [AdminCatalogPhotoReviewController::class, 'show'])->whereNumber('review')->name('show');
+                Route::get('/{review}/preview', [AdminCatalogPhotoReviewController::class, 'preview'])->whereNumber('review')->name('preview');
+                Route::post('/{review}/setujui', [AdminCatalogPhotoReviewController::class, 'approve'])->whereNumber('review')->name('approve');
+                Route::post('/{review}/tarik', [AdminCatalogPhotoReviewController::class, 'withdraw'])->whereNumber('review')->name('withdraw');
+            });
 
             Route::get('/mitra', [AdminPartnerController::class, 'index'])->name('partners.index');
             Route::get('/mitra/{application}', [AdminPartnerController::class, 'show'])->whereNumber('application')->name('partners.show');

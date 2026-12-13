@@ -3,6 +3,11 @@
     $isCatalog = $catalogVariant !== null;
     $ratingLabel = \App\Http\VisitorReviews::label($card['rating'] ?? null);
     $ratingText = $ratingLabel === null ? 'Belum ada rating' : $ratingLabel.' ('.$card['reviewCount'].' ulasan)';
+    $address = $showContact ? $card['address'] : null;
+    $district = $card['location'];
+    $location = $address && $district && \Illuminate\Support\Str::contains($address, $district, ignoreCase: true)
+        ? $address
+        : implode(', ', array_filter([$address, $district]));
 @endphp
 
 <article class="es-card es-catalog-card" data-object-type="{{ $card['objectType'] }}" data-object-id="{{ $card['objectId'] }}">
@@ -11,20 +16,13 @@
             @if($card['image'])
                 <img src="{{ $card['image']['url'] }}" alt="{{ $card['image']['alt'] }}" width="400" height="300" loading="lazy" decoding="async">
             @else
-                @if($homeLabels !== null || $isCatalog)
-                    <span class="sr-only">Foto belum tersedia</span>
-                @else
-                    <div class="es-catalog-card__placeholder">
-                        <x-explore.landscape />
-                        <span>Foto belum tersedia</span>
-                    </div>
-                @endif
+                <x-explore.catalog-placeholder :category="$card['categoryKey']" class="es-catalog-card__placeholder" />
             @endif
             <x-explore.status-badge tone="success" :class="'es-catalog-card__category es-catalog-card__category--'.$card['categoryKey']">{{ $homeLabels[$card['categoryKey']] ?? $card['category'] }}</x-explore.status-badge>
         </div>
         <div class="es-catalog-card__body">
             <h3 id="kartu-{{ $card['objectType'] }}-{{ $card['objectId'] }}">{{ $card['title'] }}</h3>
-            @if($card['location'] || ($showContact && $card['address']))
+            @if($location !== '')
                 <p class="es-catalog-card__location">
                     @if($isCatalog)
                         <img class="es-catalog-card__pin" src="{{ asset('images/kategori/'.($catalogVariant === 'kuliner' ? 'pin-kuliner.svg' : 'pin.svg')) }}" alt="">
@@ -35,7 +33,7 @@
                             <path d="M20 10c0 5-8 10-8 10S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" />
                         </svg>
                     @endif
-                    {{ implode(', ', array_filter([$showContact ? $card['address'] : null, $card['location']])) }}
+                    {{ $location }}
                 </p>
             @endif
             @if(($showContact || $showSummary) && $card['summary'])

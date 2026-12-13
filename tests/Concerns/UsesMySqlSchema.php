@@ -9,6 +9,11 @@ trait UsesMySqlSchema
 {
     protected static bool $mysqlSchemaMigrated = false;
 
+    protected function checkConstraintErrorCode(): int
+    {
+        return DB::connection('mysql_testing')->isMaria() ? 4025 : 3819;
+    }
+
     protected function setUpUsesMySqlSchema(): void
     {
         $connection = DB::connection('mysql_testing');
