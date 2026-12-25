@@ -9,9 +9,11 @@ use App\Http\BinoResponse;
 use App\Http\GeminiProvider;
 use App\Http\PublicCatalog;
 use App\Http\Requests\AskBinoRequest;
+use App\Models\BinoQuickPrompt;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 use Throwable;
 
@@ -24,21 +26,51 @@ class BinoAiController extends Controller
         ['souvenir', 'Oleh-Oleh Khas', 'oleh-oleh'],
     ];
 
-    public function __invoke(Request $request, PublicCatalog $catalog, BinoCatalog $bino, GeminiProvider $provider): View
+    public function __invoke(PublicCatalog $catalog, BinoCatalog $bino, GeminiProvider $provider): View
     {
         $destination = $catalog->withRatings($bino->destinations())->latest('published_at')->latest('id')->first();
-        $culinary = $catalog->withRatings($bino->businesses())
-            ->whereHas('category', fn (Builder $query): Builder => $query->where('slug', 'kuliner'))
-            ->withExists(['products as has_public_menu' => fn (Builder $query) => $query->published()])
-            ->latest('published_at')->latest('id')->first();
+        $businessCard = function (string $category) use ($catalog, $bino): ?array {
+            $business = $catalog->withRatings($bino->businesses())
+                ->whereHas('category', fn (Builder $query): Builder => $query->where('slug', $category))
+                ->latest('published_at')->latest('id')->first();
+
+            return $business === null ? null : $catalog->card($business);
+        };
+        $catalogRecommendations = [
+            [
+                'key' => 'wisata',
+                'label' => 'Wisata',
+                'description' => 'Jelajahi destinasi wisata yang tersedia di katalog Sumedang.',
+                'href' => route('wisata.index'),
+                'card' => $destination === null ? null : $catalog->card($destination),
+            ],
+            [
+                'key' => 'kuliner',
+                'label' => 'Kuliner',
+                'description' => 'Temukan pilihan kuliner lokal yang sudah dipublikasikan.',
+                'href' => route('umkm.index', ['category' => 'kuliner']),
+                'card' => $businessCard('kuliner'),
+            ],
+            [
+                'key' => 'oleh-oleh',
+                'label' => 'Oleh-Oleh',
+                'description' => 'Cari toko dan produk oleh-oleh khas Sumedang.',
+                'href' => route('umkm.index', ['category' => 'oleh-oleh']),
+                'card' => $businessCard('oleh-oleh'),
+            ],
+            [
+                'key' => 'kerajinan',
+                'label' => 'Kerajinan',
+                'description' => 'Jelajahi produk kerajinan lokal yang tersedia.',
+                'href' => route('umkm.index', ['category' => 'kerajinan']),
+                'card' => $businessCard('kerajinan'),
+            ],
+        ];
 
         return view('bino-ai.index', [
-            'prompts' => self::CATALOG_TOPICS,
-            'destination' => $destination === null ? null : $catalog->card($destination),
-            'culinary' => $culinary === null ? null : $catalog->card($culinary) + ['hasMenu' => $culinary->has_public_menu],
+            'catalogRecommendations' => $catalogRecommendations,
             'providerEnabled' => $provider->configuration() === 'configured',
-            'isPreview' => app()->environment(['local', 'testing']) && $request->query('preview') === 'figma'
-                && $provider->configuration() !== 'configured',
+            'quickPrompts' => BinoQuickPrompt::query()->where('is_active', true)->orderBy('sort_order')->latest('id')->get(),
         ]);
     }
 
@@ -55,25 +87,58 @@ class BinoAiController extends Controller
                 $query = BinoQuery::from($request->validated('message'), $prior);
                 $needsTarget = $prior === null && $query->category === null && $query->terms === []
                     && $query->budget === null && $query->rating === null && $query->focus !== 'recommend';
-                $candidates = $query->unsupported || $needsTarget ? collect() : $catalog->search($query);
-                if ($candidates->isEmpty()) {
-                    return $response->present($query, [], 'catalog', clarify: $needsTarget);
+                $needsClarification = $query->category !== null
+                    && $query->terms === []
+                    && $query->budget === null
+                    && $query->rating === null
+                    && $query->focus === 'recommend';
+                $needsGemini = $query->generalConversation || $needsTarget || $needsClarification;
+                $candidates = $query->unsupported || $query->generalConversation || $needsTarget ? collect() : $catalog->search($query);
+                if ($candidates->isEmpty() && ! $needsGemini) {
+                    return $response->present($query, [], 'catalog', clarify: $needsClarification);
                 }
 
                 $allowed = $candidates->keys()->all();
-                $generated = $provider->generate($query, $candidates->map($catalog->facts(...))->values()->all());
+                $history = $prior['history'] ?? [];
+                $generated = $provider->generate(
+                    $query,
+                    $candidates->map($catalog->facts(...))->values()->all(),
+                    $request->validated('message'),
+                    is_array($history) ? $history : [],
+                );
                 $selection = $generated['status'] === 'received'
-                    ? $response->validate($generated['payload'], $allowed)
+                    ? $response->validate($generated['payload'], $allowed, requireAnswer: true)
                     : ['status' => $generated['status'], 'ids' => []];
-                $source = in_array($selection['status'], ['selected', 'clarify'], true) ? 'gemini' : 'catalog';
+                $source = in_array($selection['status'], ['selected', 'clarify', 'responded'], true) ? 'gemini' : 'catalog';
                 $clarify = $selection['status'] === 'clarify';
-                $ids = $source === 'gemini' ? $selection['ids'] : array_slice($allowed, 0, 3);
+                $clarify = $clarify || $needsTarget;
+                $ids = $source === 'gemini' ? $selection['ids'] : ($allowed !== [] ? array_slice($allowed, 0, 3) : []);
                 $cards = $catalog->cards($query, $ids);
-                $conversation->remember($request, $query, array_column($cards, 'id'));
+                $answerText = $selection['answer'] ?? null;
+                $conversation->remember(
+                    $request,
+                    $query,
+                    array_column($cards, 'id'),
+                    $request->validated('message'),
+                    is_string($answerText) ? $answerText : '',
+                );
+                $presented = $response->present(
+                    $query,
+                    $cards,
+                    $source,
+                    $clarify,
+                    $source === 'catalog' ? $selection['status'] : null,
+                    is_string($answerText) ? $answerText : null,
+                );
 
-                return $response->present($query, $cards, $source, $clarify, $source === 'catalog' ? $selection['status'] : null);
+                return $presented;
             });
-        } catch (Throwable) {
+        } catch (Throwable $exception) {
+            Log::error('Bino request failed', [
+                'exception' => $exception::class,
+                'message' => $exception->getMessage(),
+            ]);
+
             return response()->json(['message' => 'Bino belum bisa menjawab. Silakan coba lagi.'], 503);
         }
 

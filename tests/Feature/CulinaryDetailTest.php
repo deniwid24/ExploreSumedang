@@ -65,7 +65,7 @@ class CulinaryDetailTest extends TestCase
             ->assertViewHas('isPreview', false)
             ->assertSeeText($business->description)
             ->assertSeeText($business->address)
-            ->assertSeeText('09.00–14.00')
+            ->assertSeeText('09:00 – 14:00')
             ->assertSeeText('Katalog produk dan menu belum tersedia.')
             ->assertDontSeeText('Menu & Produk Unggulan Toko')
             ->assertDontSeeText('REKOMENDASI BINO AI')

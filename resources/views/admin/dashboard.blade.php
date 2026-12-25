@@ -5,7 +5,6 @@
 @section('content')
     <div class="es-admin-heading">
         <div><h1>Dashboard</h1><p>Ringkasan metrik operasional platform ExploreSumedang.</p></div>
-        <span class="es-admin-metric"><x-explore.admin-icon name="calendar" /> Posisi saat ini</span>
     </div>
 
     <div class="es-admin-stat-grid">

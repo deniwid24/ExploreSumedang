@@ -111,7 +111,7 @@
         <nav class="oleh-oleh-mobile-nav" aria-label="Navigasi oleh-oleh mobile">
             <a href="{{ route('home') }}"><x-explore.oleh-oleh-icon name="home" />Beranda</a>
             <a href="{{ route('kategori.index') }}"><x-explore.oleh-oleh-icon name="category" />Kategori</a>
-            <a href="{{ route('bino-ai.index') }}"><x-explore.oleh-oleh-icon name="bino" />Bino AI</a>
+            <a href="{{ route('bino-ai.index') }}"><img class="es-bino-mobile-nav-icon" src="{{ asset('images/bino-ai/bino-ai.png') }}" alt="Bino AI">Bino AI</a>
             <a href="{{ route('about.index') }}"><x-explore.oleh-oleh-icon name="about" />Tentang</a>
         </nav>
     </div>

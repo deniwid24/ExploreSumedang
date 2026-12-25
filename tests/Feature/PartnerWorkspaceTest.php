@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Http\AdminCatalog;
+use App\Http\PartnerProfilePhotos;
 use App\Models\Category;
 use App\Models\PartnerApplication;
 use App\Models\Umkm;
@@ -46,6 +48,152 @@ class PartnerWorkspaceTest extends TestCase
         $this->post(route('mitra.products.store', $business), $this->product())->assertNotFound();
     }
 
+    public function test_dashboard_shows_the_cover_carousel_and_profile_edit_action(): void
+    {
+        [$owner, $business] = $this->assignment();
+        $business->images()->create(['disk' => 'public', 'path' => 'umkms/cover-first.jpg', 'sort_order' => 0]);
+        $business->images()->create(['disk' => 'public', 'path' => 'umkms/cover-second.jpg', 'sort_order' => 1]);
+
+        $this->actingAs($owner)->get(route('mitra.dashboard'))
+            ->assertOk()
+            ->assertSee('data-partner-carousel', false)
+            ->assertSee('aria-label="Foto sebelumnya"', false)
+            ->assertSee('aria-label="Foto berikutnya"', false)
+            ->assertSeeText('Edit Profil Usaha')
+            ->assertDontSeeText('Selamat datang!');
+    }
+
+    public function test_partner_cover_upload_and_delete_are_limited_to_the_selected_business(): void
+    {
+        Storage::fake('local');
+        [$owner, $business] = $this->assignment();
+        [, $otherBusiness] = $this->assignment();
+        $this->actingAs($owner);
+
+        $this->get(route('mitra.profile.edit'))->assertOk()
+            ->assertSeeText('Foto Sampul Usaha')
+            ->assertSeeText('Tentukan Lokasi Usaha')
+            ->assertSeeText('Gunakan lokasi perangkat')
+            ->assertSeeText('JPG, JPEG, PNG, atau WebP. Maksimal 4 MB per foto.')
+            ->assertDontSee('name="category_display"', false)
+            ->assertSee('id="category_display"', false)
+            ->assertSee('disabled', false)
+            ->assertSee('readonly', false)
+            ->assertSeeText('Kategori usaha terbit atau arsip dikelola admin.')
+            ->assertDontSee('name="category_id"', false)
+            ->assertSeeText('Tambah Upload');
+        $this->post(route('mitra.profile.photo.store', $business), ['photo' => $this->png()])
+            ->assertRedirectToRoute('mitra.profile.edit', ['usaha' => $business->getKey()]);
+
+        $cover = $business->images()->sole();
+        Storage::disk('local')->assertExists($cover->path);
+        $this->post(route('mitra.profile.photo.cover', [$business, $cover]))->assertRedirect();
+        $this->assertSame($cover->getKey(), $business->images()->first()->getKey());
+        $this->get(route('mitra.profile.edit'))->assertOk()
+            ->assertSeeText('Tambah Foto')
+            ->assertSee('data-partner-gallery-carousel', false)
+            ->assertSee('data-partner-carousel-indicator', false);
+
+        $secondCover = $business->images()->create([
+            'disk' => 'public',
+            'path' => 'umkms/cover-second.jpg',
+            'sort_order' => 1,
+        ]);
+        $this->get(route('mitra.profile.edit'))->assertOk()
+            ->assertSeeText('1 dari 2')
+            ->assertSeeText('Sampul Utama')
+            ->assertSee('title="Jadikan sampul utama"', false)
+            ->assertSee('title="Hapus foto"', false);
+        $this->post(route('mitra.profile.photo.cover', [$business, $secondCover]))->assertRedirect();
+        $this->assertSame($secondCover->getKey(), $business->images()->first()->getKey());
+
+        $foreignPath = 'catalog-uploads/00000000-0000-4000-8000-000000000001.jpg';
+        Storage::disk('local')->put($foreignPath, 'foreign image');
+        $foreignPhoto = $otherBusiness->images()->create(['disk' => 'local', 'path' => $foreignPath]);
+        $this->delete(route('mitra.profile.photo.destroy', [$business, $foreignPhoto]))->assertNotFound();
+        Storage::disk('local')->assertExists($foreignPath);
+
+        $this->delete(route('mitra.profile.photo.destroy', [$business, $cover]))->assertRedirect();
+        Storage::disk('local')->assertMissing($cover->path);
+        $this->assertDatabaseMissing('umkm_images', ['id' => $cover->getKey()]);
+        $this->assertSame($secondCover->getKey(), $business->images()->first()->getKey());
+    }
+
+    public function test_partner_can_upload_replace_and_remove_a_private_profile_photo(): void
+    {
+        Storage::fake('local');
+        $partner = User::factory()->create(['role' => 'mitra']);
+        $this->actingAs($partner);
+
+        $this->post(route('mitra.settings.photo.update'), ['photo' => $this->png()])
+            ->assertRedirectToRoute('mitra.settings.edit');
+        $firstPath = $partner->fresh()->profile_photo_path;
+        Storage::disk('local')->assertExists($firstPath);
+        $this->get(route('mitra.settings.photo'))->assertOk()
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $settings = $this->get(route('mitra.settings.edit'))->assertOk()
+            ->assertSee('data-partner-avatar-open', false)
+            ->assertSee('data-partner-avatar-dialog', false)
+            ->assertSeeText('Ubah Foto Profil')
+            ->assertSeeText('Simpan Foto');
+        $this->assertGreaterThanOrEqual(3, substr_count($settings->getContent(), 'src="'.route('mitra.settings.photo').'"'));
+        $this->assertSame(1, substr_count($settings->getContent(), 'action="'.route('logout').'"'));
+        $settings->assertDontSeeText('Hapus foto profil');
+
+        $oversizedPng = UploadedFile::fake()->createWithContent(
+            'too-large.png',
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+pClsAAAAASUVORK5CYII=').str_repeat('0', 2 * 1024 * 1024 + 1),
+        );
+        $this->postJson(route('mitra.settings.photo.update'), ['photo' => $oversizedPng])
+            ->assertUnprocessable()->assertJsonValidationErrors('photo');
+
+        $this->post(route('mitra.settings.photo.update'), ['photo' => $this->png()])
+            ->assertRedirectToRoute('mitra.settings.edit');
+        $secondPath = $partner->fresh()->profile_photo_path;
+        $this->assertNotSame($firstPath, $secondPath);
+        Storage::disk('local')->assertMissing($firstPath);
+        Storage::disk('local')->assertExists($secondPath);
+
+        $this->delete(route('mitra.settings.photo.destroy'))->assertRedirectToRoute('mitra.settings.edit');
+        $this->assertNull($partner->fresh()->profile_photo_path);
+        Storage::disk('local')->assertMissing($secondPath);
+        $this->get(route('mitra.settings.edit'))->assertOk()
+            ->assertSeeText('Belum ada foto dipilih')
+            ->assertSee('data-partner-avatar-open', false);
+
+        $other = User::factory()->create(['role' => 'mitra']);
+        $otherPath = app(PartnerProfilePhotos::class)->store($this->png(), (int) $other->getKey());
+        $partner->fresh()->forceFill(['profile_photo_path' => $otherPath])->save();
+        $this->delete(route('mitra.settings.photo.destroy'))->assertRedirectToRoute('mitra.settings.edit');
+        Storage::disk('local')->assertExists($otherPath);
+    }
+
+    public function test_partner_help_center_uses_partner_complaint_context_and_only_sidebar_has_logout(): void
+    {
+        $partner = User::factory()->create(['role' => 'mitra']);
+        $this->actingAs($partner);
+
+        $settings = $this->get(route('mitra.settings.edit'))->assertOk()
+            ->assertSee(route('mitra.help'), false)
+            ->assertSeeText('Pusat Bantuan Mitra');
+        $this->assertSame(1, substr_count($settings->getContent(), 'action="'.route('logout').'"'));
+
+        $this->get(route('mitra.help'))->assertOk()
+            ->assertSeeText('Pertanyaan yang Sering Diajukan')
+            ->assertSeeText('mengunggah dan memilih foto sampul')
+            ->assertSeeText('Hubungi Admin');
+        $this->post(route('mitra.help.complaints.store'), [
+            'full_name' => $partner->name,
+            'contact' => $partner->email,
+            'category' => 'kuliner',
+            'subject' => 'Butuh bantuan mitra',
+            'message' => 'Mohon bantu periksa pengaturan usaha saya.',
+        ])->assertRedirectToRoute('mitra.help')->assertSessionHas('complaint_status');
+
+        $this->assertDatabaseHas('visitor_complaints', ['category' => 'akun_mitra']);
+    }
+
     public function test_partner_edits_only_approved_business_and_manages_private_gallery_and_cover(): void
     {
         Storage::fake('local');
@@ -76,9 +224,11 @@ class PartnerWorkspaceTest extends TestCase
         Storage::disk('local')->assertMissing($cover->path);
 
         $this->assertSame('draft', $business->fresh()->status);
+        $this->assertEqualsWithDelta(-6.12, (float) $business->fresh()->latitude, 0.0000001);
+        $this->assertEqualsWithDelta(107.25, (float) $business->fresh()->longitude, 0.0000001);
         $this->assertSame('public-fixture@example.test', $business->fresh()->public_email);
         $this->assertSame('https://wa.me/6281234567890', $business->fresh()->whatsapp_url);
-        $this->assertSame(['monday' => '09:00–21:00'], $business->fresh()->opening_hours);
+        $this->assertSame(['monday' => ['open' => '09:00', 'close' => '21:00']], $business->fresh()->opening_hours);
     }
 
     public function test_partner_can_edit_and_clear_submitted_hours_without_losing_existing_schedules(): void
@@ -88,19 +238,25 @@ class PartnerWorkspaceTest extends TestCase
             'monday' => ['open' => '08:00', 'close' => '17:00'],
             'tuesday' => ['09:00', '16:00'],
             'wednesday' => ['open' => '10:00', 'close' => '17:00'],
+            'thursday' => '09:00–17:00',
+            'friday' => 'Hubungi pengelola',
             'special' => 'Hubungi pengelola',
         ]]);
 
         $this->actingAs($owner)->get(route('mitra.profile.edit'))
-            ->assertOk()->assertSee('value="08:00–17:00"', false)->assertSee('value="09:00–16:00"', false);
+            ->assertOk()->assertSee('value="08:00"', false)->assertSee('value="17:00"', false)
+            ->assertSee('value="09:00"', false)->assertSee('value="16:00"', false)
+            ->assertDontSeeText('Jadwal tersimpan');
 
         $this->patch(route('mitra.profile.update', $business), array_replace($this->profile(), [
-            'opening_hours' => ['monday' => null, 'tuesday' => 'Tutup'],
+            'opening_hours' => ['monday' => null, 'tuesday' => ['closed' => '1']],
         ]))->assertRedirectToRoute('mitra.profile.edit', ['usaha' => $business->getKey()]);
 
         $this->assertSame([
-            'tuesday' => 'Tutup',
+            'tuesday' => ['closed' => true],
             'wednesday' => ['open' => '10:00', 'close' => '17:00'],
+            'thursday' => '09:00–17:00',
+            'friday' => 'Hubungi pengelola',
             'special' => 'Hubungi pengelola',
         ], $business->fresh()->opening_hours);
     }
@@ -110,13 +266,103 @@ class PartnerWorkspaceTest extends TestCase
         [$owner, $business] = $this->assignment();
         $business->update(['opening_hours' => ['monday' => '08:00–17:00']]);
         $fields = array_replace($this->profile(), [
-            'opening_hours' => ['monday' => str_repeat('a', 121), 'holiday' => 'Tutup'],
+            'opening_hours' => ['monday' => ['open' => '08:00', 'close' => '17:00'], 'holiday' => ['closed' => '1']],
         ]);
 
         $this->actingAs($owner)->patchJson(route('mitra.profile.update', $business), $fields)
-            ->assertUnprocessable()->assertJsonValidationErrors(['opening_hours', 'opening_hours.monday']);
+            ->assertUnprocessable()->assertJsonValidationErrors('opening_hours');
 
         $this->assertSame(['monday' => '08:00–17:00'], $business->fresh()->opening_hours);
+    }
+
+    public function test_partner_schedule_has_seven_time_pairs_and_persists_closed_days(): void
+    {
+        [$owner, $business] = $this->assignment();
+        $this->actingAs($owner);
+
+        $page = $this->get(route('mitra.profile.edit'))->assertOk();
+        $this->assertSame(14, substr_count($page->getContent(), 'type="time"'));
+        foreach (array_keys(AdminCatalog::DAYS) as $day) {
+            $page->assertSee('name="opening_hours['.$day.'][open]"', false)
+                ->assertSee('name="opening_hours['.$day.'][close]"', false)
+                ->assertSee('name="opening_hours['.$day.'][closed]"', false);
+        }
+
+        $this->patch(route('mitra.profile.update', $business), array_replace($this->profile(), [
+            'opening_hours' => [
+                'monday' => ['open' => '08:00', 'close' => '17:00'],
+                'tuesday' => ['closed' => '1'],
+            ],
+        ]))->assertRedirectToRoute('mitra.profile.edit', ['usaha' => $business->getKey()]);
+
+        $this->assertSame([
+            'monday' => ['open' => '08:00', 'close' => '17:00'],
+            'tuesday' => ['closed' => true],
+        ], $business->fresh()->opening_hours);
+
+        $page = $this->get(route('mitra.profile.edit'))->assertOk()
+            ->assertSee('value="08:00"', false)
+            ->assertSee('value="17:00"', false);
+        $this->assertMatchesRegularExpression('/id="hours-tuesday-open"[^>]*disabled/', $page->getContent());
+        $this->assertMatchesRegularExpression('/id="hours-tuesday-close"[^>]*disabled/', $page->getContent());
+        $this->assertMatchesRegularExpression('/id="hours-tuesday-closed"[^>]*checked/', $page->getContent());
+    }
+
+    public function test_partner_can_close_monday_and_sunday_in_one_schedule(): void
+    {
+        [$owner, $business] = $this->assignment();
+        $business->update(['status' => 'published', 'published_at' => now()]);
+        $business->category->update(['is_active' => true]);
+
+        $this->actingAs($owner)->patch(route('mitra.profile.update', $business), array_replace($this->profile(), [
+            'opening_hours' => [
+                'monday' => ['closed' => '1'],
+                'tuesday' => ['open' => '08:00', 'close' => '17:00'],
+                'wednesday' => ['open' => '08:00', 'close' => '17:00'],
+                'thursday' => ['open' => '08:00', 'close' => '17:00'],
+                'friday' => ['open' => '08:00', 'close' => '17:00'],
+                'saturday' => ['open' => '08:00', 'close' => '17:00'],
+                'sunday' => ['closed' => '1'],
+            ],
+        ]))->assertRedirect();
+
+        $this->assertSame([
+            'monday' => ['closed' => true],
+            'tuesday' => ['open' => '08:00', 'close' => '17:00'],
+            'wednesday' => ['open' => '08:00', 'close' => '17:00'],
+            'thursday' => ['open' => '08:00', 'close' => '17:00'],
+            'friday' => ['open' => '08:00', 'close' => '17:00'],
+            'saturday' => ['open' => '08:00', 'close' => '17:00'],
+            'sunday' => ['closed' => true],
+        ], $business->fresh()->opening_hours);
+
+        $html = view('components.explore.opening-hours', ['hours' => $business->fresh()->opening_hours])->render();
+        $this->assertMatchesRegularExpression('/Senin.*Tutup/s', strip_tags($html));
+        $this->assertMatchesRegularExpression('/Minggu.*Tutup/s', strip_tags($html));
+
+    }
+
+    public function test_partner_schedule_requires_both_times_and_rejects_overnight_ranges(): void
+    {
+        [$owner, $business] = $this->assignment();
+        $this->actingAs($owner);
+
+        $this->patchJson(route('mitra.profile.update', $business), array_replace($this->profile(), [
+            'opening_hours' => ['monday' => ['open' => '08:00']],
+        ]))->assertUnprocessable()->assertJsonValidationErrors('opening_hours.monday.close');
+
+        $this->patchJson(route('mitra.profile.update', $business), array_replace($this->profile(), [
+            'opening_hours' => ['monday' => ['open' => '22:00', 'close' => '02:00']],
+        ]))->assertUnprocessable()->assertJsonValidationErrors('opening_hours.monday.close');
+    }
+
+    public function test_public_opening_hours_displays_closed_days(): void
+    {
+        $html = view('components.explore.opening-hours', [
+            'hours' => ['monday' => ['closed' => true]],
+        ])->render();
+
+        $this->assertStringContainsString('Tutup', strip_tags($html));
     }
 
     public function test_product_crud_and_public_media_respect_both_publication_layers_and_availability(): void
@@ -161,16 +407,18 @@ class PartnerWorkspaceTest extends TestCase
         $this->get(route('mitra.products.index', ['status' => 'archived']))->assertOk()->assertSeeText('Nama diperbarui');
     }
 
-    public function test_partner_cannot_change_category_of_published_business_and_admin_counts_real_products(): void
+    public function test_partner_cannot_change_business_category_and_admin_counts_real_products(): void
     {
         [$owner, $business] = $this->assignment();
         $category = Category::factory()->umkm()->create(['slug' => 'kerajinan']);
+        $originalCategoryId = $business->category_id;
         $this->actingAs($owner)->patch(route('mitra.profile.update', $business), $this->profile() + ['category_id' => $category->id])
-            ->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame($category->id, $business->fresh()->category_id);
+            ->assertRedirect()->assertSessionHasErrors('category_id');
+        $this->assertSame($originalCategoryId, $business->fresh()->category_id);
         $business->forceFill(['status' => 'published', 'published_at' => now()->subMinute()])->save();
         $this->patchJson(route('mitra.profile.update', $business), $this->profile() + ['category_id' => $this->culinary()->id])
             ->assertUnprocessable()->assertJsonValidationErrors('category_id');
+        $this->assertSame($originalCategoryId, $business->fresh()->category_id);
         UmkmProduct::factory()->for($business)->create(['status' => 'published']);
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.dashboard'))->assertOk()
             ->assertSeeText('Produk dan menu')->assertViewHas('products', fn ($totals): bool => (int) $totals->get('published') === 1);
@@ -275,7 +523,8 @@ class PartnerWorkspaceTest extends TestCase
     {
         return [
             'name' => 'Usaha QA', 'description' => 'Deskripsi QA', 'address' => 'Alamat QA', 'district' => 'Kecamatan QA',
-            'contact_phone' => '0812 3456 7890', 'contact_email' => 'public-fixture@example.test', 'opening_hours' => ['monday' => '09:00–21:00'],
+            'contact_phone' => '0812 3456 7890', 'contact_email' => 'public-fixture@example.test',
+            'opening_hours' => ['monday' => ['open' => '09:00', 'close' => '21:00']],
         ];
     }
 }

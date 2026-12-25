@@ -99,6 +99,38 @@
 .es-ops-details dt { font-weight: 700; font-size: .875rem; }
 .es-ops-details dd { line-height: 1.4; }
 
+.es-admin-prompt-dialog,
+.es-admin-photo-dialog {
+    inline-size: min(36rem, calc(100vw - 32px));
+    max-block-size: calc(100dvb - 32px);
+    margin: auto;
+    border: 0;
+    border-radius: 16px;
+    padding: 0;
+    background: #fff;
+    box-shadow: 0 20px 60px rgb(20 27 43 / .22);
+}
+.es-admin-prompt-dialog::backdrop,
+.es-admin-photo-dialog::backdrop { background: rgb(20 27 43 / .42); }
+.es-admin-prompt-form,
+.es-admin-photo-form { display: grid; gap: 16px; padding: 24px; }
+.es-admin-prompt-form header,
+.es-admin-photo-form header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.es-admin-prompt-form header button,
+.es-admin-photo-form header button { inline-size: 36px; block-size: 36px; border: 0; border-radius: 50%; background: #f1f3ff; font-size: 1.25rem; cursor: pointer; }
+.es-admin-prompt-icons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; border: 0; margin: 0; padding: 0; }
+.es-admin-prompt-icons legend { margin-block-end: 8px; font-size: .875rem; font-weight: 700; }
+.es-admin-prompt-icons label { display: grid; justify-items: center; gap: 6px; border: 1px solid var(--es-admin-line); border-radius: 10px; padding: 10px 6px; font-size: .75rem; cursor: pointer; }
+.es-admin-prompt-icons label:has(input:checked) { border-color: #005234; background: #edf7f1; }
+.es-admin-prompt-icons input { position: absolute; opacity: 0; }
+.es-admin-prompt-icons img { inline-size: 24px; block-size: 24px; }
+.es-admin-prompt-actions,
+.es-admin-photo-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.es-admin-photo-preview { display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border: 1px dashed #9ba79f; border-radius: 12px; background: #f7f8f5; color: #647168; }
+.es-admin-photo-preview img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.es-admin-photo-form input[type="file"] { max-inline-size: 100%; }
+.es-ops-session-note { margin-block-start: 4px; color: #404942; font-size: .8125rem; line-height: 1.45; }
+
 .es-admin-confirm__form { display: grid; justify-items: start; gap: 12px; }
 .es-admin-confirm__form .es-field { inline-size: 100%; }
 .es-admin-confirm__form > .es-button { justify-self: end; }

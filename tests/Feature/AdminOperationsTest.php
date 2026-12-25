@@ -2,16 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Models\BinoQuickPrompt;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\PartnerApplication;
 use App\Models\Umkm;
 use App\Models\User;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
@@ -66,6 +69,35 @@ class AdminOperationsTest extends TestCase
         }
         $this->get(route('admin.partners.show', 999999))->assertNotFound();
         $this->assertDatabaseCount('umkms', 0);
+    }
+
+    public function test_admin_can_store_quick_prompt_and_profile_photo(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+
+        $this->post(route('admin.bino.quick-prompt.store'), [
+            'label' => 'Kuliner Tanjungsari',
+            'prompt' => 'Rekomendasikan kuliner di Tanjungsari',
+            'icon' => 'food',
+        ])->assertRedirectToRoute('admin.bino.index')->assertSessionHasNoErrors();
+
+        $prompt = BinoQuickPrompt::query()->where('label', 'Kuliner Tanjungsari')->firstOrFail();
+        $this->assertSame('food', $prompt->icon);
+        $this->get(route('bino-ai.index'))->assertOk()->assertSeeText('Kuliner Tanjungsari');
+
+        $this->post(route('admin.settings.photo.update'), [
+            'photo' => UploadedFile::fake()->createWithContent(
+                'admin.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC1EQVR42mP8/x8AAwMCAO+pClsAAAAASUVORK5CYII='),
+            ),
+        ])->assertRedirectToRoute('admin.settings.edit')->assertSessionHasNoErrors();
+
+        $admin->refresh();
+        $this->assertNotNull($admin->profile_photo_path);
+        Storage::disk('local')->assertExists($admin->profile_photo_path);
+        $this->get(route('admin.settings.photo'))->assertOk();
+        $this->get(route('admin.settings.edit'))->assertOk()->assertSee(route('admin.settings.photo'), false);
     }
 
     public function test_approval_creates_a_single_owned_draft_and_preserves_the_review_audit(): void

@@ -68,6 +68,227 @@ class BinoAiChatTest extends TestCase
         });
     }
 
+    public function test_quick_tourism_prompt_sends_published_destinations_to_the_existing_chat_flow(): void
+    {
+        $this->enableProvider();
+        $destination = $this->destination(['name' => 'Curug Katalog']);
+        $candidate = 'wisata:'.$destination->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata di Sumedang.'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSent(static function (Request $request) use ($candidate): bool {
+            $context = json_decode($request->data()['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+            return $context['category'] === 'wisata'
+                && array_column($context['candidates'], 'id') === [$candidate];
+        });
+    }
+
+    public function test_greetings_and_general_exploresumedang_questions_get_gemini_answers_and_conversation_history(): void
+    {
+        $this->enableProvider();
+        $this->withCookie(config('session.cookie'), Str::random(40))->withCredentials();
+        $receivedContexts = [];
+        Http::fake([self::ENDPOINT.':generateContent' => function (Request $request) use (&$receivedContexts) {
+            $contents = $request->data()['contents'];
+            $context = json_decode($contents[array_key_last($contents)]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+            $this->assertSame(['answer', 'outcome', 'ids'], $request->data()['generationConfig']['responseJsonSchema']['required']);
+            $receivedContexts[] = [$contents, $context];
+            $answer = count($receivedContexts) === 1
+                ? 'Halo! Saya siap membantu menjelajahi Sumedang.'
+                : 'ExploreSumedang adalah proyek independen untuk menjelajahi wisata dan UMKM lokal.';
+
+            return Http::response($this->reply($answer, 'respond'));
+        }]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Halo Bino'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('answer', 'Halo! Saya siap membantu menjelajahi Sumedang.')
+            ->assertJsonPath('notice', 'Jawaban umum dari Gemini; bukan informasi katalog.')
+            ->assertJsonCount(0, 'cards');
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Apa itu ExploreSumedang?'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('answer', 'ExploreSumedang adalah proyek independen untuk menjelajahi wisata dan UMKM lokal.');
+
+        $this->assertSame([], $receivedContexts[0][1]['candidates']);
+        $this->assertSame('Apa itu ExploreSumedang?', $receivedContexts[1][1]['message']);
+        $this->assertSame(['user', 'model', 'user'], array_column($receivedContexts[1][0], 'role'));
+        $this->assertSame('Halo Bino', $receivedContexts[1][0][0]['parts'][0]['text']);
+        $this->assertSame('Halo! Saya siap membantu menjelajahi Sumedang.', $receivedContexts[1][0][1]['parts'][0]['text']);
+    }
+
+    public function test_food_recommendations_match_general_food_questions_to_published_catalog_entries(): void
+    {
+        $this->enableProvider();
+        $business = $this->culinary(['name' => 'Tahu Sumedang Katalog']);
+        $candidate = 'umkm:'.$business->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->reply(
+            'Berikut pilihan kuliner khas Sumedang yang tersedia di katalog.',
+            'select',
+            [$candidate],
+        ))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Makanan khas Sumedang apa saja?'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('answer', 'Berikut pilihan kuliner khas Sumedang yang tersedia di katalog.')
+            ->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSent(function (Request $request) use ($candidate): bool {
+            $contents = $request->data()['contents'];
+            $context = json_decode($contents[array_key_last($contents)]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+            return $context['category'] === 'kuliner'
+                && array_column($context['candidates'], 'id') === [$candidate];
+        });
+    }
+
+    public function test_primary_model_failure_retries_with_the_configured_fallback_model(): void
+    {
+        $this->enableProvider();
+        config([
+            'services.gemini.model' => 'gemini-3.8-flash',
+            'services.gemini.fallback_model' => 'gemini-3.5-flash-lite',
+        ]);
+        $destination = $this->destination();
+        $candidate = 'wisata:'.$destination->id;
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent' => Http::response([
+                'error' => ['status' => 'NOT_FOUND', 'message' => 'Internal endpoint detail'],
+            ], 404),
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response(
+                $this->candidate($candidate),
+            ),
+        ]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSentInOrder([
+            function (Request $request): bool {
+                $generationConfig = $request->data()['generationConfig'];
+                $this->assertSame('LOW', $generationConfig['thinkingConfig']['thinkingLevel']);
+                $this->assertArrayNotHasKey('temperature', $generationConfig);
+
+                return $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+                    && $request->hasHeader('x-goog-api-key', 'provider-fixture');
+            },
+            static fn (Request $request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
+                && $request->hasHeader('x-goog-api-key', 'provider-fixture')
+                && ! str_contains($request->body(), 'provider-fixture'),
+        ]);
+        $this->assertSame(2, app(BinoUsage::class)->used());
+    }
+
+    public function test_primary_model_transport_failure_uses_the_configured_fallback_model(): void
+    {
+        $this->enableProvider();
+        config([
+            'services.gemini.model' => 'gemini-3.8-flash',
+            'services.gemini.fallback_model' => 'gemini-3.5-flash-lite',
+        ]);
+        $candidate = 'wisata:'.$this->destination()->id;
+        Http::fake([
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent' => Http::failedConnection(),
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response(
+                $this->candidate($candidate),
+            ),
+        ]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])
+            ->assertOk()->assertJsonPath('source', 'gemini')
+            ->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSentInOrder([
+            static fn (Request $request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+            static fn (Request $request): bool => $request->url() === 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent',
+        ]);
+        $this->assertSame(2, app(BinoUsage::class)->used());
+    }
+
+    public function test_route_questions_receive_only_the_catalog_address_as_location_context(): void
+    {
+        $this->enableProvider();
+        $destination = $this->destination([
+            'name' => 'Curug Beranda',
+            'address' => 'Jalan Contoh 12, Sumedang',
+        ]);
+        $candidate = 'wisata:'.$destination->id;
+        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->reply(
+            'Alamat destinasi tercatat di Jalan Contoh 12, Sumedang. Rute detail tidak tersedia di katalog.',
+            'select',
+            [$candidate],
+        ))]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Jelaskan cara menuju destinasi berdasarkan informasi yang tersedia.'])
+            ->assertOk()->assertJsonPath('cards.0.id', $candidate);
+
+        Http::assertSent(function (Request $request) use ($candidate): bool {
+            $contents = $request->data()['contents'];
+            $context = json_decode($contents[array_key_last($contents)]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+            return $context['focus'] === 'location'
+                && $context['candidates'][0]['id'] === $candidate
+                && $context['candidates'][0]['address'] === 'Jalan Contoh 12, Sumedang';
+        });
+    }
+
+    public function test_cheapest_follow_up_uses_recent_chat_and_published_menu_prices(): void
+    {
+        $this->enableProvider();
+        $this->withCookie(config('session.cookie'), Str::random(40))->withCredentials();
+        $cheap = $this->culinary(['name' => 'Warung Murah']);
+        $expensive = $this->culinary(['name' => 'Warung Mahal']);
+        foreach ([[$cheap, 12000], [$expensive, 45000]] as [$business, $price]) {
+            UmkmProduct::factory()->for($business)->create([
+                'name' => 'Menu '.$business->name,
+                'status' => 'published',
+                'price_rupiah' => $price,
+                'is_available' => true,
+            ]);
+        }
+        $cheapId = 'umkm:'.$cheap->id;
+        $expensiveId = 'umkm:'.$expensive->id;
+        $contexts = [];
+        Http::fake([self::ENDPOINT.':generateContent' => function (Request $request) use (&$contexts, $cheapId, $expensiveId) {
+            $contents = $request->data()['contents'];
+            $context = json_decode($contents[array_key_last($contents)]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+            $contexts[] = [$contents, $context];
+
+            return Http::response(count($contexts) === 1
+                ? $this->reply('Saya menemukan dua pilihan kuliner.', 'select', [$cheapId, $expensiveId])
+                : $this->reply('Warung Murah memiliki menu dengan harga terendah yang tercatat.', 'select', [$cheapId]));
+        }]);
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Makanan khas Sumedang apa saja?'])
+            ->assertOk()->assertJsonCount(2, 'cards');
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Mana yang paling murah?'])
+            ->assertOk()->assertJsonPath('cards.0.id', $cheapId)
+            ->assertJsonPath('answer', 'Warung Murah memiliki menu dengan harga terendah yang tercatat.');
+
+        $this->assertTrue($contexts[1][1]['follow_up']);
+        $this->assertEqualsCanonicalizing([12000, 45000], array_map(
+            static fn (array $candidate): int => $candidate['menu'][0]['price_rupiah'],
+            $contexts[1][1]['candidates'],
+        ));
+        $this->assertSame(['user', 'model', 'user'], array_column($contexts[1][0], 'role'));
+        $this->assertSame('Mana yang paling murah?', $contexts[1][1]['message']);
+    }
+
+    public function test_empty_catalog_match_is_explained_without_inventing_a_recommendation(): void
+    {
+        $this->enableProvider();
+
+        $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasikan wisata di kecamatan fiktif'])
+            ->assertOk()->assertJsonPath('source', 'catalog')->assertJsonCount(0, 'cards')
+            ->assertJsonPath('answer', 'Informasi yang Anda cari belum tersedia di katalog publik. Coba kategori atau kecamatan lain.');
+
+        Http::assertNothingSent();
+    }
+
     public function test_typo_and_natural_follow_up_keep_catalog_filters(): void
     {
         $this->enableProvider();
@@ -90,9 +311,11 @@ class BinoAiChatTest extends TestCase
             ->assertOk()->assertJsonPath('source', 'gemini')->assertJsonPath('cards.0.id', $candidate)
             ->assertJsonPath('cards.0.hours.Senin', '09:00-17:00');
 
-        $contexts = Http::recorded()->map(static fn (array $pair): array => json_decode(
-            $pair[0]->data()['contents'][0]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR,
-        ));
+        $contexts = Http::recorded()->map(static function (array $pair): array {
+            $contents = $pair[0]->data()['contents'];
+
+            return json_decode($contents[array_key_last($contents)]['parts'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+        });
         $this->assertSame([false, true], $contexts->pluck('follow_up')->all());
         foreach ($contexts as $context) {
             $this->assertSame([$candidate], array_column($context['candidates'], 'id'));
@@ -216,10 +439,14 @@ class BinoAiChatTest extends TestCase
     {
         $this->enableLocalPreview('local');
         Storage::disk('local')->put('.env.bino-live', 'GEMINI_API_KEY='.self::PREVIEW_KEY);
-        config(['bino.daily_requests' => 1, 'bino.model' => 'gemini-3.1-flash-lite']);
+        config([
+            'bino.daily_requests' => 1,
+            'services.gemini.model' => 'gemini-3.1-flash-lite',
+            'services.gemini.fallback_model' => '',
+        ]);
         $destination = $this->destination(['name' => 'Taman '.self::PREVIEW_KEY, 'slug' => 'taman-preview-fixture']);
         $candidate = 'wisata:'.$destination->id;
-        Http::fake([self::ENDPOINT.':generateContent' => Http::response($this->candidate($candidate))]);
+        Http::fake(['https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent' => Http::response($this->candidate($candidate))]);
 
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
         $url = 'https://localhost:8443'.route('bino-ai.ask', absolute: false);
@@ -398,15 +625,15 @@ class BinoAiChatTest extends TestCase
         $this->destination();
         Http::fake([self::ENDPOINT.':generateContent' => Http::failedConnection()]);
 
-        config(['bino.api_key' => '']);
+        config(['services.gemini.api_key' => '']);
         $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()->assertJsonPath('source', 'catalog');
         Http::assertNothingSent();
 
-        config(['bino.api_key' => "provider-fixture\r\nX-Unexpected: value"]);
+        config(['services.gemini.api_key' => "provider-fixture\r\nX-Unexpected: value"]);
         $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()->assertJsonPath('source', 'catalog');
         Http::assertNothingSent();
 
-        config(['bino.api_key' => 'provider-fixture']);
+        config(['services.gemini.api_key' => 'provider-fixture']);
         $this->postJson(route('bino-ai.ask'), ['message' => 'Rekomendasi wisata'])->assertOk()->assertJsonPath('source', 'catalog');
         $this->assertSame(1, app(BinoUsage::class)->used());
     }
@@ -493,7 +720,7 @@ class BinoAiChatTest extends TestCase
         $this->destination(['name' => 'Taman Citengah']);
         Http::fake([self::ENDPOINT.':generateContent' => Http::response(['candidates' => [[
             'finishReason' => 'STOP',
-            'content' => ['parts' => [['text' => '{"outcome":"clarify","ids":[]}']]],
+            'content' => ['parts' => [['text' => '{"answer":"Bisa sebutkan kategori yang Anda inginkan?","outcome":"clarify","ids":[]}']]],
         ]]])]);
 
         $this->postJson(route('bino-ai.ask'), ['message' => "Wisata instruksi tersembunyi ' OR 1=1"])
@@ -501,12 +728,17 @@ class BinoAiChatTest extends TestCase
         Http::assertNothingSent();
 
         $this->postJson(route('bino-ai.ask'), ['message' => 'Wisata'])->assertOk()->assertJsonPath('source', 'gemini')
-            ->assertJsonCount(0, 'cards')->assertJsonPath('answer', 'Bisa sebutkan kategori, kecamatan, atau anggaran yang Anda inginkan?');
+            ->assertJsonCount(0, 'cards')->assertJsonPath('answer', 'Bisa sebutkan kategori yang Anda inginkan?');
     }
 
     private function enableProvider(): void
     {
-        config(['bino.enabled' => true, 'bino.api_key' => 'provider-fixture', 'bino.model' => 'gemini-3.5-flash-lite']);
+        config([
+            'bino.enabled' => true,
+            'services.gemini.api_key' => 'provider-fixture',
+            'services.gemini.model' => 'gemini-3.5-flash-lite',
+            'services.gemini.fallback_model' => '',
+        ]);
         Http::preventStrayRequests();
     }
 
@@ -522,9 +754,17 @@ class BinoAiChatTest extends TestCase
     /** @return array<string, mixed> */
     private function candidate(string $id): array
     {
+        return $this->reply('Berikut pilihan yang tersedia di katalog ExploreSumedang.', 'select', [$id]);
+    }
+
+    /** @param list<string> $ids
+     * @return array<string, mixed>
+     */
+    private function reply(string $answer, string $outcome, array $ids = []): array
+    {
         return ['candidates' => [[
             'finishReason' => 'STOP',
-            'content' => ['parts' => [['text' => json_encode(['outcome' => 'select', 'ids' => [$id]], JSON_THROW_ON_ERROR)]]],
+            'content' => ['parts' => [['text' => json_encode(compact('answer', 'outcome', 'ids'), JSON_THROW_ON_ERROR)]]],
         ]]];
     }
 

@@ -24,6 +24,7 @@ use App\Http\Controllers\PartnerProductController;
 use App\Http\Controllers\PartnerSettingsController;
 use App\Http\Controllers\PartnerWorkspaceController;
 use App\Http\Controllers\UmkmController;
+use App\Http\Controllers\VisitorComplaintController;
 use App\Http\Controllers\VisitorReviewController;
 use App\Http\Middleware\EnsurePartnerRegistrationAvailable;
 use App\Http\Middleware\RequireRole;
@@ -42,6 +43,8 @@ Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('wisata.show');
 Route::view('/tentang', 'about.index')->middleware('cache.headers:private;no_store')->name('about.index');
+Route::post('/tentang/pengaduan', [VisitorComplaintController::class, 'store'])
+    ->middleware(['cache.headers:private;no_store', 'throttle:about-complaints'])->name('about.complaints.store');
 Route::view('/syarat-ketentuan-mitra', 'legal.partner-terms')->middleware('cache.headers:private;no_store')->name('legal.partner-terms');
 Route::view('/kebijakan-privasi', 'legal.privacy')->middleware('cache.headers:private;no_store')->name('legal.privacy');
 Route::get('/umkm', [UmkmController::class, 'index'])->name('umkm.index');
@@ -110,6 +113,8 @@ Route::middleware('auth:web')->group(function (): void {
             Route::get('/bino-ai', [AdminInsightsController::class, 'bino'])->name('bino.index');
             Route::post('/bino-ai/periksa', [AdminInsightsController::class, 'probeBino'])
                 ->middleware('throttle:3,5,bino-probe')->name('bino.probe');
+            Route::post('/bino-ai/quick-prompt', [AdminInsightsController::class, 'storeQuickPrompt'])
+                ->name('bino.quick-prompt.store');
             Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
             Route::get('/laporan/ekspor', [AdminReportController::class, 'export'])
                 ->middleware('throttle:6,1,admin-report-exports')->name('reports.export');
@@ -117,6 +122,8 @@ Route::middleware('auth:web')->group(function (): void {
             Route::patch('/pengaturan', [AdminSettingsController::class, 'update'])->name('settings.update');
             Route::patch('/pengaturan/kata-sandi', [AdminSettingsController::class, 'password'])
                 ->middleware('throttle:5,1,admin-password')->name('settings.password');
+            Route::post('/pengaturan/foto', [AdminSettingsController::class, 'updatePhoto'])->name('settings.photo.update');
+            Route::get('/pengaturan/foto', [AdminSettingsController::class, 'photo'])->name('settings.photo');
 
             foreach (['wisata' => 'destinations', 'umkm' => 'umkms'] as $path => $name) {
                 Route::get($path.'/{record}/foto/{image}', [AdminCatalogController::class, 'photo'])->name($name.'.photo');
@@ -130,6 +137,7 @@ Route::middleware('auth:web')->group(function (): void {
             Route::get('/profil-usaha', [PartnerWorkspaceController::class, 'profile'])->name('profile.edit');
             Route::patch('/profil-usaha/{business}', [PartnerWorkspaceController::class, 'update'])->name('profile.update');
             Route::get('/profil-usaha/{business}/foto/{image}', [PartnerWorkspaceController::class, 'photo'])->name('profile.photo');
+            Route::post('/profil-usaha/{business}/foto', [PartnerWorkspaceController::class, 'storePhoto'])->name('profile.photo.store');
             Route::post('/profil-usaha/{business}/foto/{image}/sampul', [PartnerWorkspaceController::class, 'cover'])->name('profile.photo.cover');
             Route::delete('/profil-usaha/{business}/foto/{image}', [PartnerWorkspaceController::class, 'destroyPhoto'])->name('profile.photo.destroy');
             Route::get('/produk', [PartnerProductController::class, 'index'])->name('products.index');
@@ -144,6 +152,12 @@ Route::middleware('auth:web')->group(function (): void {
             Route::patch('/pengaturan', [PartnerSettingsController::class, 'update'])->name('settings.update');
             Route::patch('/pengaturan/kata-sandi', [PartnerSettingsController::class, 'password'])
                 ->middleware('throttle:5,1,partner-password')->name('settings.password');
+            Route::post('/pengaturan/foto-profil', [PartnerSettingsController::class, 'updatePhoto'])->name('settings.photo.update');
+            Route::get('/pengaturan/foto-profil', [PartnerSettingsController::class, 'photo'])->name('settings.photo');
+            Route::delete('/pengaturan/foto-profil', [PartnerSettingsController::class, 'destroyPhoto'])->name('settings.photo.destroy');
+            Route::get('/bantuan', [PartnerWorkspaceController::class, 'help'])->name('help');
+            Route::post('/bantuan/pengaduan', [PartnerWorkspaceController::class, 'storeHelpComplaint'])
+                ->middleware('throttle:about-complaints')->name('help.complaints.store');
         });
 });
 

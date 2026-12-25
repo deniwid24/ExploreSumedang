@@ -4,7 +4,6 @@
 
 @section('content')
     @php
-        $isPreview = app()->environment(['local', 'testing']) && request()->query('preview') === 'figma';
         $missions = [
             'Memperkenalkan destinasi wisata alam, sejarah, dan budaya Sumedang.',
             'Membantu pengunjung menemukan kuliner, oleh-oleh, dan kerajinan lokal.',
@@ -58,7 +57,7 @@
         </div>
 
         <section class="es-card es-about__bino" aria-labelledby="about-bino">
-            <img class="es-about__mascot" src="{{ asset('images/about-v2/bino.png') }}" width="64" height="64" alt="">
+            <img class="es-about__mascot" src="{{ asset('images/bino-ai/bino-ai.png') }}" width="64" height="64" alt="Bino AI">
             <div>
                 <h2 id="about-bino">Dipandu Bino AI</h2>
                 <p>Jelajahi pilihan dari katalog. Layanan percakapan sedang disiapkan.</p>
@@ -78,29 +77,85 @@
                         <dt>
                             <span><img src="{{ asset('images/about-v2/'.$icon.'.svg') }}" alt=""></span>{{ $label }}
                         </dt>
-                        <dd>Belum tersedia</dd>
+                        <dd>Informasi sedang disiapkan</dd>
                     </div>
                 @endforeach
             </dl>
 
-            <button class="es-button es-about__complaint-button" type="button" disabled aria-describedby="about-complaint-status">
-                <img src="{{ asset('images/about-v2/complaint.svg') }}" alt="">Kirim pengaduan
-            </button>
-            <p id="about-complaint-status">Fitur pengaduan belum tersedia.</p>
-
-            @if($isPreview)
-                <section class="es-about__complaint es-section-stack" aria-labelledby="about-preview-title">
-                    <h3 id="about-preview-title">Pratinjau formulir pengaduan</h3>
-                    <fieldset disabled aria-describedby="about-complaint-status">
-                        <label for="about-preview-name">Nama pelapor</label>
-                        <input id="about-preview-name" type="text">
-                        <label for="about-preview-contact">Kontak pelapor</label>
-                        <input id="about-preview-contact" type="text">
-                        <label for="about-preview-message">Isi pengaduan</label>
-                        <textarea id="about-preview-message" rows="3"></textarea>
-                    </fieldset>
-                </section>
+            <p class="es-about__contact-note">Kontak resmi sedang disiapkan. Formulir menyimpan pengaduan secara privat di sistem dan tidak mengirimkannya melalui email.</p>
+            @if(session('complaint_status'))
+                <p class="es-about__complaint-feedback" data-about-complaint-feedback role="status" aria-live="polite">{{ session('complaint_status') }}</p>
+            @else
+                <p class="es-about__complaint-feedback" data-about-complaint-feedback role="status" aria-live="polite" hidden></p>
             @endif
+
+            <details class="es-about__complaint" @if($errors->any()) open @endif>
+                <summary class="es-button es-about__complaint-button">
+                    <img src="{{ asset('images/about-v2/complaint.svg') }}" alt="">Kirim Pengaduan
+                    <span aria-hidden="true">⌄</span>
+                </summary>
+                <form action="{{ route('about.complaints.store') }}" method="post" class="es-about__complaint-form" data-about-complaint-form>
+                    @csrf
+                    <p class="es-about__complaint-intro">Isi informasi berikut agar masukan Anda dapat dipahami. Data tidak ditampilkan untuk umum.</p>
+
+                    <label class="es-about__field" for="about-full-name">
+                        Nama lengkap
+                        <input id="about-full-name" name="full_name" type="text" maxlength="120" autocomplete="name" required
+                            value="{{ old('full_name') }}" aria-describedby="about-full-name-error">
+                        <span id="about-full-name-error" class="es-about__field-error" data-about-error="full_name">
+                            @error('full_name', 'visitorComplaint'){{ $message }}@enderror
+                        </span>
+                    </label>
+
+                    <label class="es-about__field" for="about-contact-input">
+                        Email atau nomor WhatsApp
+                        <input id="about-contact-input" name="contact" type="text" maxlength="254" autocomplete="off" required
+                            value="{{ old('contact') }}" aria-describedby="about-contact-error">
+                        <span id="about-contact-error" class="es-about__field-error" data-about-error="contact">
+                            @error('contact', 'visitorComplaint'){{ $message }}@enderror
+                        </span>
+                    </label>
+
+                    <label class="es-about__field" for="about-category">
+                        Kategori pengaduan
+                        <select id="about-category" name="category" required aria-describedby="about-category-error">
+                            <option value="">Pilih kategori</option>
+                            @foreach(\App\Models\VisitorComplaint::CATEGORIES as $value => $label)
+                                <option value="{{ $value }}" @selected(old('category') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <span id="about-category-error" class="es-about__field-error" data-about-error="category">
+                            @error('category', 'visitorComplaint'){{ $message }}@enderror
+                        </span>
+                    </label>
+
+                    <label class="es-about__field" for="about-subject">
+                        Subjek pengaduan
+                        <input id="about-subject" name="subject" type="text" maxlength="160" required
+                            value="{{ old('subject') }}" aria-describedby="about-subject-error">
+                        <span id="about-subject-error" class="es-about__field-error" data-about-error="subject">
+                            @error('subject', 'visitorComplaint'){{ $message }}@enderror
+                        </span>
+                    </label>
+
+                    <label class="es-about__field" for="about-message">
+                        Isi pengaduan atau pesan
+                        <textarea id="about-message" name="message" rows="5" minlength="10" maxlength="3000" required
+                            aria-describedby="about-message-error">{{ old('message') }}</textarea>
+                        <span id="about-message-error" class="es-about__field-error" data-about-error="message">
+                            @error('message', 'visitorComplaint'){{ $message }}@enderror
+                        </span>
+                    </label>
+
+                    <p class="es-about__form-status" data-about-form-status role="status" aria-live="polite"></p>
+                    <div class="es-about__form-actions">
+                        <button class="es-button es-button--secondary" type="reset" data-about-complaint-cancel>Batal</button>
+                        <button class="es-button es-about__complaint-submit" type="submit" data-about-complaint-submit>
+                            <span data-about-submit-label data-loading-label="Mengirim...">Kirim Pengaduan</span>
+                        </button>
+                    </div>
+                </form>
+            </details>
         </section>
     </div>
 @endsection
@@ -110,9 +165,9 @@
         <div class="es-container es-about-footer__content">
             <section aria-labelledby="about-partners">
                 <h2 id="about-partners">Dukungan &amp; kemitraan</h2>
-                <p>Informasi kemitraan belum tersedia.</p>
+                <p>Informasi dukungan dan kemitraan resmi sedang disiapkan. ExploreSumedang tetap dapat dijelajahi melalui katalog yang tersedia.</p>
             </section>
-            <p>© {{ date('Y') }} ExploreSumedang. Proyek independen kelompok mahasiswa.</p>
+            <p class="es-about-footer__copyright">© {{ date('Y') }} ExploreSumedang. Proyek independen kelompok mahasiswa.</p>
         </div>
     </footer>
 @endsection

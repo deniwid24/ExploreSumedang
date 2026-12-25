@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
+use App\Models\UmkmProduct;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
@@ -51,6 +52,52 @@ class CraftCatalogTest extends TestCase
         $this->get($detailUrl)->assertOk()->assertViewIs('umkm.show')->assertSeeText($match->name);
     }
 
+    public function test_craft_filters_use_actual_public_product_names_location_and_prices(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'kerajinan', 'name' => 'Kerajinan']);
+        $match = Umkm::factory()->for($category)->create([
+            'name' => 'Pengrajin Anyaman', 'district' => 'Rancakalong',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Tas Pandan', 'price_rupiah' => 75000, 'status' => 'published', 'is_available' => true,
+        ]);
+        $otherDistrict = Umkm::factory()->for($category)->create([
+            'name' => 'Pengrajin Lain', 'district' => 'Cimalaka',
+            'status' => 'published', 'published_at' => now(),
+        ]);
+        UmkmProduct::factory()->for($otherDistrict)->create([
+            'name' => 'Topi Pandan', 'price_rupiah' => 75000, 'status' => 'published', 'is_available' => true,
+        ]);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Produk Draf Privat', 'price_rupiah' => 1000, 'status' => 'draft', 'is_available' => true,
+        ]);
+
+        $response = $this->get(route('umkm.index', [
+            'category' => 'kerajinan',
+            'q' => 'Tas Pandan',
+            'district' => 'Rancakalong',
+            'product' => 'Tas Pandan',
+            'price_band' => 'above-50000',
+            'price_min' => 70000,
+            'price_max' => 80000,
+        ]))->assertOk()->assertSeeText('Pengrajin Anyaman')->assertDontSeeText('Pengrajin Lain')
+            ->assertSee('value="Tas Pandan" selected', false)
+            ->assertSee('value="Rancakalong" selected', false)
+            ->assertSee('value="above-50000" selected', false)
+            ->assertSee('placeholder="Cari produk kerajinan Sumedang..."', false)
+            ->assertSeeText('Filter')->assertSeeText('Terapkan Filter')
+            ->assertDontSee('name="product_kind"', false)
+            ->assertSeeText('Reset Filter');
+
+        $this->assertSame([$match->id], $response->viewData('businesses')->modelKeys());
+        $options = $response->viewData('filterOptions');
+        $this->assertSame(['Cimalaka', 'Rancakalong'], $options['districts']);
+        $this->assertSame(['Tas Pandan', 'Topi Pandan'], $options['products']);
+        $this->assertSame(['above-50000'], array_column($options['priceBands'], 'value'));
+        $this->assertSame(['min' => 75000, 'max' => 75000], $options['priceRange']);
+    }
+
     #[TestWith([null, false])]
     #[TestWith(['umkm', false])]
     #[TestWith(['destination', true])]
@@ -80,7 +127,10 @@ class CraftCatalogTest extends TestCase
         $business = Umkm::factory()->for($otherCategory)->create(['status' => 'published', 'published_at' => now()]);
 
         $result = $this->get(route('umkm.index', ['category' => 'kerajinan']))->assertOk()
-            ->assertViewIs('catalog.index')->assertViewHas('craftCategoryAvailable', true);
+            ->assertViewIs('catalog.index')->assertViewHas('craftCategoryAvailable', true)
+            ->assertSeeText('Filter')
+            ->assertSeeText('Belum ada opsi filter yang tersedia')
+            ->assertSee('disabled', false);
         $this->assertSame(0, $result->viewData('businesses')->total());
 
         $this->get(route('umkm.index'))->assertOk()->assertViewIs('catalog.index')->assertSeeText($business->name);

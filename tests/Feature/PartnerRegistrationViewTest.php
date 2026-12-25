@@ -40,6 +40,9 @@ class PartnerRegistrationViewTest extends TestCase
         $this->assertSame('test-v2', $form->querySelector('input[name="terms_version"]')->getAttribute('value'));
         $this->assertSame(route('home'), $page->querySelector('a[aria-label="Kembali ke beranda"]')->getAttribute('href'));
         $this->assertNotNull($page->querySelector('a[href="'.route('login').'"]'));
+        $this->assertNotNull($form->querySelector('section.es-auth-register__group[aria-labelledby="partner-owner-title"]'));
+        $this->assertNotNull($form->querySelector('section.es-auth-register__group[aria-labelledby="partner-business-title"]'));
+        $this->assertNotNull($form->querySelector('section.es-auth-register__group[aria-labelledby="partner-security-title"]'));
 
         foreach (['name', 'owner_whatsapp', 'email', 'business_name', 'category_id', 'business_address', 'password', 'password_confirmation'] as $field) {
             $this->assertNotEmpty(trim($form->querySelector('label[for="'.$field.'"]')->textContent));
@@ -52,6 +55,8 @@ class PartnerRegistrationViewTest extends TestCase
         $this->assertNotNull($form->querySelector('select#category_id[required]'));
         $this->assertCount(2, $form->querySelectorAll('input[type="password"][autocomplete="new-password"]:not([value])'));
         $this->assertNotNull($form->querySelector('button[type="button"][aria-controls="password_confirmation"][aria-label][aria-pressed="false"][hidden]'));
+        $this->assertCount(2, $form->querySelectorAll('button[data-es-password-toggle] .es-password-toggle__eye'));
+        $this->assertCount(2, $form->querySelectorAll('button[data-es-password-toggle] .es-password-toggle__eye-off'));
         $this->assertNotNull($form->querySelector('label > input[name="terms_accepted"][type="checkbox"][required]:not([checked])'));
         $this->assertNotNull($form->querySelector('a[href="https://example.test/partner-terms"][rel="noopener noreferrer"]'));
         $this->assertNotNull($page->querySelector('main a[href="'.route('legal.privacy').'"]'));

@@ -1,5 +1,5 @@
 @props([
-    'name',
+    'name' => null,
     'label',
     'id' => null,
     'type' => 'text',
@@ -18,7 +18,7 @@
 ])
 
 @php
-    $fieldId = $id ?? $name;
+    $fieldId = $id ?? $name ?? 'auth-field';
     $value = is_scalar($value) ? $value : null;
     $message = $errors->first($errorKey ?? $name);
     $description = trim(implode(' ', array_filter([
@@ -69,15 +69,19 @@
             <div @class(['es-field__password', 'es-field__control', 'es-field__control--leading' => $leadingIcon])>
                 <input id="{{ $fieldId }}" name="{{ $name }}" type="password" {{ $fieldAttributes }}>
                 @if($leadingIcon)<img class="es-field__leading" src="{{ $leadingIcon }}" alt="">@endif
-                <x-explore.button variant="secondary" :icon="true" hidden data-es-password-toggle aria-controls="{{ $fieldId }}" aria-pressed="false" aria-label="Tampilkan {{ $label }}">
-                    @if($revealIcon)
-                        <img src="{{ $revealIcon }}" alt="">
-                    @else
-                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                <x-explore.button type="button" variant="secondary" :icon="true" hidden data-es-password-toggle data-password-label="{{ $label }}" aria-controls="{{ $fieldId }}" aria-pressed="false" aria-label="Tampilkan {{ $label }}" title="Tampilkan {{ $label }}">
+                    <span class="es-password-toggle__icons" aria-hidden="true">
+                    <svg class="es-password-toggle__eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
                         <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/>
                         <circle cx="12" cy="12" r="2.5"/>
                     </svg>
-                    @endif
+                    <svg class="es-password-toggle__eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path d="M3 3l18 18"/>
+                        <path d="M10.6 10.7a2 2 0 002.7 2.7"/>
+                        <path d="M9.9 4.2A11 11 0 0112 4c6.5 0 10 8 10 8a17 17 0 01-2.1 3"/>
+                        <path d="M6.6 6.1C3.8 7.8 2 12 2 12s3.5 8 10 8a10 10 0 003.4-.6"/>
+                    </svg>
+                    </span>
                 </x-explore.button>
             </div>
         @else
@@ -85,7 +89,7 @@
                 <div @class(['es-field__control', 'es-field__control--leading' => $leadingIcon, 'es-field__control--trailing' => $trailingIcon, 'es-field__control--prefix' => $prefix])>
                 @if($prefix)<div class="es-field__prefix" aria-hidden="true"><span class="es-auth-register__flag"></span>{{ $prefix }}</div>@endif
             @endif
-            <input id="{{ $fieldId }}" name="{{ $name }}" type="{{ $type }}"
+            <input id="{{ $fieldId }}" @if($name) name="{{ $name }}" @endif type="{{ $type }}"
                 @if($value !== null && $type !== 'password') value="{{ $value }}" @endif
                 {{ $fieldAttributes }}>
             @if($leadingIcon || $trailingIcon || $prefix)

@@ -5,6 +5,7 @@ namespace App\Http;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Umkm;
+use App\Models\UmkmProduct;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -71,6 +72,77 @@ class PublicCatalog
         return $categories;
     }
 
+    /** @return array{districts: list<string>, tickets: list<array{value: string, label: string}>} */
+    public function destinationFilterOptions(string $category = ''): array
+    {
+        $destinations = $this->destinations()
+            ->when($category !== '', fn (Builder $records) => $records->whereRelation('category', 'slug', $category));
+        $districts = (clone $destinations)->select('district')->distinct()->orderBy('district')->pluck('district')->all();
+        $tickets = [];
+
+        if ((clone $destinations)->where('ticket_price', 0)->exists()) {
+            $tickets[] = ['value' => 'free', 'label' => 'Gratis'];
+        }
+
+        if ((clone $destinations)->where('ticket_price', '>', 0)->exists()) {
+            $tickets[] = ['value' => 'paid', 'label' => 'Berbayar'];
+        }
+
+        return compact('districts', 'tickets');
+    }
+
+    /**
+     * @return array{
+     *     districts: list<string>,
+     *     productKinds: list<array{value: string, label: string}>,
+     *     products: list<string>,
+     *     priceBands: list<array{value: string, label: string}>,
+     *     priceRange: array{min: int, max: int}|null
+     * }
+     */
+    public function businessFilterOptions(string $category = ''): array
+    {
+        $businesses = $this->businesses()
+            ->when($category !== '', fn (Builder $records) => $records->whereRelation('category', 'slug', $category));
+        $districts = (clone $businesses)->select('district')->distinct()->orderBy('district')->pluck('district')->all();
+        $productRecords = UmkmProduct::query()->published()->where('is_available', true)
+            ->whereHas('umkm', function (Builder $records) use ($category): void {
+                $records->publiclyVisible()
+                    ->when($category !== '', fn (Builder $businesses) => $businesses->whereRelation('category', 'slug', $category));
+            });
+        $productKinds = $category === 'kerajinan'
+            ? []
+            : (clone $productRecords)->select('kind')->distinct()->orderBy('kind')->pluck('kind')
+                ->map(fn (string $kind): array => ['value' => $kind, 'label' => UmkmProduct::KINDS[$kind]])
+                ->all();
+        $productNames = $category === 'kerajinan'
+            ? (clone $productRecords)->select('name')->distinct()->orderBy('name')->pluck('name')->all()
+            : [];
+        $priceBands = [];
+        foreach (UmkmProduct::PRICE_BANDS as $value => $band) {
+            $productsInBand = (clone $productRecords)
+                ->when($band['min'] !== null, fn (Builder $records) => $records->where('price_rupiah', '>=', $band['min']))
+                ->when($band['max'] !== null, fn (Builder $records) => $records->where('price_rupiah', '<=', $band['max']));
+
+            if ($productsInBand->exists()) {
+                $priceBands[] = ['value' => $value, 'label' => $band['label']];
+            }
+        }
+        $minimumPrice = (clone $productRecords)->min('price_rupiah');
+        $maximumPrice = (clone $productRecords)->max('price_rupiah');
+        $priceRange = $minimumPrice === null || $maximumPrice === null
+            ? null
+            : ['min' => (int) $minimumPrice, 'max' => (int) $maximumPrice];
+
+        return [
+            'districts' => $districts,
+            'productKinds' => $productKinds,
+            'products' => $productNames,
+            'priceBands' => $priceBands,
+            'priceRange' => $priceRange,
+        ];
+    }
+
     /** @return Collection<int, array<string, mixed>> */
     public function recommendations(string $query = ''): Collection
     {
@@ -80,7 +152,12 @@ class PublicCatalog
         if ($query !== '') {
             $literalName = '%'.strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $destinations->whereRaw("name LIKE ? ESCAPE '!'", [$literalName]);
-            $businesses->whereRaw("name LIKE ? ESCAPE '!'", [$literalName]);
+            $businesses->where(function (Builder $records) use ($literalName): void {
+                $records->whereRaw("name LIKE ? ESCAPE '!'", [$literalName])
+                    ->orWhereHas('products', fn (Builder $products) => $products->published()
+                        ->where('is_available', true)
+                        ->whereRaw("name LIKE ? ESCAPE '!'", [$literalName]));
+            });
         }
 
         return collect($this->withRatings($destinations)->latest('published_at')->latest('id')->limit(3)->get()->all())

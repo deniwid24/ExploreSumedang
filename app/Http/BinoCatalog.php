@@ -89,6 +89,7 @@ final readonly class BinoCatalog
             'name' => $this->publicText($record->name, 100),
             'category' => $tourism ? 'wisata' : $record->category->slug,
             'district' => $this->publicText($record->district, 60),
+            'address' => $this->publicText($record->address, 200),
             'ticket_rupiah' => $tourism && $record->ticket_price !== null ? (float) $record->ticket_price : null,
             'rating' => $record->approved_rating === null ? null : round((float) $record->approved_rating, 1),
             'approved_reviews' => (int) $record->approved_reviews_count,
@@ -140,7 +141,7 @@ final readonly class BinoCatalog
     {
         $tourism = $type === 'wisata';
         $table = $records->getModel()->getTable();
-        $columns = ['id', 'category_id', 'name', 'slug', 'district', 'opening_hours'];
+        $columns = ['id', 'category_id', 'name', 'slug', 'district', 'address', 'opening_hours'];
         if ($tourism) {
             $columns[] = 'ticket_price';
         }

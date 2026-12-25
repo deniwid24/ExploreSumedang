@@ -26,6 +26,10 @@ class CategorySeeder extends Seeder
                 continue;
             }
 
+            if (Category::query()->whereRaw('lower(slug) = ?', [strtolower($category['slug'])])->exists()) {
+                continue;
+            }
+
             Category::query()->firstOrCreate(
                 ['slug' => $category['slug']],
                 [

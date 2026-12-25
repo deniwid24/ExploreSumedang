@@ -1,6 +1,6 @@
 @props(['items', 'current' => null, 'compact' => false])
 
-<nav class="es-catalog-switch" aria-label="Kategori utama">
+<nav class="es-catalog-switch" aria-label="Kategori utama" data-es-category-carousel>
     <ul>
         @foreach($items as $category)
             <li>

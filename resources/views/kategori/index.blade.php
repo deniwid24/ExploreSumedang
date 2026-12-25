@@ -6,8 +6,8 @@
 @section('content')
     <div class="es-container es-catalog-page es-public-catalog es-public-catalog--directory">
         <x-explore.search-form compact original-icon catalog-route="kategori.index" prefix="kategori"
-            :filters="['q' => $query]" search-label="Cari nama wisata atau usaha di rekomendasi"
-            search-placeholder="Cari nama wisata atau usaha" search-button="Cari rekomendasi" aria-label="Pencarian rekomendasi" />
+            :filters="['q' => $query]" search-label="Cari wisata, kuliner, oleh-oleh, atau kerajinan di rekomendasi"
+            search-placeholder="Cari wisata, kuliner, oleh-oleh, atau kerajinan..." search-button="Cari rekomendasi" aria-label="Pencarian rekomendasi" />
 
         <section aria-labelledby="kategori-title">
             <h1 id="kategori-title">Eksplor Kategori</h1>
@@ -25,10 +25,10 @@
                 @endif
             </div>
             <x-explore.catalog-grid :cards="$cards" :home-labels="array_column($catalogCategories, 'label', 'key')" catalog-variant="directory"
-                :empty-title="$query === '' ? 'Belum ada rekomendasi' : 'Tidak ada rekomendasi yang cocok'"
+            :empty-title="$query === '' ? 'Belum ada rekomendasi' : 'Data tidak ditemukan'"
                 :empty-message="$query === '' ? 'Wisata dan usaha yang sudah dipublikasikan akan muncul di sini.' : 'Coba nama lain atau jelajahi katalog melalui kategori di atas.'" />
         </section>
-        <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
+        <a class="es-home-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
             <x-explore.bino-mark :size="48" />
         </a>
     </div>

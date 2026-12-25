@@ -33,6 +33,16 @@ class DestinationController extends Controller
             });
         }
 
+        if (($filters['district'] ?? '') !== '') {
+            $destinations->where('district', $filters['district']);
+        }
+
+        if (($filters['ticket'] ?? '') === 'free') {
+            $destinations->where('ticket_price', 0);
+        } elseif (($filters['ticket'] ?? '') === 'paid') {
+            $destinations->where('ticket_price', '>', 0);
+        }
+
         $destinations = $catalog->withRatings($destinations)->latest('published_at')->latest('id')->paginate(9)->appends($filters);
 
         abort_if($destinations->currentPage() > $destinations->lastPage(), 404);
@@ -43,14 +53,17 @@ class DestinationController extends Controller
                 ->when(! $includesLodging, fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
                 ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
+            'filterOptions' => $catalog->destinationFilterOptions($filters['category']),
             'filters' => $filters,
         ];
 
         $catalogView = $isLodgingCatalog ? 'wisata.penginapan' : 'wisata.index';
+        $hasAdditionalFilters = count(array_diff_key($filters, ['q' => true, 'category' => true])) > 0;
         $isPreview = app()->environment(['local', 'testing'])
             && $request->query('preview') === 'figma'
             && $filters['q'] === ''
             && ($filters['category'] === '' || $isLodgingCatalog)
+            && ! $hasAdditionalFilters
             && $destinations->onFirstPage();
 
         if ($isPreview) {

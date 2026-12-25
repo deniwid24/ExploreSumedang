@@ -6,6 +6,7 @@ use App\Http\PublicCatalog;
 use App\Http\Requests\UmkmSearchRequest;
 use App\Http\VisitorReviews;
 use App\Models\Category;
+use App\Models\UmkmProduct;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,7 +30,12 @@ class UmkmController extends Controller
 
         if ($filters['q'] !== '') {
             $name = strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']);
-            $businesses->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$name.'%']);
+            $businesses->where(function (Builder $records) use ($name): void {
+                $records->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$name.'%'])
+                    ->orWhereHas('products', fn (Builder $products) => $products->published()
+                        ->where('is_available', true)
+                        ->whereRaw("name LIKE ? ESCAPE '!'", ['%'.$name.'%']));
+            });
         }
 
         if ($isCraftCatalog) {
@@ -46,6 +52,41 @@ class UmkmController extends Controller
             $businesses->whereRelation('category', 'slug', $filters['category']);
         }
 
+        if (($filters['district'] ?? '') !== '') {
+            $businesses->where('district', $filters['district']);
+        }
+
+        $hasProductFilters = count(array_filter([
+            $filters['product_kind'] ?? '',
+            $filters['product'] ?? '',
+            $filters['price_band'] ?? '',
+            $filters['price_min'] ?? '',
+            $filters['price_max'] ?? '',
+        ], fn (string $value): bool => $value !== '')) > 0;
+
+        if ($hasProductFilters) {
+            $businesses->whereHas('products', function (Builder $products) use ($filters): void {
+                $products->published()->where('is_available', true)
+                    ->when(($filters['product_kind'] ?? '') !== '', fn (Builder $records) => $records->where('kind', $filters['product_kind']))
+                    ->when(($filters['product'] ?? '') !== '', fn (Builder $records) => $records->where('name', $filters['product']))
+                    ->when(($filters['price_band'] ?? '') !== '', function (Builder $records) use ($filters): void {
+                        $priceBand = UmkmProduct::PRICE_BANDS[$filters['price_band']];
+                        $records
+                            ->when($priceBand['min'] !== null, fn (Builder $products) => $products->where('price_rupiah', '>=', $priceBand['min']))
+                            ->when($priceBand['max'] !== null, fn (Builder $products) => $products->where('price_rupiah', '<=', $priceBand['max']));
+                    })
+                    ->when(($filters['price_min'] ?? '') !== '', fn (Builder $records) => $records->where('price_rupiah', '>=', (int) $filters['price_min']))
+                    ->when(($filters['price_max'] ?? '') !== '', fn (Builder $records) => $records->where('price_rupiah', '<=', (int) $filters['price_max']));
+            });
+        }
+
+        $filterOptions = match (true) {
+            $isCraftCatalog => $craftCategory === null ? [] : $catalog->businessFilterOptions($filters['category']),
+            $filters['category'] === '' || $isV2Catalog => $catalog->businessFilterOptions($filters['category']),
+            default => [],
+        };
+        $hasAdditionalFilters = count(array_diff_key($filters, ['q' => true, 'category' => true])) > 0;
+
         $businesses = $catalog->withRatings($businesses)->latest('published_at')->latest('id')->paginate(9)->appends(array_filter($filters, fn (string $value): bool => $value !== ''));
 
         abort_if($businesses->currentPage() > $businesses->lastPage()
@@ -55,10 +96,12 @@ class UmkmController extends Controller
             $isPreview = app()->environment(['local', 'testing'])
                 && $request->query('preview') === 'figma'
                 && $filters['q'] === ''
+                && ! $hasAdditionalFilters
                 && $businesses->currentPage() === 1;
 
             $data = [
                 'businesses' => $businesses,
+                'filterOptions' => $filterOptions,
                 'filters' => $filters,
                 'craftCategoryAvailable' => $craftCategory !== null,
                 'isPreview' => $isPreview,
@@ -75,6 +118,7 @@ class UmkmController extends Controller
                 ->when($filters['category'] === '', fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
                 ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
+            'filterOptions' => $filterOptions,
             'filters' => $filters,
         ];
 
@@ -90,6 +134,7 @@ class UmkmController extends Controller
             $isPreview = app()->environment(['local', 'testing'])
                 && $request->query('preview') === 'figma'
                 && $filters['q'] === ''
+                && ! $hasAdditionalFilters
                 && $businesses->onFirstPage();
 
             if ($isPreview) {

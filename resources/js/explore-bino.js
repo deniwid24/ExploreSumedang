@@ -17,6 +17,17 @@ if (page && form) {
 
     class BinoRequestError extends Error {}
 
+    page.querySelectorAll('[data-bino-catalog-photo]').forEach((image) => {
+        const showFallback = () => {
+            const fallback = image.parentElement.querySelector('[data-bino-image-fallback]');
+            if (!fallback) return;
+            fallback.hidden = false;
+            image.remove();
+        };
+        image.addEventListener('error', showFallback, { once: true });
+        if (image.complete && image.naturalWidth === 0) showFallback();
+    });
+
     function announce(message, error = false) {
         status.textContent = message;
         status.classList.toggle('es-bino-state--error', error);
@@ -27,6 +38,13 @@ if (page && form) {
         form.setAttribute('aria-busy', String(next));
         send.disabled = next;
         reset.disabled = next;
+    }
+
+    function resizeInput() {
+        input.style.height = 'auto';
+        const height = Math.min(input.scrollHeight, 144);
+        input.style.height = `${height}px`;
+        input.classList.toggle('is-scrollable', input.scrollHeight > 144);
     }
 
     function duplicate(template) {
@@ -153,6 +171,7 @@ if (page && form) {
         if (busy || !message || message.length > 500) return;
 
         input.value = '';
+        resizeInput();
         setBusy(true);
         announce(pending.textContent.trim());
         appendMessage(buildMessage('user', message));
@@ -186,6 +205,9 @@ if (page && form) {
             if (!busy) form.requestSubmit();
         }
     });
+    input.addEventListener('input', resizeInput);
+    window.addEventListener('resize', resizeInput);
+    resizeInput();
 
     page.addEventListener('click', (event) => {
         const prompt = event.target.closest('[data-bino-prompt]');
@@ -205,6 +227,7 @@ if (page && form) {
             thread.replaceChildren();
             starters.hidden = false;
             input.value = '';
+            resizeInput();
             announce('Percakapan direset. ' + initialStatus);
             input.focus();
         } catch {

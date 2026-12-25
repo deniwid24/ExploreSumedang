@@ -17,7 +17,7 @@ class ExploreV2LayoutTest extends TestCase
 {
     use UsesIsolatedDatabase;
 
-    public function test_public_layout_shows_partner_registration_link_or_availability_disclosure(): void
+    public function test_public_header_keeps_login_but_omits_partner_registration_cta(): void
     {
         config(['partner-registration.enabled' => false]);
         $category = Category::factory()->destination()->create(['slug' => 'wisata-alam']);
@@ -25,7 +25,7 @@ class ExploreV2LayoutTest extends TestCase
         $details = route('wisata.show', $destination->slug);
         $registration = route('partner-applications.create');
 
-        $response = $this->get($details)->assertOk()->assertDontSee($registration);
+        $response = $this->get($details)->assertOk();
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
         $this->assertNotNull($document->querySelector('body.es-v2--public'));
         $this->assertNotNull($document->querySelector('a.es-skip[href="#konten"]'));
@@ -35,12 +35,9 @@ class ExploreV2LayoutTest extends TestCase
         $this->assertSame('Menu Navigasi', trim($drawer->querySelector('h2')->textContent));
         $this->assertSame(route('home'), $drawer->querySelector('.es-brand')->getAttribute('href'));
         $this->assertSame(route('login'), $document->querySelector('.es-public-login')->getAttribute('href'));
+        $this->assertNull($document->querySelector('.es-public-partner-register'));
         $menu = $document->querySelector('nav[aria-label="Navigasi utama"] > ul');
-        $entry = $menu->querySelector('li:last-child details:not([open])');
-        $this->assertSame('Daftar Mitra', trim($entry->querySelector('summary')->textContent));
-        $this->assertSame('Tentang Kami & Layanan', trim($menu->querySelector('li:nth-last-child(2) a')->textContent));
-        $this->assertNotNull($entry->querySelector('summary[aria-describedby="nav-partner-status"] .es-figma-icon--partner'));
-        $this->assertSame('Pendaftaran mitra belum dibuka.', $entry->querySelector('#nav-partner-status')->textContent);
+        $this->assertSame('Tentang Kami', trim($menu->querySelector('li:last-child a')->textContent));
         $this->assertNull($document->querySelector('.es-public-header a[href*="penginapan"]'));
 
         config([
@@ -50,12 +47,9 @@ class ExploreV2LayoutTest extends TestCase
             'partner-registration.category_slugs.destination' => [$category->slug],
         ]);
 
-        $available = $this->get($details)->assertOk()->assertSee($registration);
+        $available = $this->get($details)->assertOk()->assertDontSee($registration);
         $document = HTMLDocument::createFromString($available->getContent(), LIBXML_NOERROR);
-        $link = $document->querySelector('nav[aria-label="Navigasi utama"] > ul > li:last-child a.es-partner-registration__trigger');
-        $this->assertSame($registration, $link->getAttribute('href'));
-        $this->assertNotNull($link->querySelector('.es-figma-icon--partner'));
-        $this->assertNull($document->getElementById('nav-partner-status'));
+        $this->assertNull($document->querySelector('.es-public-header__account a.es-public-partner-register'));
         $this->actingAs(User::factory()->create())->get($details)
             ->assertOk()
             ->assertDontSee($registration)
@@ -67,7 +61,7 @@ class ExploreV2LayoutTest extends TestCase
     #[TestWith(['home', 'Beranda'])]
     #[TestWith(['kategori.index', 'Kategori'])]
     #[TestWith(['bino-ai.index', 'Bino AI'])]
-    #[TestWith(['about.index', 'Tentang Kami & Layanan'])]
+    #[TestWith(['about.index', 'Tentang Kami'])]
     #[TestWith(['wisata.index', null])]
     public function test_public_pages_share_a_single_menu_with_the_current_link_and_catalog_fallback(string $page, ?string $label): void
     {
@@ -82,7 +76,7 @@ class ExploreV2LayoutTest extends TestCase
         $header = $document->querySelector('.es-public-header__dock');
         $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('wisata.index').'"]'));
         $this->assertNotNull($header->querySelector('details.es-submenu a[href="'.route('umkm.index', ['category' => 'kuliner']).'"]'));
-        $this->assertSame('Masuk Akun', $header->querySelector('.es-public-login__drawer-label')->textContent);
+        $this->assertSame('Masuk Mitra', $header->querySelector('.es-public-login__drawer-label')->textContent);
         $active = $header->querySelector('nav > ul > li > a[aria-current="page"]');
         $this->assertSame($label, $active === null ? null : trim($active->textContent));
     }
@@ -96,6 +90,9 @@ class ExploreV2LayoutTest extends TestCase
         $this->assertNotNull($form);
         $this->assertSame('POST', $form->getAttribute('method'));
         $this->assertSame(route('login.store'), $form->getAttribute('action'));
+        $this->assertNotNull($form->querySelector('.es-auth-login__registration'));
+        $this->assertNull($form->querySelector('.es-auth-login__divider'));
+        $this->assertNull($form->querySelector('.es-auth-login__google'));
         $this->assertNotNull($form->querySelector('input[name="_token"]'));
         $this->assertNotNull($form->querySelector('input[name="remember"][type="checkbox"]:not([checked])'));
         $this->assertNotNull($form->querySelector('input#password[type="password"][autocomplete="current-password"]:not([value])'));

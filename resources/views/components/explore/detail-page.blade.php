@@ -23,6 +23,14 @@
         'oleh-oleh' => 'oleh-oleh',
         default => null,
     };
+    $hasBusinessInfo = ! $isTourism && (
+        filled($record->description)
+        || filled($record->summary)
+        || filled($record->address)
+        || filled($record->public_phone)
+        || filled($record->public_email)
+        || filled($record->public_website_url)
+    );
 @endphp
 
 <article class="es-container es-public-page es-detail">
@@ -59,39 +67,29 @@
                 <span>{{ $rating ?? 'Belum ada rating' }}</span>
                 @if($reviewCount !== null)<small>({{ $reviewCount }} ulasan)</small>@endif
             </div>
-            <div class="es-detail__schedule">
-                <h2 class="es-detail__row">
-                    <x-explore.figma-icon name="hours" detail />
-                    <span class="sr-only">{{ $isTourism || filled($record->opening_hours) ? 'Jam operasional' : 'Jadwal kunjungan' }}</span>
-                </h2>
-                <x-explore.opening-hours :hours="$record->opening_hours" />
-            </div>
         </div>
 
-        <div class="es-detail__contacts">
-            <p class="es-detail__row es-detail__row--start"><x-explore.figma-icon name="address" detail />
-                <span>{{ filled($record->address) ? $record->address : 'Alamat belum tersedia.' }}</span>
-            </p>
-            <section aria-label="{{ $isTourism ? 'Kontak pengelola' : 'Kontak usaha' }}">
-                <p class="es-detail__row"><x-explore.figma-icon name="phone" detail />
-                    <span>{{ $phone ?? 'Telepon publik belum tersedia.' }}</span>
+        @if($isTourism)
+            <div class="es-detail__contacts">
+                <p class="es-detail__row es-detail__row--start"><x-explore.figma-icon name="address" detail />
+                    <span>{{ filled($record->address) ? $record->address : 'Alamat belum tersedia.' }}</span>
                 </p>
-                <p class="es-detail__row"><x-explore.figma-icon name="email" detail />
-                    <span>{{ $email ?? 'Email publik belum tersedia.' }}</span>
-                </p>
-                @if(!$phone && !$email && !$website)
-                    <span class="sr-only">Kontak publik belum tersedia.</span>
-                @endif
-                @if($website)
-                    <a class="es-reference-link" href="{{ $website }}" target="_blank" rel="noopener noreferrer">Situs usaha</a>
-                @endif
-            </section>
-            @if($isTourism)
+                <section aria-label="Kontak pengelola">
+                    <p class="es-detail__row"><x-explore.figma-icon name="phone" detail />
+                        <span>{{ $phone ?? 'Telepon publik belum tersedia.' }}</span>
+                    </p>
+                    <p class="es-detail__row"><x-explore.figma-icon name="email" detail />
+                        <span>{{ $email ?? 'Email publik belum tersedia.' }}</span>
+                    </p>
+                    @if(!$phone && !$email)
+                        <span class="sr-only">Kontak publik belum tersedia.</span>
+                    @endif
+                </section>
                 <p class="es-detail__row es-detail__price"><x-explore.figma-icon name="ticket" detail />
-                    <span>Harga tiket {{ \App\Http\PublicCatalog::ticketPrice($record->ticket_price) ?? 'belum tersedia' }}</span>
+                    <span>Harga tiket: {{ \App\Http\PublicCatalog::ticketPrice($record->ticket_price) ?? 'Belum tersedia' }}</span>
                 </p>
-            @endif
-        </div>
+            </div>
+        @endif
 
         @if($isTourism)
             <section class="es-detail__facilities" aria-labelledby="detail-facilities">
@@ -114,26 +112,39 @@
         @endif
     </div>
 
-    <nav class="es-detail__actions" id="aksi-detail" tabindex="-1" aria-label="Aksi kunjungan dan kontak">
-        @if($maps)
-            <a class="es-button es-button--secondary" href="{{ $maps }}" target="_blank" rel="noopener noreferrer">
-                <x-explore.figma-icon name="action-route" detail /><span>Rute Maps</span>
-            </a>
-        @else
-            <button class="es-button es-button--secondary" type="button" disabled><x-explore.figma-icon name="action-route" detail /><span>Rute belum tersedia</span></button>
-        @endif
-        @if($whatsapp)
-            <a class="es-button es-button--primary" href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">
-                <x-explore.figma-icon name="whatsapp" detail /><span>Hubungi via WhatsApp</span>
-            </a>
-        @elseif($dialNumber)
-            <a class="es-button es-button--primary" href="tel:{{ $dialNumber }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
-        @elseif($email)
-            <a class="es-button es-button--primary" href="mailto:{{ str_replace('%40', '@', rawurlencode($email)) }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
-        @else
-            <button class="es-button es-button--primary" type="button" disabled><x-explore.figma-icon name="action-contact" detail /><span>Kontak belum tersedia</span></button>
-        @endif
-    </nav>
+    <section class="es-card es-detail__hours" aria-labelledby="detail-operational-hours">
+        <h2 id="detail-operational-hours" class="es-detail__hours-heading">
+            <x-explore.figma-icon name="hours" detail />
+            <span>Jam Operasional</span>
+        </h2>
+        <x-explore.opening-hours :hours="$record->opening_hours" />
+    </section>
+
+    @if($hasBusinessInfo)
+        <section class="es-card es-detail__business-info" aria-labelledby="detail-business-description">
+            <h2 id="detail-business-description">Tentang Usaha</h2>
+            <p class="es-detail__text">{{ filled($record->description) ? $record->description : 'Deskripsi belum tersedia.' }}</p>
+            <div class="es-detail__contacts">
+                <p class="es-detail__row es-detail__row--start"><x-explore.figma-icon name="address" detail />
+                    <span>{{ filled($record->address) ? $record->address : 'Alamat belum tersedia.' }}</span>
+                </p>
+                <section aria-label="Kontak usaha">
+                    <p class="es-detail__row"><x-explore.figma-icon name="phone" detail />
+                        <span>{{ $phone ?? 'Telepon publik belum tersedia.' }}</span>
+                    </p>
+                    <p class="es-detail__row"><x-explore.figma-icon name="email" detail />
+                        <span>{{ $email ?? 'Email publik belum tersedia.' }}</span>
+                    </p>
+                    @if(!$phone && !$email)
+                        <span class="sr-only">Kontak publik belum tersedia.</span>
+                    @endif
+                    @if($website)
+                        <a class="es-reference-link" href="{{ $website }}" target="_blank" rel="noopener noreferrer">Situs usaha</a>
+                    @endif
+                </section>
+            </div>
+        </section>
+    @endunless
 
     @if($isTourism)
         <section class="es-detail__guide" aria-labelledby="detail-bino">
@@ -194,6 +205,7 @@
         @endif
     </section>
 
+    @if($isTourism)
     <section class="es-detail__description" aria-labelledby="detail-description">
         <h2 id="detail-description">{{ $descriptionTitle }}</h2>
         <div class="es-detail__panel">
@@ -234,9 +246,6 @@
                     <h3 id="detail-review-write">Tulis Ulasan Pengalaman</h3>
                     <p id="detail-review-status">Ulasan diperiksa sebelum tampil.</p>
                 </header>
-                @if(session('review_status'))
-                    <x-explore.alert tone="success">{{ session('review_status') }}</x-explore.alert>
-                @endif
                 <form method="POST" action="{{ route($isTourism ? 'wisata.reviews.store' : 'umkm.reviews.store', $record->slug) }}" aria-describedby="detail-review-status">
                     @csrf
                     <fieldset aria-describedby="detail-review-rating-help @if($errors->visitorReview->has('rating')) detail-review-rating-error @endif">
@@ -273,6 +282,7 @@
             </section>
         </div>
     </section>
+    @endif
 
     <section id="ulasan-pengunjung" class="es-detail__reviews" aria-labelledby="detail-reviews">
         <header>
@@ -284,6 +294,9 @@
                 <p class="es-detail__row"><x-explore.figma-icon name="review-summary" detail />{{ $rating }} / 5,0</p>
             @endif
         </header>
+        @if(session('review_status'))
+            <x-explore.alert tone="success">{{ session('review_status') }}</x-explore.alert>
+        @endif
         @if($reviewCount)
             <ul class="es-review-distribution" aria-label="Distribusi bintang">
                 @foreach($details['reviewDistribution'] ?? [] as $stars => $count)
@@ -314,4 +327,25 @@
             </nav>
         @endif
     </section>
+
+    <nav class="es-detail__actions" id="aksi-detail" tabindex="-1" aria-label="Aksi kunjungan dan kontak">
+        @if($maps)
+            <a class="es-button es-button--secondary" href="{{ $maps }}" target="_blank" rel="noopener noreferrer">
+                <x-explore.figma-icon name="action-route" detail /><span>Rute Maps</span>
+            </a>
+        @else
+            <button class="es-button es-button--secondary" type="button" disabled><x-explore.figma-icon name="action-route" detail /><span>Rute belum tersedia</span></button>
+        @endif
+        @if($whatsapp)
+            <a class="es-button es-button--primary" href="{{ $whatsapp }}" target="_blank" rel="noopener noreferrer">
+                <x-explore.figma-icon name="whatsapp" detail /><span>Hubungi via WhatsApp</span>
+            </a>
+        @elseif($dialNumber)
+            <a class="es-button es-button--primary" href="tel:{{ $dialNumber }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
+        @elseif($email)
+            <a class="es-button es-button--primary" href="mailto:{{ str_replace('%40', '@', rawurlencode($email)) }}"><x-explore.figma-icon name="action-contact" detail /><span>Hubungi Pengelola</span></a>
+        @else
+            <button class="es-button es-button--primary" type="button" disabled><x-explore.figma-icon name="action-contact" detail /><span>Kontak belum tersedia</span></button>
+        @endif
+    </nav>
 </article>

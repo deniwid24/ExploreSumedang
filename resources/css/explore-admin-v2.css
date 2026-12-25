@@ -109,6 +109,43 @@
     color: #404942;
     font-size: .8125rem;
 }
+.es-admin-calendar { position: relative; }
+.es-admin-date { border: 0; cursor: pointer; }
+.es-admin-calendar__popover {
+    position: absolute;
+    z-index: 20;
+    inset-block-start: calc(100% + 8px);
+    inset-inline-end: 0;
+    inline-size: min(18rem, calc(100vw - 32px));
+    padding: 12px;
+    border: 1px solid var(--es-admin-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgb(20 27 43 / .14);
+}
+.es-admin-calendar__header,
+.es-admin-calendar__week,
+.es-admin-calendar__days { display: grid; align-items: center; }
+.es-admin-calendar__header { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 8px; }
+.es-admin-calendar__header strong { text-align: center; font-size: .875rem; }
+.es-admin-calendar__header button {
+    inline-size: 36px;
+    block-size: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--es-admin-tint);
+    color: #005234;
+    font-size: 1.25rem;
+    cursor: pointer;
+}
+.es-admin-calendar__week,
+.es-admin-calendar__days { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.es-admin-calendar__week { margin-block: 10px 4px; color: #647168; font-size: .6875rem; text-align: center; }
+.es-admin-calendar__days { }
+.es-admin-calendar__day,
+.es-admin-calendar__blank { display: grid; place-items: center; min-block-size: 36px; border-radius: 50%; font-size: .75rem; }
+.es-admin-calendar__day.is-today { background: #005234; color: #fff; font-weight: 700; }
+.es-admin-avatar img { inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
 .es-admin-profile { position: relative; max-inline-size: 100%; z-index: 3; }
 .es-admin-profile summary {
     display: flex;

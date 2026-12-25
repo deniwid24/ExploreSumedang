@@ -18,8 +18,18 @@
     $isTourism = $catalogKey === 'wisata' || $isLodging;
     $catalogRoute = $isTourism ? 'wisata.index' : 'umkm.index';
     $canFilter = in_array($catalogKey, ['wisata', 'umkm'], true);
+    $hasCategoryFilters = in_array($catalogKey, ['kuliner', 'oleh-oleh', 'kerajinan'], true);
+    $searchPlaceholders = [
+        'wisata' => 'Cari destinasi wisata di Sumedang...',
+        'kuliner' => 'Cari makanan atau tempat kuliner...',
+        'oleh-oleh' => 'Cari produk oleh-oleh Sumedang...',
+        'kerajinan' => 'Cari produk kerajinan Sumedang...',
+    ];
+    $searchPlaceholder = $searchPlaceholders[$catalogKey] ?? 'Cari nama '.$itemLabel;
     $category = $canFilter ? [] : ['category' => $catalogKey];
-    $searching = $filters['q'] !== '' || ($canFilter && $filters['category'] !== '');
+    $hasAdditionalFilters = count(array_filter($filters, fn ($value, $key) => !in_array($key, ['q', 'category'], true)
+        && $value !== '', ARRAY_FILTER_USE_BOTH)) > 0;
+    $searching = $filters['q'] !== '' || ($canFilter && $filters['category'] !== '') || $hasAdditionalFilters;
     $catalogVariant = $isLodging ? 'wisata' : $catalogKey;
 @endphp
 
@@ -31,9 +41,12 @@
     <div class="es-container es-catalog-page es-public-catalog es-public-catalog--listing es-public-catalog--{{ $catalogVariant }}">
         <x-explore.search-form compact :catalog-route="$catalogRoute" prefix="katalog" :filters="$filters"
             :catalog-search-icon="$catalogKey === 'kerajinan' ? 'search-kerajinan' : 'search'"
-            :categories="$canFilter ? $categories : []" :filter-disclosure="$canFilter" :fixed-category="$category['category'] ?? null"
+            :filter-options="$filterOptions ?? []"
+            :categories="$canFilter ? $categories : []" :filter-disclosure="$canFilter || $hasCategoryFilters" :fixed-category="$category['category'] ?? null"
             :category-label="$isTourism ? 'Jenis wisata' : 'Kategori usaha'"
-            :search-label="'Cari nama '.$itemLabel" :search-placeholder="'Cari nama '.$itemLabel"
+            :product-kind-label="$catalogKey === 'kuliner' ? 'Jenis kuliner' : 'Jenis produk'"
+            :product-label="$catalogKey === 'kerajinan' ? 'Produk kerajinan' : 'Produk'"
+            :search-label="'Cari nama '.$itemLabel" :search-placeholder="$searchPlaceholder"
             :search-button="'Cari '.$itemLabel" :aria-label="'Pencarian '.$itemLabel" />
 
         <div>
@@ -48,7 +61,7 @@
             </header>
             @if($searching)
                 <div class="es-catalog-heading">
-                    <h2>Hasil pencarian</h2>
+                    <h2>{{ $filters['q'] !== '' ? 'Hasil pencarian' : 'Hasil filter' }}</h2>
                     <a class="es-button es-button--secondary" href="{{ route($catalogRoute, $category) }}">Reset pencarian</a>
                 </div>
             @endif
@@ -58,8 +71,10 @@
                 <x-explore.catalog-grid :cards="$cards" :show-contact="!$isTourism" :show-summary="$showDestinationSummary ?? false"
                     :catalog-variant="$catalogVariant" show-meta
                     :price-note="$isLodging || $isLocalService ? 'Tarif belum tersedia' : null"
-                    :empty-title="$searching ? ucfirst($itemLabel).' tidak ditemukan' : 'Belum ada '.$emptySubject.' yang dipublikasikan'"
-                    :empty-message="$searching ? 'Coba nama lain atau reset pencarian.' : 'Kunjungi kembali halaman ini untuk melihat pilihan yang tersedia.'" />
+                    :empty-title="$searching
+                        ? ($isLocalService ? 'Penyedia jasa tidak ditemukan' : ($isLodging ? 'Penginapan tidak ditemukan' : 'Data tidak ditemukan'))
+                        : 'Belum ada '.$emptySubject.' yang dipublikasikan'"
+                    :empty-message="$searching ? 'Coba ubah kata pencarian atau filter.' : 'Kunjungi kembali halaman ini untuk melihat pilihan yang tersedia.'" />
                 <x-explore.pagination :paginator="$paginator" :item-label="$itemLabel"
                     :navigation-label="'Halaman katalog '.($isLocalService ? 'jasa lokal' : $itemLabel)" compact-single-page />
             @endif

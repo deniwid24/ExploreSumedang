@@ -7,6 +7,8 @@ use App\Http\BinoCatalog;
 use App\Http\BinoResponse;
 use App\Http\BinoUsage;
 use App\Http\GeminiProvider;
+use App\Models\BinoQuickPrompt;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +44,7 @@ class AdminInsightsController extends Controller
             'destinationCount' => $destinationCount, 'businessCount' => $businessCount,
             'productCount' => $catalog->products()->count(),
             'topics' => BinoAiController::CATALOG_TOPICS,
+            'quickPrompts' => BinoQuickPrompt::query()->where('is_active', true)->orderBy('sort_order')->latest('id')->get(),
             'configuration' => $provider->configuration(),
             'model' => $provider->model(),
             'probe' => $provider->configuration() === 'configured' ? $provider->lastProbe() : null,
@@ -50,7 +53,7 @@ class AdminInsightsController extends Controller
         ]);
     }
 
-    public function probeBino(GeminiProvider $provider): RedirectResponse
+    public function probeBino(Request $request, GeminiProvider $provider): RedirectResponse|JsonResponse
     {
         try {
             $status = $provider->probe();
@@ -58,6 +61,39 @@ class AdminInsightsController extends Controller
             $status = 'error';
         }
 
-        return to_route('admin.bino.index')->with('admin_status', BinoResponse::statusLabel($status));
+        $probe = $provider->lastProbe();
+        $label = BinoResponse::statusLabel($status);
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => $status === 'verified',
+                'status' => $status,
+                'message' => $label,
+                'checked_at' => $probe['checked_at'] ?? now()->format('d M Y H:i T'),
+            ]);
+        }
+
+        return $status === 'verified'
+            ? to_route('admin.bino.index')->with('admin_status', $label)
+            : to_route('admin.bino.index')->with('admin_status_error', $label);
+    }
+
+    public function storeQuickPrompt(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'label' => ['required', 'string', 'max:80'],
+            'prompt' => ['required', 'string', 'max:500'],
+            'icon' => ['required', 'string', 'in:nature,food,craft,souvenir'],
+        ], [
+            'label.required' => 'Judul quick prompt wajib diisi.',
+            'prompt.required' => 'Teks prompt wajib diisi.',
+            'icon.in' => 'Ikon quick prompt tidak valid.',
+        ]);
+
+        BinoQuickPrompt::query()->create([
+            ...$validated,
+            'sort_order' => (int) BinoQuickPrompt::query()->max('sort_order') + 1,
+        ]);
+
+        return to_route('admin.bino.index')->with('admin_status', 'Quick prompt berhasil disimpan.');
     }
 }

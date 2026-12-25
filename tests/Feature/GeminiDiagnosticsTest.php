@@ -28,7 +28,13 @@ class GeminiDiagnosticsTest extends TestCase
 
         Http::preventStrayRequests();
         Storage::fake('local');
-        config(['bino.enabled' => false, 'bino.api_key' => 'runtime-key-not-used']);
+        config([
+            'bino.enabled' => false,
+            'bino.api_key' => 'runtime-key-not-used',
+            'services.gemini.api_key' => 'runtime-key-not-used',
+            'services.gemini.model' => 'gemini-3.5-flash-lite',
+            'services.gemini.fallback_model' => 'gemini-3.1-flash-lite',
+        ]);
     }
 
     #[TestWith([[]])]
@@ -43,8 +49,12 @@ class GeminiDiagnosticsTest extends TestCase
 
     public function test_missing_private_key_never_falls_back_to_runtime_configuration(): void
     {
+        config([
+            'services.gemini.api_key' => null,
+            'bino.api_key' => null,
+        ]);
         $this->artisan('bino:diagnose-gemini', self::LIVE)
-            ->expectsOutput('Isi GEMINI_API_KEY pada storage/app/private/.env.bino-live.')
+            ->expectsOutput('Isi GEMINI_API_KEY pada .env atau pada storage/app/private/.env.bino-live saat preview aktif.')
             ->assertFailed();
 
         Http::assertNothingSent();

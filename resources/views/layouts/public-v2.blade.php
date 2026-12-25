@@ -2,10 +2,10 @@
 
 @php
     $publicLinks = [
-        ['label' => 'Beranda', 'href' => route('home'), 'current' => request()->routeIs('home'), 'icon' => 'home'],
-        ['label' => 'Kategori', 'href' => route('kategori.index'), 'current' => request()->routeIs('kategori.index'), 'icon' => 'category'],
-        ['label' => 'Bino AI', 'href' => route('bino-ai.index'), 'current' => request()->routeIs('bino-ai.index'), 'icon' => 'bino'],
-        ['label' => 'Tentang Kami & Layanan', 'href' => route('about.index'), 'current' => request()->routeIs('about.index'), 'icon' => 'about'],
+        ['label' => 'Beranda', 'href' => route('home'), 'current' => request()->routeIs('home')],
+        ['label' => 'Kategori', 'href' => route('kategori.index'), 'current' => request()->routeIs('kategori.index')],
+        ['label' => 'Bino AI', 'href' => route('bino-ai.index'), 'current' => request()->routeIs('bino-ai.index')],
+        ['label' => 'Tentang Kami', 'href' => route('about.index'), 'current' => request()->routeIs('about.index')],
     ];
     $catalogLinks = [
         ['label' => 'Wisata', 'href' => route('wisata.index'), 'current' => request()->routeIs('wisata.index')],
@@ -71,11 +71,7 @@
             <div class="es-public-header__dock" data-es-drawer-dock>
                 <div class="es-public-header__menu" data-es-drawer-content>
                     <nav class="es-public-header__navigation" aria-label="Navigasi utama">
-                        <x-explore.nav-links :items="$publicLinks" original-icons mobile-icons>
-                            <li>
-                                <x-explore.partner-registration-link :available="$registrationAvailable" status-id="nav-partner-status"
-                                    :message="$registrationMessage" original mobile-navigation />
-                            </li>
+                        <x-explore.nav-links :items="$publicLinks">
                         </x-explore.nav-links>
                         <details class="es-submenu">
                             <summary>Jelajahi</summary>
@@ -89,8 +85,8 @@
                         @else
                             <a class="es-button es-button--secondary es-public-login" href="{{ route('login') }}">
                                 <x-explore.figma-icon name="login" original mobile-navigation />
-                                <span class="es-public-login__header-label">Masuk Akun</span>
-                                <span class="es-public-login__drawer-label">Masuk Akun</span>
+                                <span class="es-public-login__header-label">Masuk Mitra</span>
+                                <span class="es-public-login__drawer-label">Masuk Mitra</span>
                             </a>
                         @endauth
                     </nav>
@@ -102,10 +98,6 @@
     </header>
 
     <x-explore.drawer id="es-main-drawer" public />
-    @if($detailHeader)
-        <a class="es-skip" href="#aksi-detail" data-es-detail-skip hidden>Lewati ke rute dan kontak</a>
-        <div class="es-detail-scrollport" data-es-detail-scrollport role="region" aria-label="Konten detail">
-    @endif
     <main id="konten" class="es-public-main" tabindex="-1">@yield('content')</main>
 
     @hasSection('public-footer')
@@ -124,9 +116,5 @@
                 </nav>
             </div>
         </footer>
-    @endif
-    @if($detailHeader)
-        </div>
-        <div class="es-detail-dock" data-es-detail-dock hidden></div>
     @endif
 </x-explore.v2-shell>

@@ -7,7 +7,7 @@ $categorySlugs = static function (string $key): array {
 };
 
 return [
-    'enabled' => env('PARTNER_REGISTRATION_ENABLED', false),
+    'enabled' => filter_var(env('PARTNER_REGISTRATION_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     'terms_version' => env('PARTNER_TERMS_VERSION'),
     'terms_url' => env('PARTNER_TERMS_URL'),
     'category_slugs' => [

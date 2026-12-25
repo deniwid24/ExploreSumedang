@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Destination;
 use App\Models\Umkm;
+use App\Models\UmkmProduct;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
@@ -17,8 +18,10 @@ class CategoryPageTest extends TestCase
         $response = $this->get(route('kategori.index'))->assertOk()->assertViewIs('kategori.index')
             ->assertSeeInOrder(['Eksplor Kategori', 'Wisata', 'Kuliner', 'Oleh-Oleh', 'Kerajinan', 'Rekomendasi Pilihan'])
             ->assertSee('<title>Kategori dan Rekomendasi | ', false)
+            ->assertSee('class="es-catalog-search__desktop-icon"', false)
             ->assertSeeText('Belum tersedia')
             ->assertSee('href="'.route('home').'"', false)
+            ->assertSee('class="es-home-bino" href="'.route('bino-ai.index').'"', false)
             ->assertDontSeeText('Paling Populer')
             ->assertDontSeeText('Jasa Lokal')
             ->assertDontSeeText('Penginapan');
@@ -57,7 +60,28 @@ class CategoryPageTest extends TestCase
         $this->assertSame('100%', $result->viewData('query'));
         $this->assertSame(['Wisata 100% Alam', 'Kuliner 100% Sumedang'], $result->viewData('cards')->pluck('title')->all());
         $this->assertCount(4, $result->viewData('catalogCategories'));
-        $this->get(route('kategori.index', ['q' => 'Rahasia']))->assertOk()->assertSeeText('Tidak ada rekomendasi yang cocok');
+        $this->get(route('kategori.index', ['q' => 'Rahasia']))->assertOk()->assertSeeText('Data tidak ditemukan');
+    }
+
+    public function test_directory_search_matches_published_product_names(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'kuliner']);
+        $business = Umkm::factory()->for($category)->create([
+            'name' => 'Warung Pojok', 'status' => 'published', 'published_at' => now(),
+        ]);
+        UmkmProduct::factory()->for($business)->create([
+            'name' => 'Tahu Sumedang Spesial', 'status' => 'published', 'is_available' => true,
+        ]);
+        UmkmProduct::factory()->for($business)->create([
+            'name' => 'Tahu Sumedang Rahasia', 'status' => 'draft', 'is_available' => true,
+        ]);
+
+        $response = $this->get(route('kategori.index', ['q' => 'Tahu Sumedang']))->assertOk()
+            ->assertSeeText('Warung Pojok')
+            ->assertSee('placeholder="Cari wisata, kuliner, oleh-oleh, atau kerajinan..."', false)
+            ->assertDontSeeText('Tahu Sumedang Rahasia');
+
+        $this->assertSame([$business->id], $response->viewData('cards')->pluck('objectId')->all());
     }
 
     public function test_category_counts_use_only_published_records_in_each_catalog(): void

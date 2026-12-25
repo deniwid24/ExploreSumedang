@@ -51,7 +51,10 @@ class PublicTourismTest extends TestCase
         $response = $this->get(route('wisata.index'))->assertOk()->assertViewIs('catalog.index');
 
         $this->assertSame(0, $response->viewData('destinations')->total());
-        $response->assertSee('Belum ada wisata yang dipublikasikan');
+        $response->assertSee('Belum ada wisata yang dipublikasikan')
+            ->assertSeeText('Filter')
+            ->assertSee('name="category"', false)
+            ->assertSeeText('Terapkan Filter');
     }
 
     #[TestWith(['local'])]
@@ -69,7 +72,7 @@ class PublicTourismTest extends TestCase
             ->assertDontSee('href="'.route('wisata.index').'/', false);
 
         $this->get(route('wisata.index', ['preview' => 'figma', 'q' => 'Nabawadatala']))
-            ->assertOk()->assertSee('Wisata tidak ditemukan')->assertDontSee('Nabawadatala Citengah');
+            ->assertOk()->assertSee('Data tidak ditemukan')->assertDontSee('Nabawadatala Citengah');
     }
 
     #[TestWith(['production'])]
@@ -106,8 +109,43 @@ class PublicTourismTest extends TestCase
         $this->assertSame('Bukit', $response->viewData('filters')['q']);
         $response->assertSee('Bukit Hijau')->assertDontSee('Bukit Cerita')->assertDontSee('Danau Teduh');
         $response->assertSee('value="budaya"', false)->assertSee('value="alam" selected', false)
+            ->assertSee('placeholder="Cari destinasi wisata di Sumedang..."', false)
             ->assertSee('aria-label="Ubah filter jenis wisata yang aktif"', false)
-            ->assertSeeText('Terapkan filter');
+            ->assertSeeText('Filter')->assertSeeText('Terapkan Filter')
+            ->assertSee('class="es-catalog-search__desktop-icon"', false);
+    }
+
+    public function test_destination_filters_combine_category_district_and_available_ticket_prices(): void
+    {
+        $nature = Category::factory()->destination()->create(['slug' => 'alam', 'name' => 'Wisata Alam']);
+        $free = $this->published([
+            'name' => 'Curug Gratis', 'category_id' => $nature->id, 'district' => 'Cimalaka', 'ticket_price' => 0,
+        ]);
+        $this->published([
+            'name' => 'Curug Berbayar', 'category_id' => $nature->id, 'district' => 'Cimalaka', 'ticket_price' => 15000,
+        ]);
+        $this->published([
+            'name' => 'Curug Kecamatan Lain', 'category_id' => $nature->id, 'district' => 'Tanjungsari', 'ticket_price' => 0,
+        ]);
+        $this->published([
+            'name' => 'Curug Tarif Belum Diisi', 'category_id' => $nature->id, 'district' => 'Cimalaka', 'ticket_price' => null,
+        ]);
+
+        $response = $this->get(route('wisata.index', [
+            'category' => 'alam', 'district' => 'Cimalaka', 'ticket' => 'free',
+        ]))->assertOk()->assertSeeText('Curug Gratis')->assertDontSeeText('Curug Berbayar')
+            ->assertDontSeeText('Curug Kecamatan Lain')->assertDontSeeText('Curug Tarif Belum Diisi')
+            ->assertSee('value="Cimalaka" selected', false)
+            ->assertSee('value="free" selected', false)
+            ->assertSee('value="paid"', false)
+            ->assertSeeText('Filter')->assertSeeText('Reset Filter')->assertSeeText('Terapkan Filter');
+
+        $this->assertSame([$free->id], $response->viewData('destinations')->getCollection()->modelKeys());
+        $this->assertSame(['Cimalaka', 'Tanjungsari'], $response->viewData('filterOptions')['districts']);
+        $this->assertSame([
+            ['value' => 'free', 'label' => 'Gratis'],
+            ['value' => 'paid', 'label' => 'Berbayar'],
+        ], $response->viewData('filterOptions')['tickets']);
     }
 
     public function test_search_does_not_interpret_sql_input_as_a_query(): void
@@ -117,7 +155,7 @@ class PublicTourismTest extends TestCase
         $response = $this->get(route('wisata.index', ['q' => "' OR 1=1 --"]))->assertOk();
 
         $this->assertSame(0, $response->viewData('destinations')->total());
-        $response->assertSee('Wisata tidak ditemukan');
+        $response->assertSee('Data tidak ditemukan');
     }
 
     public function test_search_treats_wildcards_as_literal_characters(): void
@@ -134,16 +172,25 @@ class PublicTourismTest extends TestCase
     {
         $category = Category::factory()->destination()->create(['slug' => 'alam']);
         for ($index = 1; $index <= 10; $index++) {
-            $this->published(['name' => 'Bukit '.$index, 'category_id' => $category->id]);
+            $this->published([
+                'name' => 'Bukit '.$index,
+                'category_id' => $category->id,
+                'district' => 'Cimalaka',
+                'ticket_price' => 0,
+            ]);
         }
 
-        $response = $this->get(route('wisata.index', ['q' => 'Bukit', 'category' => 'alam']))->assertOk();
+        $response = $this->get(route('wisata.index', [
+            'q' => 'Bukit', 'category' => 'alam', 'district' => 'Cimalaka', 'ticket' => 'free',
+        ]))->assertOk();
         $destinations = $response->viewData('destinations');
 
         $this->assertSame(10, $destinations->total());
         $this->assertCount(9, $destinations->items());
         $this->assertStringContainsString('q=Bukit', $destinations->nextPageUrl());
         $this->assertStringContainsString('category=alam', $destinations->nextPageUrl());
+        $this->assertStringContainsString('district=Cimalaka', $destinations->nextPageUrl());
+        $this->assertStringContainsString('ticket=free', $destinations->nextPageUrl());
         $next = $this->get($destinations->nextPageUrl())->assertOk()->viewData('destinations');
         $this->assertSame(2, $next->currentPage());
         $this->assertCount(1, $next->items());

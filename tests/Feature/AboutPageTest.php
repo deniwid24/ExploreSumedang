@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\HomeController;
 use Dom\HTMLDocument;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AboutPageTest extends TestCase
@@ -28,16 +27,17 @@ class AboutPageTest extends TestCase
                 'WhatsApp',
                 'Alamat pengelola',
                 'Dukungan & kemitraan',
-                'Informasi kemitraan belum tersedia.',
+                'Informasi dukungan dan kemitraan resmi sedang disiapkan.',
             ])
             ->assertSeeText('Proyek independen kelompok mahasiswa')
             ->assertDontSeeText('Didukung Oleh')
+            ->assertDontSeeText('Belum tersedia')
             ->assertDontSee('mailto:', false);
 
         $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
         $current = $document->querySelectorAll('nav[aria-label="Navigasi utama"] [aria-current="page"]');
         $this->assertCount(1, $current);
-        $this->assertSame('Tentang Kami & Layanan', trim($current->item(0)->textContent));
+        $this->assertSame('Tentang Kami', trim($current->item(0)->textContent));
         $this->assertSame(route('about.index'), $current->item(0)->getAttribute('href'));
 
         $services = $document->querySelector('.es-about__profile');
@@ -48,65 +48,26 @@ class AboutPageTest extends TestCase
         $this->assertNotNull($document->querySelector('footer#tentang'));
         $this->assertCount(4, $document->querySelectorAll('.es-about__contacts dd'));
         foreach ($document->querySelectorAll('.es-about__contacts dd') as $contact) {
-            $this->assertSame('Belum tersedia', $contact->textContent);
+            $this->assertSame('Informasi sedang disiapkan', $contact->textContent);
         }
         $this->assertCount(0, $document->querySelectorAll('.es-about__contacts a'));
     }
 
-    #[DataProvider('previewEnvironments')]
-    public function test_only_development_can_view_the_private_complaint_preview_without_unapproved_claims(string $environment, bool $showsPreview): void
-    {
-        $this->app->instance('env', $environment);
-
-        $response = $this->get(route('about.index', ['preview' => 'figma']))->assertOk();
-
-        foreach ([
-            '24/7',
-            'Disparbudpora',
-            'Dekranasda',
-            'UMKM Juara',
-            'Pesona Indonesia',
-            'Portal Resmi',
-            'Penginapan',
-        ] as $example) {
-            $response->assertDontSee($example);
-        }
-
-        $response->assertHeaderContains('Cache-Control', 'private')->assertHeaderContains('Cache-Control', 'no-store');
-
-        if ($showsPreview) {
-            $response->assertSeeText('Pratinjau formulir pengaduan');
-        } else {
-            $response->assertDontSeeText('Pratinjau formulir pengaduan')->assertDontSee('about-preview-message');
-        }
-    }
-
-    /** @return array<string, array{string, bool}> */
-    public static function previewEnvironments(): array
-    {
-        return [
-            'local' => ['local', true],
-            'testing' => ['testing', true],
-            'staging' => ['staging', false],
-            'production' => ['production', false],
-        ];
-    }
-
-    public function test_complaint_controls_cannot_submit_or_accept_input(): void
+    public function test_complaint_form_is_available_with_all_categories_and_required_fields(): void
     {
         $response = $this->get(route('about.index'))
             ->assertOk()
-            ->assertSeeText('Fitur pengaduan belum tersedia.')
-            ->assertDontSee('<form', false)
-            ->assertDontSee('about-preview-message');
+            ->assertSee(route('about.complaints.store'), false)
+            ->assertSeeText('Kirim Pengaduan');
 
-        $preview = $this->get(route('about.index', ['preview' => 'figma']))->assertOk()->assertDontSee('<form', false);
-        $document = HTMLDocument::createFromString($preview->getContent(), LIBXML_NOERROR);
-        $this->assertCount(2, $document->querySelectorAll('.es-about__complaint fieldset[disabled] input'));
-        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint fieldset[disabled] textarea'));
-        $this->assertCount(1, $document->querySelectorAll('.es-about__complaint-button[type="button"][disabled]'));
-
-        $this->post(route('about.index'), ['message' => 'Test'])->assertMethodNotAllowed();
+        $document = HTMLDocument::createFromString($response->getContent(), LIBXML_NOERROR);
+        $form = $document->querySelector('details.es-about__complaint form');
+        $this->assertNotNull($form);
+        $this->assertSame('post', $form->getAttribute('method'));
+        $this->assertNotNull($form->querySelector('input[name="_token"]'));
+        $this->assertCount(5, $form->querySelectorAll('[required]'));
+        $this->assertCount(7, $form->querySelectorAll('select[name="category"] option:not([value=""])'));
+        $this->assertNotNull($form->querySelector('button[type="reset"][data-about-complaint-cancel]'));
     }
 
     public function test_home_keeps_one_legacy_about_anchor(): void

@@ -26,11 +26,20 @@
                     <div class="es-workspace__account">
                         @if($adminWorkspace)
                             <div class="es-admin-identity">
-                                <span class="es-admin-avatar"><x-explore.admin-icon name="profile" /></span>
+                                <span class="es-admin-avatar">
+                                    @if(auth('web')->user()->profile_photo_path)
+                                        <img src="{{ route('admin.settings.photo') }}" alt="">
+                                    @else
+                                        <x-explore.admin-icon name="profile" />
+                                    @endif
+                                </span>
                                 <span><strong>{{ auth('web')->user()->name }}</strong><small>Administrator</small></span>
                             </div>
                         @endif
-                        @if($partnerWorkspace)<p class="es-workspace__identity">{{ auth('web')->user()?->name }}</p>@endif
+                        @if($partnerWorkspace)
+                            @php($partner = auth('web')->user())
+                            <div class="es-workspace__partner-identity">@if($partner?->profile_photo_path)<img src="{{ route('mitra.settings.photo') }}" alt="">@else<span class="es-workspace__partner-avatar-default"><x-explore.partner-icon name="account" /></span>@endif<span class="es-workspace__identity">{{ $partner?->name }}</span></div>
+                        @endif
                         <x-explore.logout :admin="$adminWorkspace" />
                     </div>
                 </div>
@@ -83,6 +92,9 @@
                 @endunless
                 @if($adminWorkspace && session('admin_status'))
                     <x-explore.alert tone="success">{{ session('admin_status') }}</x-explore.alert>
+                @endif
+                @if($adminWorkspace && session('admin_status_error'))
+                    <x-explore.alert tone="danger">{{ session('admin_status_error') }}</x-explore.alert>
                 @endif
                 @if($partnerWorkspace && session('partner_status'))
                     <x-explore.alert tone="success">{{ session('partner_status') }}</x-explore.alert>

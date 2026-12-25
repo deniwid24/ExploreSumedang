@@ -51,21 +51,13 @@
         @if($admin)
             <p class="es-auth-login__restriction"><img src="{{ asset('images/auth-v2/admin-lock.svg') }}" alt="">Akses terbatas untuk administrator</p>
         @else
-            <p class="es-auth-login__divider">atau</p>
-            <x-explore.button class="es-auth-page__action es-auth-login__google" variant="secondary" disabled>
-                <img src="{{ asset('images/auth-v2/mitra-google.svg') }}" alt="">
-                Google Login belum tersedia
-            </x-explore.button>
+            <div class="es-auth-login__registration">
+                @if($registrationOpen)
+                    <p>Belum memiliki akun? <a href="{{ route('partner-applications.create') }}">Daftar Mitra</a></p>
+                @else
+                    <p>Pendaftaran mitra belum dibuka.</p>
+                @endif
+            </div>
         @endif
     </form>
-
-    @unless($admin)
-        <p class="es-auth-login__footer">
-            @if($registrationOpen)
-                Ingin mendaftarkan usaha? <a href="{{ route('partner-applications.create') }}">Daftar Mitra</a>
-            @else
-                Pendaftaran mitra belum dibuka.
-            @endif
-        </p>
-    @endunless
 @endsection

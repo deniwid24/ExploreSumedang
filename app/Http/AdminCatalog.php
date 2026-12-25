@@ -84,11 +84,52 @@ final readonly class AdminCatalog
     public static function openingHoursText(mixed $hours): ?string
     {
         return match (true) {
+            is_array($hours) && ($hours['closed'] ?? false) === true => 'Tutup',
             is_string($hours) => $hours,
             is_array($hours) && isset($hours['open'], $hours['close']) && is_string($hours['open']) && is_string($hours['close']) => $hours['open'].'–'.$hours['close'],
             is_array($hours) && array_is_list($hours) && count($hours) === 2 && is_string($hours[0]) && is_string($hours[1]) => implode('–', $hours),
             default => null,
         };
+    }
+
+    /** @return array<string, array{closed: bool}|array{open: string, close: string}> */
+    public static function normalizeOpeningHours(mixed $hours): array
+    {
+        if (! is_array($hours)) {
+            return [];
+        }
+
+        $normalized = [];
+        foreach (array_keys(self::DAYS) as $day) {
+            $schedule = $hours[$day] ?? null;
+            if (is_array($schedule) && filter_var($schedule['closed'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+                $normalized[$day] = ['closed' => true];
+
+                continue;
+            }
+            if (is_string($schedule) && preg_match('/\A\s*(tutup|libur)\s*\z/iu', $schedule)) {
+                $normalized[$day] = ['closed' => true];
+
+                continue;
+            }
+            $open = null;
+            $close = null;
+            if (is_array($schedule)) {
+                $open = $schedule['open'] ?? (array_is_list($schedule) ? ($schedule[0] ?? null) : null);
+                $close = $schedule['close'] ?? (array_is_list($schedule) ? ($schedule[1] ?? null) : null);
+            } elseif (is_string($schedule)
+                && preg_match('/\A\s*((?:[01]\d|2[0-3])[.:][0-5]\d)\s*[–—-]\s*((?:[01]\d|2[0-3])[.:][0-5]\d)\s*\z/u', $schedule, $matches)) {
+                $open = str_replace('.', ':', $matches[1]);
+                $close = str_replace('.', ':', $matches[2]);
+            }
+            if (is_string($open) && is_string($close)
+                && preg_match('/\A(?:[01]\d|2[0-3]):[0-5]\d\z/', $open)
+                && preg_match('/\A(?:[01]\d|2[0-3]):[0-5]\d\z/', $close)) {
+                $normalized[$day] = ['open' => $open, 'close' => $close];
+            }
+        }
+
+        return $normalized;
     }
 
     public function title(): string

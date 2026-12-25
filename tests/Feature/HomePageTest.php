@@ -22,11 +22,21 @@ class HomePageTest extends TestCase
         $this->get(route('home'))->assertOk()->assertViewIs('home')
             ->assertSeeInOrder([
                 'role="search"', 'aria-label="Kategori utama"', 'Jelajahi Pesona Sumedang', 'Tanya Bino AI',
-                'Rekomendasi Pilihan', 'Belum ada rekomendasi', 'Tahukah Anda?', 'Ingin Usaha Anda Lebih Terkenal?',
+                'Rekomendasi Pilihan', 'Belum ada rekomendasi', 'Tahukah Anda?', 'Video Promosi',
+                'Kenali wisata, kuliner, oleh-oleh, dan kerajinan Sumedang.', 'Ingin Usaha Anda Lebih Terkenal?',
+                'Bagaimana Cara Kerja ExploreSumedang?', 'Untuk Pengunjung', 'Tidak perlu login untuk menjelajah!',
+                'Mulai Jelajahi', 'Untuk Mitra', 'Daftar Menjadi Mitra',
             ], false)
-            ->assertSee('Pendaftaran mitra belum dibuka.')
-            ->assertSeeText('Sungai Cimanuk')
-            ->assertDontSee(route('partner-applications.create'))
+            ->assertSeeText('Tahukah Anda?')
+            ->assertSee('<video', false)
+            ->assertSee('controls', false)
+            ->assertSee('muted', false)
+            ->assertSee('playsinline', false)
+            ->assertSee('preload="metadata"', false)
+            ->assertSee('data-es-promotion-sound', false)
+            ->assertSeeText('Aktifkan suara')
+            ->assertDontSee('autoplay', false)
+            ->assertSee(route('partner-applications.create'), false)
             ->assertDontSee('Portal Resmi')
             ->assertDontSee('/mahasiswa')
             ->assertDontSee('KampusData')
@@ -48,12 +58,12 @@ class HomePageTest extends TestCase
         $homeAction = $homeDocument->querySelector('.es-home-hero a .es-bino-mark');
         foreach ([$shortcut->querySelector('img'), $homeAction, $detailDocument->querySelector('.es-detail__guide-avatar img')] as $image) {
             $this->assertNotNull($image);
-            $this->assertSame(asset('images/bino-ai/mascot.webp'), $image->getAttribute('src'));
+            $this->assertSame(asset('images/bino-ai/bino-ai.png'), $image->getAttribute('src'));
             $this->assertGreaterThan(0, (int) $image->getAttribute('width'));
             $this->assertGreaterThan(0, (int) $image->getAttribute('height'));
         }
 
-        $this->assertSame(IMAGETYPE_WEBP, getimagesize(public_path('images/bino-ai/mascot.webp'))[2]);
+        $this->assertSame(IMAGETYPE_PNG, getimagesize(public_path('images/bino-ai/bino-ai.png'))[2]);
     }
 
     public function test_home_uses_distinct_public_record_identities_and_their_own_media_without_mock_ratings(): void
@@ -98,29 +108,31 @@ class HomePageTest extends TestCase
             'partner-registration.category_slugs.umkm' => ['kuliner'],
         ]);
 
-        $href = 'href="'.route('partner-applications.create').'"';
+        $route = route('partner-applications.create');
+        $href = 'href="'.$route.'"';
         Category::factory()->umkm()->create(['slug' => 'kuliner']);
-        $closed = $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        $closed = $this->get(route('home'))->assertOk()->assertSee($href, false);
         $document = HTMLDocument::createFromString($closed->getContent(), LIBXML_NOERROR);
-        $summary = $document->querySelector('.es-home-partner details:not([open]) > summary[aria-describedby="home-partner-status"]');
-        $this->assertSame('Daftar Mitra', $summary->querySelector('span:nth-child(2)')->textContent);
-        $this->assertSame('Pendaftaran mitra belum dibuka.', $document->getElementById('home-partner-status')->textContent);
+        $this->assertNull($document->querySelector('.es-public-partner-register'));
+        $this->assertSame($route, $document->querySelector('.es-home-how__card--partner a')->getAttribute('href'));
+        $this->assertSame($route, $document->querySelector('.es-home-partner a.es-button')->getAttribute('href'));
 
         config(['partner-registration.enabled' => true, 'partner-registration.category_slugs.umkm' => ['tidak-ada']]);
-        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        $this->get(route('home'))->assertOk()->assertSee($href, false);
         config(['partner-registration.category_slugs.umkm' => ['kuliner']]);
         $available = $this->get(route('home'))->assertOk()
-            ->assertSee($href, false)->assertSeeText('Daftar Mitra')
+            ->assertSee($href, false)
             ->assertDontSee('href="'.route('register').'"', false);
         $document = HTMLDocument::createFromString($available->getContent(), LIBXML_NOERROR);
-        $this->assertSame(route('partner-applications.create'), $document->querySelector('.es-home-partner a.es-partner-registration__trigger')->getAttribute('href'));
-        $this->assertNull($document->getElementById('home-partner-status'));
+        $this->assertNull($document->querySelector('.es-public-partner-register'));
+        $this->assertSame($route, $document->querySelector('.es-home-how__card--partner a')->getAttribute('href'));
+        $this->assertSame($route, $document->querySelector('.es-home-partner a.es-button')->getAttribute('href'));
 
         config(['partner-registration.terms_url' => 'http://example.test/terms']);
-        $this->get(route('home'))->assertOk()->assertDontSee($href, false);
+        $this->get(route('home'))->assertOk()->assertSee($href, false);
         config(['partner-registration.terms_url' => 'https://example.test/terms']);
         $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()
-            ->assertDontSee($href, false)
+            ->assertSee($href, false)
             ->assertSee('action="'.route('logout').'"', false)
             ->assertSee('name="_token"', false);
     }
@@ -134,7 +146,7 @@ class HomePageTest extends TestCase
             'Beranda' => route('home'),
             'Kategori' => route('kategori.index'),
             'Bino AI' => route('bino-ai.index'),
-            'Tentang Kami & Layanan' => route('about.index'),
+            'Tentang Kami' => route('about.index'),
             'Wisata' => route('wisata.index'),
             'Kuliner' => route('umkm.index', ['category' => 'kuliner']),
             'Oleh-Oleh' => route('umkm.index', ['category' => 'oleh-oleh']),

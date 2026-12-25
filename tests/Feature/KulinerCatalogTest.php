@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
+use App\Models\UmkmProduct;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
@@ -69,7 +70,7 @@ class KulinerCatalogTest extends TestCase
             ->assertSeeText('Hidangan warung dari katalog.')
             ->assertSee('umkm/warung-publik.webp')
             ->assertSeeText('Menampilkan 1–1 dari 1 usaha kuliner')
-            ->assertSee('placeholder="Cari nama usaha kuliner"', false)
+            ->assertSee('placeholder="Cari makanan atau tempat kuliner..."', false)
             ->assertSee('href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer"', false)
             ->assertSee('href="'.route('umkm.show', 'warung-publik').'"', false)
             ->assertDontSeeText('Warung Privat')
@@ -82,6 +83,147 @@ class KulinerCatalogTest extends TestCase
 
         $this->get(route('umkm.show', $business->slug))->assertOk()->assertViewIs('umkm.show');
         $this->get(route('umkm.show', $draft->slug))->assertNotFound();
+    }
+
+    public function test_culinary_search_combines_public_product_kind_location_and_price_filters(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'kuliner']);
+        $match = $this->publish($category, ['name' => 'Warung Sudut', 'district' => 'Cimalaka']);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Tahu Sumedang Spesial', 'kind' => 'food', 'price_rupiah' => 25000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+
+        $drinkBusiness = $this->publish($category, ['name' => 'Kedai Minum', 'district' => 'Cimalaka']);
+        UmkmProduct::factory()->for($drinkBusiness)->create([
+            'name' => 'Es Teh', 'kind' => 'drink', 'price_rupiah' => 12000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+
+        $expensiveBusiness = $this->publish($category, ['name' => 'Warung Mahal', 'district' => 'Cimalaka']);
+        UmkmProduct::factory()->for($expensiveBusiness)->create([
+            'name' => 'Menu Mahal', 'kind' => 'food', 'price_rupiah' => 48000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+
+        $otherDistrict = $this->publish($category, ['name' => 'Warung Jauh', 'district' => 'Tanjungsari']);
+        UmkmProduct::factory()->for($otherDistrict)->create([
+            'name' => 'Tahu Kecamatan Lain', 'kind' => 'food', 'price_rupiah' => 25000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Menu Draf Privat', 'kind' => 'other', 'price_rupiah' => 1000,
+            'status' => 'draft', 'is_available' => true,
+        ]);
+
+        $response = $this->get(route('umkm.index', [
+            'category' => 'kuliner',
+            'q' => 'Tahu Sumedang',
+            'district' => 'Cimalaka',
+            'product_kind' => 'food',
+            'price_band' => '10000-25000',
+            'price_min' => 20000,
+            'price_max' => 30000,
+        ]))->assertOk()->assertSeeText('Warung Sudut')->assertDontSeeText('Kedai Minum')
+            ->assertDontSeeText('Warung Mahal')->assertDontSeeText('Warung Jauh')
+            ->assertSee('value="food" selected', false)
+            ->assertSee('value="Cimalaka" selected', false)
+            ->assertSee('value="10000-25000" selected', false)
+            ->assertSee('name="price_band"', false)
+            ->assertSee('placeholder="Cari makanan atau tempat kuliner..."', false)
+            ->assertSeeText('Filter')->assertSeeText('Reset Filter')->assertSeeText('Terapkan Filter');
+
+        $this->assertSame([$match->id], $response->viewData('businesses')->modelKeys());
+        $options = $response->viewData('filterOptions');
+        $this->assertSame(['Cimalaka', 'Tanjungsari'], $options['districts']);
+        $this->assertEqualsCanonicalizing(['food', 'drink'], array_column($options['productKinds'], 'value'));
+        $this->assertSame(['10000-25000', '25000-50000'], array_column($options['priceBands'], 'value'));
+        $this->assertSame(['min' => 12000, 'max' => 48000], $options['priceRange']);
+    }
+
+    public function test_price_range_must_be_in_ascending_order(): void
+    {
+        Category::factory()->umkm()->create(['slug' => 'kuliner']);
+
+        $this->getJson(route('umkm.index', [
+            'category' => 'kuliner', 'price_min' => 30000, 'price_max' => 20000,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('price_max');
+        $this->getJson(route('umkm.index', [
+            'category' => 'kuliner', 'price_band' => 'unsupported',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('price_band');
+    }
+
+    public function test_price_bands_are_data_driven_and_filter_their_boundary_values(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'kuliner']);
+        $businessesByPrice = [];
+
+        foreach ([9999, 10000, 25000, 25001, 50000, 50001] as $price) {
+            $business = $this->publish($category, ['name' => 'Produk Rp '.$price, 'district' => 'Cimalaka']);
+            UmkmProduct::factory()->for($business)->create([
+                'name' => 'Menu Rp '.$price,
+                'kind' => 'food',
+                'price_rupiah' => $price,
+                'status' => 'published',
+                'is_available' => true,
+            ]);
+            $businessesByPrice[$price] = $business;
+        }
+
+        $response = $this->get(route('umkm.index', ['category' => 'kuliner']))->assertOk();
+        $this->assertSame(
+            ['under-10000', '10000-25000', '25000-50000', 'above-50000'],
+            array_column($response->viewData('filterOptions')['priceBands'], 'value'),
+        );
+
+        $expectedIds = [
+            'under-10000' => [$businessesByPrice[9999]->id],
+            '10000-25000' => [$businessesByPrice[10000]->id, $businessesByPrice[25000]->id],
+            '25000-50000' => [$businessesByPrice[25001]->id, $businessesByPrice[50000]->id],
+            'above-50000' => [$businessesByPrice[50001]->id],
+        ];
+
+        foreach ($expectedIds as $band => $ids) {
+            $filtered = $this->get(route('umkm.index', ['category' => 'kuliner', 'price_band' => $band]))
+                ->assertOk()->assertSee('value="'.$band.'" selected', false);
+            $this->assertEqualsCanonicalizing($ids, $filtered->viewData('businesses')->modelKeys(), $band);
+        }
+    }
+
+    public function test_price_band_pagination_retains_combined_search_and_filters(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'kuliner']);
+
+        foreach (range(1, 10) as $index) {
+            $business = $this->publish($category, [
+                'name' => 'Warung Band '.$index,
+                'district' => 'Cimalaka',
+            ]);
+            UmkmProduct::factory()->for($business)->create([
+                'name' => 'Menu '.$index,
+                'kind' => 'food',
+                'price_rupiah' => 15000,
+                'status' => 'published',
+                'is_available' => true,
+            ]);
+        }
+
+        $filters = [
+            'category' => 'kuliner',
+            'q' => 'Warung Band',
+            'district' => 'Cimalaka',
+            'product_kind' => 'food',
+            'price_band' => '10000-25000',
+        ];
+        $first = $this->get(route('umkm.index', $filters))->assertOk()->viewData('businesses');
+
+        $this->assertSame(10, $first->total());
+        $this->assertCount(9, $first->items());
+        parse_str(parse_url($first->nextPageUrl(), PHP_URL_QUERY), $nextQuery);
+        $this->assertEqualsCanonicalizing($filters + ['page' => '2'], $nextQuery);
+        $second = $this->get($first->nextPageUrl())->assertOk()->viewData('businesses');
+        $this->assertSame(2, $second->currentPage());
+        $this->assertCount(1, $second->items());
     }
 
     public function test_live_pnseafood_links_to_its_existing_detail_but_the_fixture_has_no_links(): void
@@ -148,8 +290,11 @@ class KulinerCatalogTest extends TestCase
         $this->get(route('umkm.index', ['category' => $alias->slug, 'preview' => 'figma']))
             ->assertOk()->assertViewIs('catalog.index');
         $this->get($canonicalUrl)->assertOk()->assertViewIs('catalog.index')
-            ->assertSeeText('Belum ada usaha kuliner yang dipublikasikan');
-        $this->get($canonicalUrl.'&q=tidak-ada')->assertOk()->assertSeeText('Usaha kuliner tidak ditemukan')
+            ->assertSeeText('Belum ada usaha kuliner yang dipublikasikan')
+            ->assertSeeText('Filter')
+            ->assertSeeText('Belum ada opsi filter yang tersedia')
+            ->assertSee('disabled', false);
+        $this->get($canonicalUrl.'&q=tidak-ada')->assertOk()->assertSeeText('Data tidak ditemukan')
             ->assertSee('href="'.$canonicalUrl.'">Reset pencarian', false)
             ->assertSee('aria-current="page"', false);
     }

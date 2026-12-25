@@ -7,9 +7,11 @@ use App\Http\AdminCatalogImages;
 use App\Http\PartnerWorkspace;
 use App\Http\PublicCatalog;
 use App\Http\Requests\SavePartnerBusinessRequest;
+use App\Http\Requests\StoreVisitorComplaintRequest;
 use App\Http\VisitorReviews;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
+use App\Models\VisitorComplaint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,24 +51,23 @@ class PartnerWorkspaceController extends Controller
         $path = $photo === null ? null : $images->store($photo);
 
         try {
-            $workspace->mutate($request, $business, function (Umkm $record) use ($request, $workspace, $images, $path): void {
-                $categoryId = $request->validated('category_id');
-                if ($categoryId !== null && (string) $categoryId !== (string) $record->category_id) {
-                    if ($record->status !== 'draft' || $workspace->availableCategories()->whereKey($categoryId)->sharedLock()->first() === null) {
-                        throw ValidationException::withMessages(['category_id' => 'Kategori hanya dapat diubah pada draf ke kategori usaha aktif.'])
-                            ->redirectTo(route('mitra.profile.edit', ['usaha' => $record->getKey()]));
-                    }
-                    $record->category_id = $categoryId;
-                }
+            $workspace->mutate($request, $business, function (Umkm $record) use ($request, $images, $path): void {
                 $record->fill($request->safe()->only(['name', 'description', 'address', 'district', 'latitude', 'longitude', 'contact_phone', 'contact_email']));
-                $submittedHours = $request->validated('opening_hours');
+                $submittedHours = $request->get('opening_hours');
                 if ($submittedHours !== null) {
                     $hours = is_array($record->opening_hours) ? $record->opening_hours : [];
                     foreach ($submittedHours as $day => $schedule) {
-                        if ($schedule === null) {
+                        if ($schedule === null && array_key_exists($day, AdminCatalog::DAYS)) {
                             unset($hours[$day]);
-                        } else {
-                            $hours[$day] = $schedule;
+                        } elseif (array_key_exists($day, AdminCatalog::DAYS) && is_array($schedule)) {
+                            $normalized = AdminCatalog::normalizeOpeningHours([$day => $schedule]);
+                            if (isset($schedule['closed']) && filter_var($schedule['closed'], FILTER_VALIDATE_BOOLEAN)) {
+                                $hours[$day] = ['closed' => true];
+                            } elseif (isset($normalized[$day])) {
+                                $hours[$day] = $normalized[$day];
+                            } else {
+                                unset($hours[$day]);
+                            }
                         }
                     }
                     $record->opening_hours = $hours ?: null;
@@ -121,6 +122,55 @@ class PartnerWorkspaceController extends Controller
         });
 
         return to_route('mitra.profile.edit', ['usaha' => $business])->with('partner_status', 'Foto dihapus dari galeri usaha.');
+    }
+
+    public function storePhoto(Request $request, string $business, PartnerWorkspace $workspace, AdminCatalogImages $images): RedirectResponse
+    {
+        $validated = $request->validate([
+            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'photo_alt' => ['nullable', 'string', 'max:255'],
+            'make_cover' => ['sometimes', 'boolean'],
+        ], [
+            'photo.required' => 'Pilih foto sampul terlebih dahulu.',
+            'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+            'photo.max' => 'Ukuran foto maksimal 4 MB.',
+        ]);
+
+        $path = $images->store($validated['photo']);
+        try {
+            $workspace->mutate($request, $business, function (Umkm $record) use ($validated, $path, $images): void {
+                $images->attach($record, $path, $validated['photo_alt'] ?? null);
+                if (($validated['make_cover'] ?? false) === true) {
+                    $photo = $record->images()->where('path', $path)->firstOrFail();
+                    $this->positionCover($record, $photo);
+                }
+            });
+        } catch (Throwable $error) {
+            $images->deleteFile($path);
+            throw $error;
+        }
+
+        return to_route('mitra.profile.edit', ['usaha' => $business])->with('partner_status', 'Foto sampul berhasil ditambahkan.');
+    }
+
+    public function help(Request $request): View
+    {
+        return view('mitra.help', ['partner' => $request->user('web')]);
+    }
+
+    public function storeHelpComplaint(StoreVisitorComplaintRequest $request): RedirectResponse
+    {
+        $validated = $request->validated();
+        $complaint = VisitorComplaint::query()->create([
+            'full_name' => $validated['full_name'],
+            'contact' => $validated['contact'],
+            'category' => 'akun_mitra',
+            'subject' => $validated['subject'],
+            'message' => $validated['message'],
+        ]);
+        abort_unless($complaint->exists, 503);
+
+        return to_route('mitra.help')->with('complaint_status', 'Pengaduan berhasil dikirim ke layanan bantuan mitra.');
     }
 
     public function reviews(Request $request, PartnerWorkspace $workspace): View

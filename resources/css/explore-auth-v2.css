@@ -102,7 +102,41 @@
 
 .es-auth-page .es-field__leading { inset-inline-start: 16px; }
 .es-auth-page .es-field__trailing { inset-inline-end: 16px; }
-.es-v2 .es-auth-page [data-es-password-toggle] { inset-inline-end: 6px; }
+.es-v2 .es-auth-page [data-es-password-toggle] {
+    inset-inline-end: 6px;
+    inset-block-start: 50%;
+    inline-size: 44px;
+    block-size: 44px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    max-inline-size: 44px;
+    max-block-size: 44px;
+    flex: 0 0 44px;
+    margin: 0;
+    padding: 10px;
+    transform: translateY(-50%);
+    touch-action: manipulation;
+}
+.es-v2 .es-auth-page [data-es-password-toggle]:is(:hover, :focus, :active) {
+    transform: translateY(-50%) !important;
+}
+.es-v2 .es-auth-page [data-es-password-toggle]:focus-visible {
+    outline-offset: 1px;
+}
+.es-password-toggle__icons {
+    display: grid;
+    inline-size: 20px;
+    block-size: 20px;
+    place-items: center;
+}
+.es-password-toggle__icons svg {
+    grid-area: 1 / 1;
+    inline-size: 20px;
+    block-size: 20px;
+}
+.es-password-toggle__eye-off { display: none; }
+.es-v2 [data-es-password-toggle][aria-pressed="true"] .es-password-toggle__eye { display: none; }
+.es-v2 [data-es-password-toggle][aria-pressed="true"] .es-password-toggle__eye-off { display: block; }
 
 .es-auth-page .es-field__control--select select { appearance: none; }
 .es-auth-page .es-field__control--select .es-field__trailing { inset-inline-end: 12px; }
@@ -185,33 +219,6 @@
 .es-auth-page--admin .es-auth-login__options { margin-block: 8px 20px; }
 .es-auth-login__unavailable { color: var(--es-muted); font-weight: 500; }
 
-.es-auth-login__divider {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-block: 20px;
-    color: var(--es-placeholder);
-    font-size: .75rem;
-    line-height: 1rem;
-    text-transform: uppercase;
-}
-
-.es-auth-login__divider::before,
-.es-auth-login__divider::after {
-    content: '';
-    flex: 1;
-    block-size: 1px;
-    background: #dce2f7;
-}
-
-.es-v2 .es-auth-page .es-auth-login__google:disabled {
-    min-block-size: 50px;
-    background: var(--auth-control);
-    color: var(--es-muted);
-    border-color: transparent;
-    font-weight: 500;
-}
-
 .es-auth-login__restriction {
     display: flex;
     align-items: center;
@@ -224,8 +231,22 @@
 }
 
 .es-auth-login__restriction img { flex: none; }
-.es-auth-login__footer { margin-block-start: 32px; text-align: center; color: var(--es-muted); }
-.es-auth-login__footer a { margin-inline-start: 4px; }
+.es-auth-login__registration {
+    margin-block-start: 16px;
+    padding: 12px 14px;
+    border: 1px solid rgb(0 82 52 / .14);
+    border-radius: 12px;
+    background: rgb(0 82 52 / .05);
+    color: var(--es-muted);
+    text-align: center;
+}
+
+.es-auth-login__registration p { margin: 0; }
+
+.es-auth-login__registration a {
+    color: var(--es-deep-green);
+    font-weight: 700;
+}
 
 .es-v2 .es-auth-page--register {
     --auth-gutter: 16px;
@@ -233,6 +254,11 @@
     --auth-logo-width: 56px;
     --auth-control: #fff;
     --auth-action: var(--es-deep-green);
+}
+
+.es-auth-register__form {
+    display: grid;
+    gap: 16px;
 }
 
 .es-auth-page--register .es-auth-page__header {
@@ -266,24 +292,23 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin-block-end: 12px;
+    margin-block-end: 16px;
     color: var(--es-deep-green);
-    font: 600 .75rem/1rem 'Inter', system-ui, sans-serif;
-    letter-spacing: .04em;
-    text-transform: uppercase;
+    font: 600 .9375rem/1.35 'Inter', system-ui, sans-serif;
 }
 
-.es-auth-register__group + .es-auth-register__group {
-    position: relative;
-    margin-block-start: 57px;
+.es-auth-register__group {
+    min-inline-size: 0;
+    padding: 20px;
+    border: 1px solid var(--es-border);
+    border-radius: 14px;
+    background: var(--es-surface);
+    box-shadow: 0 1px 2px rgb(20 27 43 / .06);
 }
 
-.es-auth-register__group + .es-auth-register__group::before {
-    content: '';
-    position: absolute;
-    inset: -29px 0 auto;
-    block-size: 1px;
-    background: #dce2f7;
+.es-auth-register__group h2 img {
+    inline-size: 22px;
+    block-size: 22px;
 }
 
 .es-auth-register__group .es-field + .es-field { margin-block-start: 14px; }

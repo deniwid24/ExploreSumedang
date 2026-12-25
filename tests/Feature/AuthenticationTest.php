@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\User;
+use Database\Seeders\DemoAdminSeeder;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
@@ -18,9 +20,24 @@ class AuthenticationTest extends TestCase
 
     public function test_public_navigation_offers_shared_login_and_auth_forms_keep_csrf(): void
     {
+        config([
+            'partner-registration.enabled' => true,
+            'partner-registration.terms_version' => 'test-v1',
+            'partner-registration.terms_url' => 'https://example.test/terms',
+            'partner-registration.category_slugs.umkm' => ['kuliner'],
+        ]);
+        Category::factory()->umkm()->create(['slug' => 'kuliner']);
+
         $this->get(route('home'))->assertOk()->assertSee(route('login'))->assertDontSee(route('register'));
         $this->get(route('login'))->assertOk()->assertSeeText('Masuk Akun')->assertDontSeeText('Email Usaha')
+            ->assertSeeText('Belum memiliki akun? Daftar Mitra')
+            ->assertSee('href="'.route('partner-applications.create').'"', false)
+            ->assertDontSeeText('Google Login belum tersedia')
+            ->assertDontSee('es-auth-login__divider')
             ->assertSee('autocomplete="current-password"', false)->assertSee('name="_token"', false)
+            ->assertSee('type="button"', false)->assertSee('data-es-password-toggle', false)
+            ->assertSee('aria-controls="password"', false)
+            ->assertSee('es-password-toggle__eye', false)->assertSee('es-password-toggle__eye-off', false)
             ->assertSeeText('Reset sandi belum tersedia');
         $this->get(route('admin.login'))->assertOk()->assertSeeText('Masuk Admin')
             ->assertSee('action="'.route('admin.login.store').'"', false)->assertSee('name="_token"', false);
@@ -61,6 +78,35 @@ class AuthenticationTest extends TestCase
         $this->assertNotSame($before, session()->getId());
         $this->assertNotSame('before-admin-login', session()->token());
         $this->get(route('dashboard'))->assertRedirectToRoute('admin.dashboard');
+    }
+
+    public function test_demo_admin_seeder_creates_loginable_admin_and_keeps_mitra_access_separate(): void
+    {
+        $mitra = User::factory()->create(['role' => 'mitra']);
+        $this->seed(DemoAdminSeeder::class);
+
+        $admin = User::query()->where('email', 'admin.demo@exploresumedang.test')->sole();
+
+        $this->assertSame('Admin Demo', $admin->name);
+        $this->assertSame('admin', $admin->role);
+        $this->assertNotNull($admin->email_verified_at);
+        $this->assertNull($admin->partner_suspended_at);
+        $this->assertTrue(Hash::check('AdminExplore123!', $admin->password));
+
+        $this->seed(DemoAdminSeeder::class);
+        $this->assertSame(1, User::query()->where('email', 'admin.demo@exploresumedang.test')->count());
+
+        $this->post(route('admin.login.store'), [
+            'email' => 'admin.demo@exploresumedang.test',
+            'password' => 'AdminExplore123!',
+        ])->assertRedirectToRoute('dashboard');
+        $this->assertAuthenticatedAs($admin, 'web');
+        $this->get(route('dashboard'))->assertRedirectToRoute('admin.dashboard');
+        $this->get(route('admin.dashboard'))->assertOk();
+
+        $this->post(route('logout'))->assertRedirectToRoute('home');
+        $this->actingAs($mitra, 'web');
+        $this->get(route('admin.dashboard'))->assertForbidden();
     }
 
     #[TestWith(['admin.login', 'user', 'password'])]

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Umkm;
 use App\Models\UmkmImage;
+use App\Models\UmkmProduct;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
@@ -69,6 +70,53 @@ class SouvenirCatalogTest extends TestCase
             ->assertDontSee('data:image/webp;base64,', false);
     }
 
+    public function test_souvenir_catalog_filters_by_public_product_kind_location_and_price(): void
+    {
+        $category = Category::factory()->umkm()->create(['slug' => 'oleh-oleh']);
+        $match = $this->published($category, ['name' => 'Toko Oleh-Oleh', 'district' => 'Pamulihan']);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Opak Conggeang', 'kind' => 'other', 'price_rupiah' => 18000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+        $otherDistrict = $this->published($category, ['name' => 'Toko Kecamatan Lain', 'district' => 'Cimalaka']);
+        UmkmProduct::factory()->for($otherDistrict)->create([
+            'name' => 'Opak Cimalaka', 'kind' => 'other', 'price_rupiah' => 18000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+        $otherKind = $this->published($category, ['name' => 'Toko Minuman', 'district' => 'Pamulihan']);
+        UmkmProduct::factory()->for($otherKind)->create([
+            'name' => 'Kopi Buhun', 'kind' => 'drink', 'price_rupiah' => 18000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+        UmkmProduct::factory()->for($match)->create([
+            'name' => 'Opak di luar rentang', 'kind' => 'other', 'price_rupiah' => 45000,
+            'status' => 'published', 'is_available' => true,
+        ]);
+
+        $response = $this->get(route('umkm.index', [
+            'category' => 'oleh-oleh',
+            'q' => 'Opak Conggeang',
+            'district' => 'Pamulihan',
+            'product_kind' => 'other',
+            'price_band' => '10000-25000',
+            'price_min' => 15000,
+            'price_max' => 20000,
+        ]))->assertOk()->assertSeeText('Toko Oleh-Oleh')
+            ->assertDontSeeText('Toko Kecamatan Lain')->assertDontSeeText('Toko Minuman')
+            ->assertSee('value="other" selected', false)
+            ->assertSee('value="Pamulihan" selected', false)
+            ->assertSee('value="10000-25000" selected', false)
+            ->assertSee('placeholder="Cari produk oleh-oleh Sumedang..."', false)
+            ->assertSeeText('Filter')->assertSeeText('Reset Filter')->assertSeeText('Terapkan Filter');
+
+        $this->assertSame([$match->id], $response->viewData('businesses')->modelKeys());
+        $options = $response->viewData('filterOptions');
+        $this->assertSame(['Cimalaka', 'Pamulihan'], $options['districts']);
+        $this->assertEqualsCanonicalizing(['other', 'drink'], array_column($options['productKinds'], 'value'));
+        $this->assertSame(['10000-25000', '25000-50000'], array_column($options['priceBands'], 'value'));
+        $this->assertSame(['min' => 18000, 'max' => 45000], $options['priceRange']);
+    }
+
     #[TestWith([null, null, null], 'missing values')]
     #[TestWith(['javascript:alert(1)', 91, 181], 'invalid values')]
     public function test_live_catalog_escapes_business_text_and_disables_unusable_urls(?string $phone, ?int $latitude, ?int $longitude): void
@@ -119,8 +167,12 @@ class SouvenirCatalogTest extends TestCase
             ->assertOk()->assertViewIs('catalog.index');
 
         $url = route('umkm.index', ['category' => 'oleh-oleh']);
-        $this->get($url)->assertOk()->assertViewIs('catalog.index')->assertSeeText('Belum ada usaha oleh-oleh yang dipublikasikan');
-        $this->get($url.'&q=tidak-ada')->assertOk()->assertSeeText('Usaha oleh-oleh tidak ditemukan')
+        $this->get($url)->assertOk()->assertViewIs('catalog.index')
+            ->assertSeeText('Belum ada usaha oleh-oleh yang dipublikasikan')
+            ->assertSeeText('Filter')
+            ->assertSeeText('Belum ada opsi filter yang tersedia')
+            ->assertSee('disabled', false);
+        $this->get($url.'&q=tidak-ada')->assertOk()->assertSeeText('Data tidak ditemukan')
             ->assertSee('href="'.$url.'">Reset pencarian', false);
     }
 

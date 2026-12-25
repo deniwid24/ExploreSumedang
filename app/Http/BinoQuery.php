@@ -21,6 +21,7 @@ final readonly class BinoQuery
         'kurang', 'sampai', 'hingga', 'minimal', 'gratis', 'rp', 'ribu', 'rb', 'juta', 'jt', 'rupiah',
         'harga', 'tarif', 'tiket', 'biaya', 'masuk', 'lokasi', 'alamat', 'kecamatan', 'arah', 'rute',
         'jam', 'operasional', 'operasionalnya', 'buka', 'bukanya', 'tutup', 'hari', 'rating', 'ratingnya', 'bintang', 'ulasan', 'fasilitas', 'estimasi',
+        'khas', 'populer', 'cara', 'menuju', 'jelaskan', 'secara', 'singkat', 'perlu', 'ketahui',
         'harganya', 'tiketnya', 'lokasinya', 'alamatnya', 'menu', 'menunya',
         'sekarang', 'hari', 'ini', 'besok', 'berapa', 'lama', 'perjalanan',
         'berdasarkan', 'berikan', 'beritahu', 'begitu', 'bisakah', 'cerita', 'ceritakan', 'data', 'detail', 'exploresumedang',
@@ -41,6 +42,7 @@ final readonly class BinoQuery
         public array $previousIds,
         public bool $unsupported,
         public bool $followUp,
+        public bool $generalConversation = false,
         public array $typoTerms = [],
     ) {}
 
@@ -53,7 +55,7 @@ final readonly class BinoQuery
             preg_match('/\b(?:fasilitas|berapa lama|estimasi|status buka|buka sekarang|buka hari ini|masih buka)\b/u', $text) === 1 => 'unverified',
             preg_match('/\b(?:jam|operasional(?:nya)?|buka(?:nya)?|tutup)\b/u', $text) === 1 => 'hours',
             preg_match('/\b(?:harga(?:nya)?|tiket(?:nya)?|biaya|gratis|budget|anggaran|menu(?:nya)?)\b/u', $text) === 1 => 'price',
-            preg_match('/\b(?:lokasi(?:nya)?|alamat(?:nya)?|kecamatan|rute)\b/u', $text) === 1 => 'location',
+            preg_match('/\b(?:lokasi(?:nya)?|alamat(?:nya)?|kecamatan|rute|menuju)\b/u', $text) === 1 => 'location',
             preg_match('/\b(?:rating(?:nya)?|bintang|ulasan)\b/u', $text) === 1 => 'rating',
             default => 'recommend',
         };
@@ -80,12 +82,23 @@ final readonly class BinoQuery
         $reuse = $previous !== null && $category === null
             && ($terms === [] || preg_match('/\A\s*(?:yang|kalau|di|dekat|sekitar)\b/u', $text) === 1);
         $sameCandidates = $reuse && $terms === [] && $budget === null && $rating === null && ! preg_match('/\blain\b/u', $text);
+        $resolvedCategory = $category ?? ($reuse ? $previous['category'] : null);
+        $generalConversation = ! $unsupported
+            && $category === null
+            && $budget === null
+            && $rating === null
+            && ($terms === []
+                ? (preg_match('/\b(?:halo|hai|sampurasun)\b/u', $text) === 1
+                    || preg_match('/\b(?:apa itu|exploresumedang)\b/u', $text) === 1
+                    || preg_match('/\A\s*(?:apa|bagaimana|siapa|kabar|terima kasih)\b/u', $text) === 1)
+                : preg_match('/\A\s*(?:apa|bagaimana|siapa|kabar|terima kasih)\b/u', $text) === 1);
 
         return new self(
-            $category ?? ($reuse ? $previous['category'] : null),
+            $resolvedCategory,
             $budget ?? ($reuse ? $previous['budget'] : null),
             $rating ?? ($reuse ? $previous['rating'] : null),
-            $focus, $terms, $sameCandidates ? $previous['ids'] : [], $unsupported, $reuse, $typoTerms,
+            $focus, $terms, $sameCandidates ? $previous['ids'] : [], $unsupported, $reuse,
+            $generalConversation, $typoTerms,
         );
     }
 

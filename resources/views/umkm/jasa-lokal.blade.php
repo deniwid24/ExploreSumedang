@@ -113,7 +113,7 @@
         <nav class="jasa-lokal-mobile-nav" aria-label="Navigasi jasa lokal mobile">
             <a href="{{ route('home') }}"><x-explore.jasa-lokal-icon name="home" />Beranda</a>
             <a href="{{ route('kategori.index') }}"><x-explore.jasa-lokal-icon name="category" />Kategori</a>
-            <a href="{{ route('bino-ai.index') }}"><x-explore.jasa-lokal-icon name="bino" />Bino AI</a>
+            <a href="{{ route('bino-ai.index') }}"><img class="es-bino-mobile-nav-icon" src="{{ asset('images/bino-ai/bino-ai.png') }}" alt="Bino AI">Bino AI</a>
             <a href="{{ route('about.index') }}"><x-explore.jasa-lokal-icon name="about" />Tentang</a>
         </nav>
     </div>

@@ -37,7 +37,7 @@ class PublicUmkmTest extends TestCase
         $this->assertTrue($response->viewData('businesses')->first()->relationLoaded('images'));
         $this->assertTrue($response->viewData('businesses')->first()->relationLoaded('category'));
 
-        $this->get(route('umkm.index', ['q' => 'tidak-ada-hasil']))->assertOk()->assertSee('UMKM tidak ditemukan');
+        $this->get(route('umkm.index', ['q' => 'tidak-ada-hasil']))->assertOk()->assertSee('Data tidak ditemukan');
     }
 
     public function test_catalog_validates_search_category_and_page(): void
@@ -59,9 +59,9 @@ class PublicUmkmTest extends TestCase
         $this->freezeTime();
         $category = Category::factory()->umkm()->create();
         $businesses = Umkm::factory()->count(10)->for($category)->create([
-            'name' => 'Kriya Contoh', 'status' => 'published', 'published_at' => now(),
+            'name' => 'Kriya Contoh', 'district' => 'Cimalaka', 'status' => 'published', 'published_at' => now(),
         ]);
-        $filters = ['q' => 'Kriya', 'category' => $category->slug];
+        $filters = ['q' => 'Kriya', 'category' => $category->slug, 'district' => 'Cimalaka'];
 
         $first = $this->get(route('umkm.index', $filters + ['unused' => 'omit']))->assertOk()->viewData('businesses');
         $second = $this->get(route('umkm.index', $filters + ['page' => 2]))->assertOk()->viewData('businesses');
@@ -98,6 +98,37 @@ class PublicUmkmTest extends TestCase
             ->assertSeeText('Katalog produk dan menu belum tersedia.')
             ->assertSeeText('Belum ada rating')
             ->assertSee('Senin')->assertSee('08:00')->assertSee('17:00');
+        $this->assertStringNotContainsString('es-detail-scrollport', $this->get(route('umkm.show', $business->slug))->getContent());
+        $this->get(route('umkm.show', $business->slug))->assertSeeInOrder([
+            'Ulasan Pengunjung',
+            'Rute Maps',
+            'Hubungi via WhatsApp',
+        ], false);
+    }
+
+    public function test_detail_displays_monday_closed_after_partner_save(): void
+    {
+        $business = $this->published([
+            'opening_hours' => [
+                'monday' => ['closed' => true],
+                'tuesday' => ['open' => '08:00', 'close' => '17:00'],
+                'sunday' => ['closed' => true],
+            ],
+        ]);
+
+        $html = $this->get(route('umkm.show', $business->slug))
+            ->assertOk()
+            ->assertSeeText('Jam Operasional')
+            ->assertSeeText('Senin')
+            ->assertSeeText('Minggu')
+            ->assertSeeText('Tutup')
+            ->getContent();
+
+        $this->assertStringContainsString('es-detail__hours', $html);
+        $this->assertStringNotContainsString('es-detail__schedule', $html);
+        $this->assertTrue(
+            strpos($html, 'es-detail__overview') < strpos($html, 'es-detail__hours')
+        );
     }
 
     public function test_catalog_and_detail_hide_nonpublic_businesses(): void

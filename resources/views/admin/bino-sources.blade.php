@@ -4,9 +4,11 @@
 
 @section('content')
     <x-explore.admin-operations-heading title="Data Bino AI" description="Tinjau sumber informasi katalog publik dan pengelolaan Bino AI.">
-        <form method="post" action="{{ route('admin.bino.probe') }}">
+        <form method="post" action="{{ route('admin.bino.probe') }}" data-admin-bino-probe>
             @csrf
-            <x-explore.button type="submit" :disabled="$configuration !== 'configured'">Periksa model Gemini</x-explore.button>
+            <x-explore.button type="submit" :disabled="$configuration !== 'configured'" data-admin-bino-probe-button>
+                <span data-admin-bino-probe-label>Periksa model Gemini</span>
+            </x-explore.button>
         </form>
     </x-explore.admin-operations-heading>
 
@@ -20,7 +22,7 @@
 
     <section class="es-admin-panel es-ops-knowledge" aria-labelledby="es-bino-knowledge">
         <header class="es-ops-knowledge__toolbar">
-            <div>
+            <div data-admin-bino-probe-status>
                 <h2 id="es-bino-knowledge">Basis Pengetahuan &amp; Rujukan AI</h2>
                 <p>Referensi publik dari wisata, kategori, UMKM, dan produk.</p>
                 <p>
@@ -58,7 +60,40 @@
             @foreach($topics as [$icon, $label, $query])
                 <li><a class="es-ops-link" href="{{ route('admin.bino.index', ['q' => $query]) }}"><img src="{{ asset('images/bino-v2/'.$icon.'.svg') }}" alt="">{{ $label }}</a></li>
             @endforeach
+            @foreach($quickPrompts as $quickPrompt)
+                <li><a class="es-ops-link" href="{{ route('admin.bino.index', ['q' => $quickPrompt->prompt]) }}"><img src="{{ asset('images/bino-v2/'.$quickPrompt->icon.'.svg') }}" alt="">{{ $quickPrompt->label }}</a></li>
+            @endforeach
         </ul>
-        <div><x-explore.button variant="secondary" disabled>Tambah Quick Prompt</x-explore.button></div>
+        <div>
+            <x-explore.button variant="secondary" type="button" data-admin-prompt-open>Tambah Quick Prompt</x-explore.button>
+        </div>
+        <dialog class="es-admin-prompt-dialog" data-admin-prompt-dialog aria-labelledby="admin-prompt-title">
+            <form method="POST" action="{{ route('admin.bino.quick-prompt.store') }}" class="es-admin-prompt-form">
+                @csrf
+                <header>
+                    <h2 id="admin-prompt-title">Tambah Quick Prompt</h2>
+                    <button type="button" data-admin-prompt-close aria-label="Tutup">×</button>
+                </header>
+                <x-explore.auth-field name="label" label="Judul prompt" maxlength="80" required />
+                <x-explore.auth-field name="prompt" label="Teks prompt" control="textarea" rows="4" maxlength="500" required />
+                <fieldset class="es-admin-prompt-icons">
+                    <legend>Pilih ikon</legend>
+                    @foreach(['nature' => 'Wisata', 'food' => 'Kuliner', 'craft' => 'Kerajinan', 'souvenir' => 'Oleh-oleh'] as $icon => $label)
+                        <label>
+                            <input type="radio" name="icon" value="{{ $icon }}" @checked($icon === 'nature')>
+                            <img src="{{ asset('images/bino-v2/'.$icon.'.svg') }}" alt="">
+                            <span>{{ $label }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                @error('label')<x-explore.validation-error>{{ $message }}</x-explore.validation-error>@enderror
+                @error('prompt')<x-explore.validation-error>{{ $message }}</x-explore.validation-error>@enderror
+                @error('icon')<x-explore.validation-error>{{ $message }}</x-explore.validation-error>@enderror
+                <div class="es-admin-prompt-actions">
+                    <x-explore.button variant="secondary" type="button" data-admin-prompt-close>Batal</x-explore.button>
+                    <x-explore.button type="submit">Simpan Prompt</x-explore.button>
+                </div>
+            </form>
+        </dialog>
     </section>
 @endsection

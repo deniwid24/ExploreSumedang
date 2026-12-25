@@ -10,16 +10,35 @@
 
     @if($business)
         <section class="es-partner-card es-partner-hero" aria-labelledby="partner-business-title">
-            <x-explore.partner-photo :image="$business->images->first()" :$business class="es-partner-hero__photo">
-                @unless($business->images->first()?->public_url)<span>Foto usaha belum tersedia</span>@endunless
-            </x-explore.partner-photo>
-            <div>
-                <p class="es-partner-small">Selamat datang!</p>
+            <div class="es-partner-hero__gallery" data-partner-carousel aria-label="Foto sampul {{ $business->name }}">
+                @if($business->images->count() > 1)
+                    <button class="es-partner-carousel__button es-partner-carousel__button--previous" type="button" data-partner-carousel-previous aria-label="Foto sebelumnya">
+                        <x-explore.partner-icon name="back" />
+                    </button>
+                @endif
+                <div class="es-partner-hero__track" data-partner-carousel-track tabindex="0" role="group" aria-label="Foto usaha">
+                    @forelse($business->images as $image)
+                        <x-explore.partner-photo :$image :$business class="es-partner-hero__photo">
+                            @unless($image->public_url)<span>Foto usaha belum tersedia</span>@endunless
+                        </x-explore.partner-photo>
+                    @empty
+                        <x-explore.partner-photo :image="null" :$business class="es-partner-hero__photo">
+                            <span>Foto usaha belum tersedia</span>
+                        </x-explore.partner-photo>
+                    @endforelse
+                </div>
+                @if($business->images->count() > 1)
+                    <button class="es-partner-carousel__button es-partner-carousel__button--next" type="button" data-partner-carousel-next aria-label="Foto berikutnya">
+                        <x-explore.partner-icon name="back" />
+                    </button>
+                @endif
+            </div>
+            <div class="es-partner-hero__details">
                 <h2 id="partner-business-title">{{ $business->name }}</h2>
                 <p>{{ $business->address }}</p>
             </div>
             <div class="es-partner-hero__actions">
-                <a class="es-button es-button--secondary es-partner-pill" href="{{ route('mitra.profile.edit', ['usaha' => $business->getKey()]) }}"><x-explore.partner-icon name="edit-dashboard" />Edit Profil</a>
+                <a class="es-button es-button--secondary es-partner-pill" href="{{ route('mitra.profile.edit', ['usaha' => $business->getKey()]) }}"><x-explore.partner-icon name="edit-dashboard" />Edit Profil Usaha</a>
                 @if($publicUrl)
                     <a class="es-partner-text-link" href="{{ $publicUrl }}">Katalog publik</a>
                 @else

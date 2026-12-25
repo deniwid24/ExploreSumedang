@@ -26,7 +26,10 @@ class DiagnoseGemini extends Command
         }
 
         try {
-            $key = $credentials->diagnosticKey();
+            $privateKey = trim($credentials->diagnosticKey());
+            $key = $privateKey !== ''
+                ? $privateKey
+                : (string) $credentials->runtimeKey();
         } catch (Throwable) {
             $this->error('File credential diagnosis tidak dapat dibaca atau diproses.');
 
@@ -34,7 +37,7 @@ class DiagnoseGemini extends Command
         }
 
         if (trim($key) === '') {
-            $this->error('Isi GEMINI_API_KEY pada storage/app/private/.env.bino-live.');
+            $this->error('Isi GEMINI_API_KEY pada .env atau pada storage/app/private/.env.bino-live saat preview aktif.');
 
             return self::FAILURE;
         }

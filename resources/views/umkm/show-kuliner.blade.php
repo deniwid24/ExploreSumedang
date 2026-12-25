@@ -77,8 +77,8 @@
                         <p class="seafood-profile__district">- {{ $business->district }}, Sumedang</p>
                         @if($isPreview)
                             <p class="seafood-profile__rating" aria-label="Contoh rating 5 dari 5, 50 ulasan contoh"><i class="seafood-icon seafood-icon--star" aria-hidden="true"></i><strong>5.0</strong> <span>(50 ulasan contoh)</span></p>
-                            <p class="seafood-profile__hours"><i class="seafood-icon seafood-icon--clock" aria-hidden="true"></i>Mulai dari 07.00 Pagi - 15.00 Sore</p>
-                        @elseif($business->opening_hours)
+                        @endif
+                        @if($business->opening_hours)
                             <x-explore.opening-hours :hours="$business->opening_hours" />
                         @endif
                     </div>

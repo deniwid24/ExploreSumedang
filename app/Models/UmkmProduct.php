@@ -17,6 +17,13 @@ class UmkmProduct extends Model
 
     public const KINDS = ['food' => 'Makanan', 'drink' => 'Minuman', 'other' => 'Lainnya'];
 
+    public const PRICE_BANDS = [
+        'under-10000' => ['min' => null, 'max' => 9999, 'label' => 'Di bawah Rp10.000'],
+        '10000-25000' => ['min' => 10000, 'max' => 25000, 'label' => 'Rp10.000–Rp25.000'],
+        '25000-50000' => ['min' => 25001, 'max' => 50000, 'label' => 'Rp25.000–Rp50.000'],
+        'above-50000' => ['min' => 50001, 'max' => null, 'label' => 'Di atas Rp50.000'],
+    ];
+
     public const STATUSES = ['draft' => 'Draf', 'published' => 'Terbit', 'archived' => 'Diarsipkan'];
 
     protected $attributes = ['kind' => 'other', 'status' => 'draft', 'is_available' => true];
