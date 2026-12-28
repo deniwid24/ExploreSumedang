@@ -49,7 +49,7 @@ Gunakan akun/demo serta data uji yang berizin pada lingkungan terisolasi untuk a
 
 ## Bukti pengujian dan batasannya
 
-Hasil berikut adalah catatan dari output terminal operator saat persiapan dan aktivasi, bukan hasil pengujian yang dijalankan ulang pada dokumentasi ini.
+Hasil historis berasal dari catatan terminal operator saat persiapan dan aktivasi. Hasil regresi GitHub Actions pada 28 Desember diverifikasi langsung dari job log.
 
 | Checkpoint | Hasil yang dilaporkan |
 | --- | --- |
@@ -58,6 +58,6 @@ Hasil berikut adalah catatan dari output terminal operator saat persiapan dan ak
 | V3.1.1 staging MariaDB | 23 migration dan 23 tabel; snapshot 5 tabel lama cocok; contoh kontak, pengaduan terenkripsi, perubahan status, dan alur produk lulus. Perubahan data contoh dibatalkan. |
 | Aktivasi production 27 Desember | Backup tervalidasi; 3 migration tambahan berhasil; isi 5 tabel lama cocok, 3 pengaduan lama tetap terbaca. Pemeriksaan 7 endpoint/aset publik HTTP 200 dan 3 endpoint privat HTTP 302 untuk tamu lulus. |
 | Sinkronisasi source 28 Desember | 33 checksum ekspor valid; 23 file patch V3.1.1 cocok, 8 file hotfix aktif ditambahkan. 2 aset percobaan drag tidak dimasukkan. Riwayat branch sebelumnya dipertahankan. |
-| Suite PHPUnit sesudah sinkronisasi | Ekspektasi tes lama diperbarui dan skenario regresi baru disiapkan. Status eksekusi seluruh suite harus diperiksa pada proses QA terbaru; angka 520 tes di atas bukan hasil suite V3.1.1. |
+| Suite PHPUnit sesudah sinkronisasi | [GitHub Actions · 28 Desember 2026](https://github.com/deniwid24/ExploreSumedang/actions/runs/52232835623), commit `b2bf6e8`: **524 tes, 6.532 assertion lulus** dengan PHP 8.5.14, SQLite dalam memori, mailer array dan Gemini nonaktif. Instalasi Composer dari lockfile, npm ci, dan build Vite lulus. |
 
-Build dan pengujian lama tidak menggantikan uji visual perangkat atau uji akhir mandiri. Pemeriksaan HTTPS menyatakan respons halaman, bukan bukti seluruh transaksi production. Dokumentasi ini tidak menyalin kredensial, database production, pengaduan nyata, foto unggahan pengguna, atau kunci aplikasi. Untuk detail historis V3.0.8A, lihat [laporan final lama](UAS-FINAL.md).
+Build dan pengujian otomatis tidak menggantikan uji visual perangkat atau uji akhir mandiri. Regresi terbaru menjalankan suite standar SQLite, bukan seluruh suite integrasi MariaDB. Log build melaporkan optimasi fontaine opsional yang belum tersedia dan peringatan runtime Node pada Actions, tanpa kegagalan. Pemeriksaan HTTPS menyatakan respons halaman, bukan bukti seluruh transaksi production. Dokumentasi ini tidak menyalin kredensial, database production, pengaduan nyata, foto unggahan pengguna, atau kunci aplikasi. Untuk detail historis V3.0.8A, lihat [laporan final lama](UAS-FINAL.md).

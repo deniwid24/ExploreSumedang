@@ -26,6 +26,8 @@ ExploreSumedang adalah proyek Ujian Akhir Semester (UAS) mata kuliah **Pemrogram
 - [Pengujian black-box V3.0.8A](docs/UAS-BLACK-BOX.csv) · [Skenario demonstrasi lama](docs/UAS-DEMO.md)
 - [Spesifikasi kebutuhan](docs/PRD.md) · [Spesifikasi desain V2](docs/DESIGN.md)
 
+**Regresi V3.1.1:** [GitHub Actions](https://github.com/deniwid24/ExploreSumedang/actions/runs/52232835623) mencatat 524 tes dan 6.532 assertion lulus (SQLite terisolasi) serta build frontend berhasil.
+
 Branch source terbaru: [`release/v3.1.1`](https://github.com/deniwid24/ExploreSumedang/tree/release/v3.1.1). Riwayat `redesign/ui-ux-v2`, `improvement/ui-ux-v3.1.0`, dan tag `v3.0.8a-uas-final-20261214` tetap dipertahankan.
 
 ## Teknologi

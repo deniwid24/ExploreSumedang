@@ -8,4 +8,4 @@ ID,Lingkungan,Skenario,Harapan,Bukti operator / batas,Status
 311-07,Production,Migrasi dan data lama,"23 migration, 23 tabel, lima tabel lama cocok",Log aktivasi: tiga pengaduan tetap terbaca dan migrasi lulus,Lulus (dilaporkan operator)
 311-08,Production HTTPS GET,Halaman utama dan halaman privat sebagai tamu,7 HTTP 200 dan 3 redirect 302,Log aktivasi V3.1.1 27 Des 2026,Lulus (dilaporkan operator)
 311-09,Uji visual desktop/mobile,"Avatar, aksi detail dan pintasan Bino",Avatar bundar; aksi detail mobile dan Bino publik mengikuti scroll,Hotfix dilaporkan berfungsi; uji visual sistematis perlu dilakukan ulang,Perlu verifikasi akhir
-311-10,PHPUnit setelah sinkronisasi,Regresi standar dan tes fitur baru,"Seluruh tes lulus, tanpa database production",Tes disiapkan; periksa hasil eksekusi terbaru,Menunggu hasil regresi
+311-10,PHPUnit setelah sinkronisasi,Regresi standar dan tes fitur baru,"Seluruh tes lulus, tanpa database production","GitHub Actions 52232835623: 524 tes, 6.532 assertion; PHP 8.5.14; Composer dan Vite lulus",Lulus (log CI terverifikasi)
