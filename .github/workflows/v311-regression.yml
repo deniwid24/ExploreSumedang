@@ -1,0 +1,61 @@
+name: V3.1.1 regression
+
+on:
+  push:
+    branches: ['release/v3.1.1']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sqlite-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APP_ENV: testing
+      APP_DEBUG: 'false'
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ':memory:'
+      DB_URL: ''
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      BINO_AI_ENABLED: 'false'
+      BINO_AI_LOCAL_PREVIEW: 'false'
+      GEMINI_API_KEY: ''
+      PARTNER_REGISTRATION_ENABLED: 'false'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, dom, fileinfo, pdo_sqlite, sqlite3, gd, intl, curl, zip
+          tools: composer:v2
+          coverage: none
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Install locked PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Create disposable test configuration
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force --no-interaction
+          php artisan config:clear
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Run SQLite unit and feature tests
+        run: php vendor/bin/phpunit --configuration phpunit.xml
