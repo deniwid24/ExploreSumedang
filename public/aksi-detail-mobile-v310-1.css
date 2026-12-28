@@ -1,0 +1,52 @@
+/* Muat hanya di halaman detail wisata dan UMKM. */
+@media (max-width: 768px) {
+  html:has(#aksi-detail) {
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  body.es-v2--public:has(#aksi-detail) {
+    padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Animasi es-page-enter menyisakan transform pada main. */
+  body.es-v2--public #konten.es-public-main:has(#aksi-detail),
+  body.es-v2--public #konten .es-detail:has(#aksi-detail) {
+    transform: none !important;
+    translate: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+  body.es-v2--public .es-detail #aksi-detail.es-detail__actions {
+    position: fixed !important;
+    inset: auto max(10px, env(safe-area-inset-right, 0px))
+      calc(10px + env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px));
+    z-index: 12;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: auto;
+    max-width: 640px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: 8px;
+    transform: none;
+    translate: none;
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 2px 16px rgb(0 0 0 / 14%);
+  }
+  body.es-v2--public #aksi-detail.es-detail__actions > .es-button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 6px 4px;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+  }
+  body.es-v2--public #aksi-detail .es-button > span {
+    white-space: normal;
+  }
+}

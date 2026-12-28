@@ -33,6 +33,9 @@
     );
 @endphp
 
+    @if(request()->routeIs('wisata.show', 'umkm.show'))
+        <link rel="stylesheet" href="/aksi-detail-mobile-v310-1.css" media="(max-width: 768px)">
+    @endif
 <article class="es-container es-public-page es-detail">
     <x-explore.media-gallery :images="$record->images" :name="$record->name" :category="$isTourism ? 'wisata' : $record->category->slug" />
 

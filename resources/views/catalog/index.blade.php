@@ -79,6 +79,7 @@
                     :navigation-label="'Halaman katalog '.($isLocalService ? 'jasa lokal' : $itemLabel)" compact-single-page />
             @endif
         </section>
+        <link rel="stylesheet" href="/es-bino-follow-v310-1.css">
         <a class="es-catalog-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
             <x-explore.bino-mark :size="38" />
         </a>

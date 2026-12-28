@@ -127,6 +127,7 @@
             </div>
         </section>
 
+        <link rel="stylesheet" href="/es-bino-follow-v310-1.css">
         <a class="es-home-bino" href="{{ route('bino-ai.index') }}" aria-label="Buka Bino AI" title="Buka Bino AI">
             <x-explore.bino-mark :size="48" />
         </a>

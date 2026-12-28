@@ -1,0 +1,56 @@
+/* Bino ikut viewport. Batasi aturan ke tombol pintasan publik. */
+body.es-v2--public main.es-public-main:has(a.es-home-bino, a.es-catalog-bino),
+body.es-v2--public .es-catalog-page:has(a.es-home-bino, a.es-catalog-bino) {
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+body.es-v2--public :is(a.es-home-bino, a.es-catalog-bino) {
+  position: fixed !important;
+  inset: auto max(20px, env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) auto !important;
+  margin: 0 !important;
+  transform: none !important;
+  translate: none !important;
+  animation: none !important;
+  transition: box-shadow .15s, border-color .15s !important;
+  z-index: 30;
+  cursor: pointer;
+  touch-action: auto;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  padding: 0;
+  background: white;
+  border: 1px solid #d8e5dc;
+  box-shadow: 0 4px 16px rgb(22 60 40 / 14%);
+  -webkit-user-drag: none;
+}
+body.es-v2--public :is(a.es-home-bino, a.es-catalog-bino) > img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+body.es-v2--public :is(a.es-home-bino, a.es-catalog-bino):focus-visible {
+  outline: 3px solid #246b4a;
+  outline-offset: 3px;
+}
+@media (max-width: 768px) {
+  body.es-v2--public :is(a.es-home-bino, a.es-catalog-bino) {
+    width: 50px;
+    height: 50px;
+    right: max(14px, env(safe-area-inset-right,0px)) !important;
+    bottom: calc(16px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  body.es-v2--public:has(#aksi-detail) :is(a.es-home-bino, a.es-catalog-bino) {
+    bottom: calc(112px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  body.es-v2--public:has(a.es-home-bino, a.es-catalog-bino) .es-public-footer {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom,0px));
+  }
+}

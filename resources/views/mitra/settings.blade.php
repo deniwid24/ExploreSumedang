@@ -4,6 +4,7 @@
 @section('partner-main-class', 'es-partner-settings')
 
 @section('content')
+    <link rel="stylesheet" href="/mitra-avatar-v310-1.css">
     <x-explore.partner-heading title="Pengaturan Akun" description="Kelola informasi akun dan preferensi Anda." />
     <section class="es-partner-card es-partner-account" aria-label="Profil mitra" data-partner-avatar>
         <span class="es-partner-account__avatar">
