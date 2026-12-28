@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['full_name', 'contact', 'category', 'subject', 'message'])]
+#[Fillable(['full_name', 'contact', 'category', 'subject', 'message', 'source'])]
 class VisitorComplaint extends Model
 {
+    public const SOURCES = ['visitor' => 'Pengunjung', 'partner' => 'Mitra', 'legacy' => 'Sumber belum tercatat'];
+    public const STATUSES = ['new' => 'Baru', 'processing' => 'Diproses', 'done' => 'Selesai'];
+
     public const CATEGORIES = [
         'wisata' => 'Masalah informasi wisata',
         'kuliner' => 'Masalah informasi kuliner',

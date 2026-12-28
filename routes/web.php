@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AdminComplaintController;
+use App\Http\Controllers\SiteContactController;
 use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminCatalogPhotoReviewController;
 use App\Http\Controllers\AdminCategoryController;
@@ -42,7 +44,7 @@ Route::get('/wisata', [DestinationController::class, 'index'])->name('wisata.ind
 Route::get('/wisata/{slug}', [DestinationController::class, 'show'])
     ->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*')
     ->name('wisata.show');
-Route::view('/tentang', 'about.index')->middleware('cache.headers:private;no_store')->name('about.index');
+Route::get('/tentang', [SiteContactController::class, 'about'])->middleware('cache.headers:private;no_store')->name('about.index');
 Route::post('/tentang/pengaduan', [VisitorComplaintController::class, 'store'])
     ->middleware(['cache.headers:private;no_store', 'throttle:about-complaints'])->name('about.complaints.store');
 Route::view('/syarat-ketentuan-mitra', 'legal.partner-terms')->middleware('cache.headers:private;no_store')->name('legal.partner-terms');
@@ -115,6 +117,11 @@ Route::middleware('auth:web')->group(function (): void {
                 ->middleware('throttle:3,5,bino-probe')->name('bino.probe');
             Route::post('/bino-ai/quick-prompt', [AdminInsightsController::class, 'storeQuickPrompt'])
                 ->name('bino.quick-prompt.store');
+            Route::get('/laporan/pengaduan', [AdminComplaintController::class, 'index'])->name('complaints.index');
+            Route::patch('/laporan/pengaduan/{complaint}', [AdminComplaintController::class, 'update'])
+                ->whereNumber('complaint')->name('complaints.update');
+            Route::get('/pengaturan/kontak', [SiteContactController::class, 'edit'])->name('settings.contacts');
+            Route::patch('/pengaturan/kontak', [SiteContactController::class, 'update'])->name('settings.contacts.update');
             Route::get('/laporan', [AdminReportController::class, 'index'])->name('reports.index');
             Route::get('/laporan/ekspor', [AdminReportController::class, 'export'])
                 ->middleware('throttle:6,1,admin-report-exports')->name('reports.export');
@@ -146,6 +153,10 @@ Route::middleware('auth:web')->group(function (): void {
             Route::get('/produk/{business}/{product}/edit', [PartnerProductController::class, 'edit'])->name('products.edit');
             Route::patch('/produk/{business}/{product}', [PartnerProductController::class, 'update'])->name('products.update');
             Route::delete('/produk/{business}/{product}', [PartnerProductController::class, 'destroy'])->name('products.destroy');
+            Route::delete('/produk/{business}/{product}/sampah', [PartnerProductController::class, 'trash'])
+                ->whereNumber(['business', 'product'])->name('products.trash');
+            Route::patch('/produk/{business}/{product}/pulihkan', [PartnerProductController::class, 'restore'])
+                ->whereNumber(['business', 'product'])->name('products.restore');
             Route::get('/produk/{business}/{product}/foto', [PartnerProductController::class, 'photo'])->name('products.photo');
             Route::get('/ulasan', [PartnerWorkspaceController::class, 'reviews'])->name('reviews.index');
             Route::get('/pengaturan', [PartnerSettingsController::class, 'edit'])->name('settings.edit');

@@ -9,6 +9,7 @@
     @endphp
     <x-explore.admin-operations-heading title="Laporan & Analitik" description="Ringkasan katalog, pengajuan, dan akun mitra untuk periode yang dipilih.">
         <a class="es-button es-button--primary" href="{{ route('admin.reports.export', array_filter($filters)) }}"><x-explore.admin-icon name="ops-export" />Unduh Laporan CSV</a>
+        <a class="es-button es-button--secondary" href="{{ route('admin.complaints.index') }}">Buka pengaduan</a>
     </x-explore.admin-operations-heading>
 
     <div class="es-admin-stat-grid es-ops-stats">

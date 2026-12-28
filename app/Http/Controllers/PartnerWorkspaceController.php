@@ -165,6 +165,7 @@ class PartnerWorkspaceController extends Controller
             'full_name' => $validated['full_name'],
             'contact' => $validated['contact'],
             'category' => 'akun_mitra',
+            'source' => 'partner',
             'subject' => $validated['subject'],
             'message' => $validated['message'],
         ]);

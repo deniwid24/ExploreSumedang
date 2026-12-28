@@ -5,6 +5,7 @@
 @section('content')
     <div class="es-admin-heading">
         <div><h1>Dashboard</h1><p>Ringkasan metrik operasional platform ExploreSumedang.</p></div>
+        <a class="es-button es-button--secondary" href="{{ route('admin.complaints.index') }}">Pengaduan ({{ $newComplaints }} baru)</a>
     </div>
 
     <div class="es-admin-stat-grid">

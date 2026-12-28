@@ -3,12 +3,16 @@
 @section('partner-header', 'products')
 @section('partner-main-class', 'es-partner-products')
 
+@push('page-styles')
+    <link rel="stylesheet" href="{{ asset('css/es-311.css') }}">
+@endpush
 @section('content')
     <x-explore.partner-heading title="Produk dan Menu" description="Kelola produk dan menu yang tersedia di usaha Anda." />
     <x-explore.partner-business-select :$businesses :$business :destination="route('mitra.products.index')" />
     @if($business)
         <div class="es-partner-product-tools">
             <a class="es-button es-button--primary es-partner-add" href="{{ route('mitra.products.create', $business) }}"><x-explore.partner-icon name="plus" />Tambah Produk</a>
+            <a class="es-partner-text-link" href="{{ route('mitra.products.index', ['usaha' => $business->getKey(), 'status' => 'trashed']) }}">Lihat Sampah</a>
             <form class="es-partner-product-search" method="GET" action="{{ route('mitra.products.index') }}">
                 <input type="hidden" name="usaha" value="{{ $business->getKey() }}">
                 <input type="hidden" name="kind" value="{{ $filters['kind'] }}">
@@ -21,7 +25,7 @@
                     <summary aria-label="Filter publikasi dan ketersediaan">Filter</summary>
                     <div class="es-partner-coordinates">
                         <x-explore.auth-field name="status" label="Publikasi" control="select" placeholder-option="Kecuali arsip"
-                            :options="\App\Models\UmkmProduct::STATUSES" :value="$filters['status']" />
+                            :options="\App\Models\UmkmProduct::STATUSES + ['trashed' => 'Sampah']" :value="$filters['status']" />
                         <x-explore.auth-field name="availability" label="Ketersediaan" control="select" placeholder-option="Semua"
                             :options="[1 => 'Tersedia', 0 => 'Tidak tersedia']" :value="$filters['availability']" />
                     </div>
@@ -39,7 +43,7 @@
             @forelse($products as $product)
                 <article class="es-partner-card es-partner-product">
                     <div class="es-partner-photo es-partner-product__photo">
-                        @if($product->photo_path)
+                        @if(!$product->trashed() && $product->photo_path)
                             <img class="es-partner-photo__image" src="{{ route('mitra.products.photo', [$business, $product]) }}" alt="">
                         @else
                             <x-explore.partner-icon name="photo-products" />
@@ -49,11 +53,16 @@
                         <h2>{{ $product->name }}</h2>
                         <p>{{ \App\Models\UmkmProduct::KINDS[$product->kind] }}</p>
                         <p class="es-partner-product__price">Rp {{ number_format($product->price_rupiah, 0, ',', '.') }} <small>/ {{ $product->unit }}</small></p>
+                        @if($product->trashed())
+                            <span class="es-partner-small">Di Sampah</span>
+                        @else
                         <div class="es-partner-product__status">
                             <x-explore.status-badge :tone="$product->is_available ? 'success' : 'muted'">{{ $product->is_available ? 'Tersedia' : 'Tidak tersedia' }}</x-explore.status-badge>
                             <span class="es-partner-small">{{ \App\Models\UmkmProduct::STATUSES[$product->status] }}</span>
                         </div>
+                        @endif
                     </div>
+                    @if(!$product->trashed())
                     <div class="es-partner-product__actions">
                         <a class="es-button es-button--icon es-partner-icon-button" href="{{ route('mitra.products.edit', [$business, $product]) }}" aria-label="Edit {{ $product->name }}"><x-explore.partner-icon name="edit-product" /></a>
                         @if($product->status !== 'archived')
@@ -63,6 +72,21 @@
                             </x-explore.admin-confirm>
                         @endif
                     </div>
+                    <div class="es311-trash">
+                        <x-explore.admin-confirm :id="'trash-product-'.$product->getKey()"
+                            :action="route('mitra.products.trash', [$business, $product])"
+                            label="Hapus Produk"
+                            :message="'Pindahkan '.$product->name.' ke Sampah? Produk tidak lagi tampil di katalog dan bisa dipulihkan sebagai draf.'">
+                            <x-slot:fields><input type="hidden" name="confirm_trash" value="1"></x-slot:fields>
+                        </x-explore.admin-confirm>
+                    </div>
+                    @else
+                        <form class="es311-trash" method="POST" action="{{ route('mitra.products.restore', [$business, $product]) }}">
+                            @csrf
+                            @method('PATCH')
+                            <x-explore.button type="submit" variant="secondary">Pulihkan sebagai draf</x-explore.button>
+                        </form>
+                    @endif
                 </article>
             @empty
                 <div class="es-partner-card es-partner-empty">

@@ -12,12 +12,12 @@ class VisitorComplaintController extends Controller
     public function store(StoreVisitorComplaintRequest $request): JsonResponse|RedirectResponse
     {
         $complaint = VisitorComplaint::query()->create(
-            $request->safe()->only(['full_name', 'contact', 'category', 'subject', 'message']),
+            ['source' => 'visitor'] + $request->safe()->only(['full_name', 'contact', 'category', 'subject', 'message']),
         );
 
         abort_unless($complaint->exists, 503);
 
-        $message = 'Pengaduan berhasil tersimpan. Data tidak ditampilkan publik atau dikirim ke layanan eksternal.';
+        $message = 'Pengaduan berhasil tersimpan. Admin dapat menindaklanjuti lewat kontak yang Anda berikan.';
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $message], 201)

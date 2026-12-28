@@ -14,6 +14,7 @@
         ['admin.reviews', 'index', 'Rating & Ulasan', 'reviews'],
         ['admin.bino', 'index', 'Data Bino AI', 'bino'],
         ['admin.reports', 'index', 'Laporan', 'reports'],
+        ['admin.complaints', 'index', 'Pengaduan', 'reviews'],
         ['admin.settings', 'edit', 'Pengaturan', 'settings'],
     ];
 @endphp

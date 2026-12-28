@@ -27,12 +27,15 @@ class PartnerProductController extends Controller
         $status = AdminCatalog::queryText($request, 'status', 16);
         $availability = AdminCatalog::queryText($request, 'availability', 16);
         $kind = isset(UmkmProduct::KINDS[$kind]) ? $kind : '';
-        $status = isset(UmkmProduct::STATUSES[$status]) ? $status : '';
+        $status = ($status === 'trashed' || isset(UmkmProduct::STATUSES[$status])) ? $status : '';
         $availability = in_array($availability, ['1', '0'], true) ? $availability : '';
         $filters = compact('q', 'kind', 'status', 'availability');
         $query?->when($q !== '', fn ($records) => $records->whereRaw("name LIKE ? ESCAPE '!'", [AdminCatalog::literalSearch($q)]))
             ->when($kind !== '', fn ($records) => $records->where('kind', $kind))
-            ->when($status !== '', fn ($records) => $records->where('status', $status), fn ($records) => $records->where('status', '!=', 'archived'))
+            ->when($status === 'trashed', fn ($records) => $records->onlyTrashed(),
+                fn ($records) => $status === ''
+                    ? $records->where('status', '!=', 'archived')
+                    : $records->where('status', $status))
             ->when($availability !== '', fn ($records) => $records->where('is_available', $availability === '1'));
 
         return view('mitra.products', $selection + [
@@ -77,6 +80,31 @@ class PartnerProductController extends Controller
         });
 
         return to_route('mitra.products.index', ['usaha' => $business])->with('partner_status', 'Produk diarsipkan.');
+    }
+
+    public function trash(Request $request, string $business, string $product, PartnerWorkspace $workspace): RedirectResponse
+    {
+        $request->validate(['confirm_trash' => ['required', 'accepted']]);
+        $workspace->mutate($request, $business, function (Umkm $record) use ($product): void {
+            $item = $record->products()->lockForUpdate()->findOrFail($product);
+            $item->status = 'archived';
+            abort_unless($item->save() && $item->delete(), 503);
+        });
+
+        return to_route('mitra.products.index', ['usaha' => $business])
+            ->with('partner_status', 'Produk dipindahkan ke Sampah. Anda bisa memulihkannya sebagai draf.');
+    }
+
+    public function restore(Request $request, string $business, string $product, PartnerWorkspace $workspace): RedirectResponse
+    {
+        $workspace->mutate($request, $business, function (Umkm $record) use ($product): void {
+            $item = $record->products()->onlyTrashed()->lockForUpdate()->findOrFail($product);
+            $item->status = 'draft';
+            abort_unless($item->restore(), 503);
+        });
+
+        return to_route('mitra.products.index', ['usaha' => $business, 'status' => 'draft'])
+            ->with('partner_status', 'Produk dipulihkan sebagai draf. Periksa kembali sebelum menerbitkan.');
     }
 
     public function photo(Request $request, string $business, string $product, PartnerWorkspace $workspace, AdminCatalogImages $images): StreamedResponse

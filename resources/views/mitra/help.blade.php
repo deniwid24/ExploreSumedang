@@ -56,12 +56,12 @@
 
     <section class="es-partner-card es-partner-help__contact">
         <h2>Hubungi Admin</h2>
-        <p>Sampaikan kendala akun, profil usaha, foto, produk, atau ulasan melalui formulir berikut.</p>
+        <p>Sampaikan kendala akun, profil usaha, foto, produk, atau ulasan melalui formulir berikut. Admin dapat membalas lewat email atau WhatsApp yang Anda berikan.</p>
         <form action="{{ route('mitra.help.complaints.store') }}" method="POST" class="es-partner-form">
             @csrf
             <x-explore.auth-field name="full_name" label="Nama Lengkap" :value="old('full_name', $partner->name)" maxlength="120" required />
             <x-explore.auth-field name="contact" label="Email atau WhatsApp" :value="old('contact', $partner->email)" maxlength="254" required />
-            <input type="hidden" name="category" value="kuliner">
+            <input type="hidden" name="category" value="akun_mitra">
             <x-explore.auth-field name="subject" label="Subjek" :value="old('subject')" maxlength="160" required />
             <x-explore.auth-field name="message" label="Pesan" control="textarea" :value="old('message')" rows="5" maxlength="3000" required />
             <button class="es-partner-help__submit es-button" type="submit">Kirim Bantuan</button>

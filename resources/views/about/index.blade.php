@@ -2,6 +2,9 @@
 
 @section('title', 'Tentang ExploreSumedang')
 
+@push('page-styles')
+    <link rel="stylesheet" href="{{ asset('css/es-311.css') }}">
+@endpush
 @section('content')
     @php
         $missions = [
@@ -77,12 +80,18 @@
                         <dt>
                             <span><img src="{{ asset('images/about-v2/'.$icon.'.svg') }}" alt=""></span>{{ $label }}
                         </dt>
-                        <dd>Informasi sedang disiapkan</dd>
+                        <dd dir="auto">
+                            @if(!empty($contactLinks[$icon]))
+                                <a href="{{ $contactLinks[$icon] }}" rel="noreferrer">{{ $publicContact[$icon] }}</a>
+                            @else
+                                {{ $publicContact[$icon] ?? 'Informasi sedang disiapkan' }}
+                            @endif
+                        </dd>
                     </div>
                 @endforeach
             </dl>
 
-            <p class="es-about__contact-note">Kontak resmi sedang disiapkan. Formulir menyimpan pengaduan secara privat di sistem dan tidak mengirimkannya melalui email.</p>
+            <p class="es-about__contact-note">Pengaduan tersimpan secara privat. Admin dapat menindaklanjuti melalui email atau WhatsApp yang Anda berikan. Jangan sertakan kata sandi atau kode verifikasi.</p>
             @if(session('complaint_status'))
                 <p class="es-about__complaint-feedback" data-about-complaint-feedback role="status" aria-live="polite">{{ session('complaint_status') }}</p>
             @else

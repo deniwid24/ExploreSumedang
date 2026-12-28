@@ -28,6 +28,7 @@ class AdminDashboardController extends Controller
             'partners' => User::query()->where('role', 'mitra')->count(),
             'applications' => PartnerApplication::query()->count(),
             'pendingApplications' => PartnerApplication::query()->where('status', PartnerApplication::STATUS_PENDING)->count(),
+            'newComplaints' => \App\Models\VisitorComplaint::query()->where('status', 'new')->count(),
             'reviewTotals' => VisitorReviews::totals(),
         ]);
     }

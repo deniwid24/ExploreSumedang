@@ -5,6 +5,7 @@
 @section('content')
     <x-explore.admin-operations-heading title="Pengaturan Akun" description="Kelola profil dan keamanan akun administrator.">
         <x-explore.admin-badge status="active" label="Sesi ini aktif" />
+        <a class="es-button es-button--secondary" href="{{ route('admin.settings.contacts') }}">Kelola kontak publik</a>
     </x-explore.admin-operations-heading>
 
     <div class="es-ops-settings__grid">
