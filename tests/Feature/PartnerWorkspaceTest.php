@@ -191,7 +191,7 @@ class PartnerWorkspaceTest extends TestCase
             'message' => 'Mohon bantu periksa pengaturan usaha saya.',
         ])->assertRedirectToRoute('mitra.help')->assertSessionHas('complaint_status');
 
-        $this->assertDatabaseHas('visitor_complaints', ['category' => 'akun_mitra']);
+        $this->assertDatabaseHas('visitor_complaints', ['category' => 'akun_mitra', 'source' => 'partner', 'status' => 'new']);
     }
 
     public function test_partner_edits_only_approved_business_and_manages_private_gallery_and_cover(): void
@@ -405,6 +405,45 @@ class PartnerWorkspaceTest extends TestCase
         $this->get($publicPhoto)->assertNotFound();
         $this->get(route('umkm.show', $business->slug))->assertOk()->assertDontSeeText('Nama diperbarui');
         $this->get(route('mitra.products.index', ['status' => 'archived']))->assertOk()->assertSeeText('Nama diperbarui');
+    }
+
+    public function test_partner_trash_is_separate_from_archive_and_restores_only_as_draft(): void
+    {
+        [$owner, $business] = $this->assignment();
+        [$other, $otherBusiness] = $this->assignment();
+        $business->forceFill(['status' => 'published', 'published_at' => now()->subMinute()])->save();
+        $item = UmkmProduct::factory()->for($business)->create(['name' => 'Menu Uji Sampah', 'status' => 'published']);
+        $trash = route('mitra.products.trash', [$business, $item]);
+        $restore = route('mitra.products.restore', [$business, $item]);
+
+        $this->actingAs($other)->delete($trash, ['confirm_trash' => '1'])->assertNotFound();
+        $this->actingAs($owner)->deleteJson($trash, [])->assertUnprocessable()->assertJsonValidationErrors('confirm_trash');
+        $this->assertFalse($item->fresh()->trashed());
+        $this->get(route('mitra.products.index'))->assertOk()
+            ->assertSee(route('mitra.products.destroy', [$business, $item]), false)
+            ->assertSee($trash, false);
+        $this->delete(route('mitra.products.destroy', [$business, $item]))->assertRedirect();
+        $this->assertSame('archived', $item->fresh()->status);
+        $this->assertFalse($item->fresh()->trashed());
+        $this->get(route('mitra.products.index', ['status' => 'archived']))->assertOk()->assertSeeText($item->name);
+        $this->get(route('mitra.products.index', ['status' => 'trashed']))->assertOk()->assertDontSeeText($item->name);
+
+        $this->delete($trash, ['confirm_trash' => '1'])->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSoftDeleted($item);
+        $this->assertSame('archived', UmkmProduct::withTrashed()->findOrFail($item->id)->status);
+        $this->get(route('mitra.products.index', ['status' => 'archived']))->assertOk()->assertDontSeeText($item->name);
+        $this->get(route('mitra.products.index', ['status' => 'trashed']))->assertOk()->assertSeeText($item->name)
+            ->assertSee($restore, false)->assertSeeText('Pulihkan sebagai draf');
+        $this->get(route('umkm.show', $business->slug))->assertOk()->assertDontSeeText($item->name);
+        $this->get(route('product-image.show', $item))->assertNotFound();
+
+        $this->actingAs($other)->patch($restore)->assertNotFound();
+        $this->patch(route('mitra.products.restore', [$otherBusiness, $item]))->assertNotFound();
+        $this->assertSoftDeleted($item);
+        $this->actingAs($owner)->patch($restore)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertSame('draft', $item->fresh()->status);
+        $this->assertFalse($item->fresh()->trashed());
+        $this->get(route('umkm.show', $business->slug))->assertOk()->assertDontSeeText($item->name);
     }
 
     public function test_partner_cannot_change_business_category_and_admin_counts_real_products(): void

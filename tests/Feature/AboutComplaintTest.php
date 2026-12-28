@@ -25,7 +25,7 @@ class AboutComplaintTest extends TestCase
 
         $this->postJson(route('about.complaints.store'), $payload)
             ->assertCreated()
-            ->assertJsonPath('message', 'Pengaduan berhasil tersimpan. Data tidak ditampilkan publik atau dikirim ke layanan eksternal.')
+            ->assertJsonPath('message', 'Pengaduan berhasil tersimpan. Admin dapat menindaklanjuti lewat kontak yang Anda berikan.')
             ->assertHeaderContains('Cache-Control', 'private')
             ->assertHeaderContains('Cache-Control', 'no-store');
 
@@ -35,8 +35,12 @@ class AboutComplaintTest extends TestCase
         $this->assertSame($payload['category'], $complaint->category);
         $this->assertSame($payload['subject'], $complaint->subject);
         $this->assertSame($payload['message'], $complaint->message);
+        $this->assertSame('visitor', $complaint->source);
+        $this->assertSame('new', $complaint->status);
         $this->assertNotSame($payload['full_name'], DB::table('visitor_complaints')->value('full_name'));
         $this->assertNotSame($payload['contact'], DB::table('visitor_complaints')->value('contact'));
+        $this->assertNotSame($payload['subject'], DB::table('visitor_complaints')->value('subject'));
+        $this->assertNotSame($payload['message'], DB::table('visitor_complaints')->value('message'));
 
         $this->get(route('about.index'))->assertOk()
             ->assertDontSeeText($payload['full_name'])

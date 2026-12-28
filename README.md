@@ -1,8 +1,8 @@
-# ExploreSumedang V3.0.8A
+# ExploreSumedang V3.1.1
 
 ExploreSumedang adalah proyek Ujian Akhir Semester (UAS) mata kuliah **Pemrograman Berbasis Web** di **Universitas Sebelas April**. Aplikasi web ini membantu pengunjung menemukan destinasi wisata, kuliner, oleh-oleh, dan kerajinan di Sumedang serta melihat informasi usaha lokal yang tersedia.
 
-**Rilis final UAS · 14 Desember 2026.** Katalog publik memuat 5 destinasi dan 11 UMKM dengan sampul berlabel ilustrasi kategori. Sebanyak 19 produk ditahan sebagai draf dan 2 menu tanpa satuan tetap tercatat pada daftar sumber privat. [Buka website production](https://exploresumedang.alwaysdata.net/)
+**Pembaruan V3.1.1 · 27 Desember 2026.** Source rilis disinkronkan ke GitHub pada 28 Desember 2026. ExploreSumedang V3.1.1 menambahkan pengelolaan kontak publik, kotak masuk pengaduan admin, serta Sampah dan pemulihan produk. [Buka website production](https://exploresumedang.alwaysdata.net/).
 
 ## Fitur yang sudah tersedia
 
@@ -12,16 +12,21 @@ ExploreSumedang adalah proyek Ujian Akhir Semester (UAS) mata kuliah **Pemrogram
 - Pengajuan mitra dengan verifikasi email OTP melalui SMTP, peninjauan oleh admin, dan pengelolaan profil, jam, galeri, serta produk usaha milik mitra.
 - Master data katalog, review hak foto, publikasi batch dengan dry run dan checksum, serta rollback dengan jurnal bertanda tangan.
 - Rating dan ulasan pengunjung dengan moderasi admin.
+- Kontak publik yang dapat diperbarui admin; pengaduan pengunjung dan mitra disimpan privat dengan isi sensitif terenkripsi. Admin dapat memfilter sumber/status, memperbarui status, dan membuka aplikasi email atau WhatsApp untuk membalas secara manual.
+- Produk dapat diarsipkan atau dipindahkan ke Sampah (soft delete). Produk yang dipulihkan kembali menjadi draf, bukan langsung terbit.
+- Foto profil admin dan mitra serta pengelolaan quick prompt Bino AI oleh admin. Tombol tindakan detail pada mobile dan pintasan Bino publik mengikuti viewport.
 - Bino AI mencari kandidat dari katalog publik, menerima pertanyaan bahasa Indonesia, memvalidasi pilihan Gemini, serta memakai fallback katalog saat provider gagal atau dinonaktifkan.
 
 ## Dokumen rilis
 
-- [Laporan final UAS, arsitektur, dan status production](docs/UAS-FINAL.md)
-- [Pengujian black-box rilis final](docs/UAS-BLACK-BOX.csv)
-- [Skenario demonstrasi dan daftar screenshot](docs/UAS-DEMO.md)
-- [Spesifikasi kebutuhan dan desain](docs/PRD.md) · [Spesifikasi desain V2](docs/DESIGN.md)
+- [Catatan rilis, alur pengguna, dan bukti QA V3.1.1](docs/RELEASE-V3.1.1.md)
+- [ERD dan inventaris 23 tabel V3.1.1](docs/ERD-V3.1.1.md)
+- [Skenario uji black-box V3.1.1](docs/UAS-BLACK-BOX-V3.1.1.csv)
+- [Laporan final UAS V3.0.8A (arsip historis)](docs/UAS-FINAL.md)
+- [Pengujian black-box V3.0.8A](docs/UAS-BLACK-BOX.csv) · [Skenario demonstrasi lama](docs/UAS-DEMO.md)
+- [Spesifikasi kebutuhan](docs/PRD.md) · [Spesifikasi desain V2](docs/DESIGN.md)
 
-Source rilis disiapkan pada branch `redesign/ui-ux-v2` dengan tag `v3.0.8a-uas-final-20261214`.
+Branch source terbaru: [`release/v3.1.1`](https://github.com/deniwid24/ExploreSumedang/tree/release/v3.1.1). Riwayat `redesign/ui-ux-v2`, `improvement/ui-ux-v3.1.0`, dan tag `v3.0.8a-uas-final-20261214` tetap dipertahankan.
 
 ## Teknologi
 
@@ -43,7 +48,7 @@ Source rilis disiapkan pada branch `redesign/ui-ux-v2` dengan tag `v3.0.8a-uas-f
 | `tests/` | Suite unit, fitur, dan integrasi MySQL terpisah. |
 | `docs/` | Spesifikasi kebutuhan produk dan desain V2. |
 
-Request browser melewati route dan middleware Laravel, lalu controller membaca atau memperbarui model Eloquent. Blade merender tampilan dan Vite membundel aset. Media galeri berada pada disk privat dan disajikan melalui endpoint yang memeriksa visibilitas katalog. OTP memakai SMTP. Bino mengolah pesan lokal dan mengirim fakta katalog terbatas ke provider Gemini saat diaktifkan. [Diagram arsitektur dan relasi data](docs/UAS-FINAL.md#arsitektur)
+Request browser melewati route dan middleware Laravel, lalu controller membaca atau memperbarui model Eloquent. Blade merender tampilan dan Vite membundel aset. Media galeri berada pada disk privat dan disajikan melalui endpoint yang memeriksa visibilitas katalog. OTP memakai SMTP. Bino mengolah pesan lokal dan mengirim fakta katalog terbatas ke provider Gemini saat diaktifkan. [Diagram arsitektur V3.0.8A (arsip)](docs/UAS-FINAL.md#arsitektur) · [ERD V3.1.1](docs/ERD-V3.1.1.md)
 
 ## Instalasi lokal
 
@@ -108,6 +113,8 @@ php vendor/bin/phpunit
 ```
 
 `phpunit.xml` menggunakan SQLite `:memory:`, cache dan sesi `array`, mailer `array`, serta antrean sinkron. Pengujian memakai skema dan data sementara. Gunakan terminal tanpa variabel lingkungan mailer, antrean, atau layanan eksternal yang mengubah konfigurasi pengujian.
+
+Versi V3.1.1 memakai 23 migration dan 23 tabel pada MariaDB production menurut hasil pemeriksaan deployment. Selalu jalankan pengujian di salinan lokal dengan database terisolasi, bukan pada production. Hasil pengujian per checkpoint tercatat pada [catatan rilis](docs/RELEASE-V3.1.1.md).
 
 Suite integrasi MySQL bersifat opsional. Salin `.env.mysql-testing.example` menjadi `.env.mysql-testing`, isi password akun pengujian secara lokal, lalu jalankan suite hanya pada skema pengujian khusus dengan hak akses terbatas.
 

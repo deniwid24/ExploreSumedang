@@ -4,13 +4,17 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\HomeController;
 use Dom\HTMLDocument;
+use Tests\Concerns\UsesIsolatedDatabase;
 use Tests\TestCase;
 
 class AboutPageTest extends TestCase
 {
-    public function test_guest_can_open_about_without_a_database_and_navigate_with_plain_links(): void
+    use UsesIsolatedDatabase;
+
+    public function test_guest_can_open_about_with_unconfigured_contacts_and_navigate_with_plain_links(): void
     {
-        config(['database.default' => 'unavailable', 'database.connections' => [], 'partner-registration.enabled' => false]);
+        $this->setUpUsesIsolatedDatabase();
+        config(['partner-registration.enabled' => false]);
 
         $response = $this->get(route('about.index'))
             ->assertOk()
@@ -48,13 +52,14 @@ class AboutPageTest extends TestCase
         $this->assertNotNull($document->querySelector('footer#tentang'));
         $this->assertCount(4, $document->querySelectorAll('.es-about__contacts dd'));
         foreach ($document->querySelectorAll('.es-about__contacts dd') as $contact) {
-            $this->assertSame('Informasi sedang disiapkan', $contact->textContent);
+            $this->assertSame('Informasi sedang disiapkan', trim($contact->textContent));
         }
         $this->assertCount(0, $document->querySelectorAll('.es-about__contacts a'));
     }
 
     public function test_complaint_form_is_available_with_all_categories_and_required_fields(): void
     {
+        $this->setUpUsesIsolatedDatabase();
         $response = $this->get(route('about.index'))
             ->assertOk()
             ->assertSee(route('about.complaints.store'), false)
