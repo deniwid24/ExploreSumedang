@@ -18,6 +18,9 @@
 
     <form class="es-auth-login__panel" method="POST" action="{{ route($admin ? 'admin.login.store' : 'login.store') }}" data-es-auth-form>
         @csrf
+        @if(! $admin && session('password_changed'))
+            <x-explore.alert tone="success">Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru.</x-explore.alert>
+        @endif
         @if(! $admin && session('partner_account_suspended'))
             <x-explore.alert tone="warning">Akses akun mitra ditangguhkan.</x-explore.alert>
         @endif
@@ -39,7 +42,7 @@
             <x-explore.auth-field name="remember" label="Ingat Saya" type="checkbox"
                 :checked="in_array(old('remember'), ['1', 1, true], true)" />
             @unless($admin)
-                <span class="es-auth-login__unavailable">Reset sandi belum tersedia</span>
+                <a href="{{ route('password.request') }}">Lupa Kata Sandi?</a>
             @endunless
         </div>
 

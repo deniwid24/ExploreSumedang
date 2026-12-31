@@ -1,11 +1,10 @@
 <?php
 
 use App\Http\Controllers\AccountController;
-use App\Http\Controllers\AdminComplaintController;
-use App\Http\Controllers\SiteContactController;
 use App\Http\Controllers\AdminCatalogController;
 use App\Http\Controllers\AdminCatalogPhotoReviewController;
 use App\Http\Controllers\AdminCategoryController;
+use App\Http\Controllers\AdminComplaintController;
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AdminInsightsController;
 use App\Http\Controllers\AdminPartnerController;
@@ -25,6 +24,8 @@ use App\Http\Controllers\PartnerEmailVerificationController;
 use App\Http\Controllers\PartnerProductController;
 use App\Http\Controllers\PartnerSettingsController;
 use App\Http\Controllers\PartnerWorkspaceController;
+use App\Http\Controllers\PasswordResetController;
+use App\Http\Controllers\SiteContactController;
 use App\Http\Controllers\UmkmController;
 use App\Http\Controllers\VisitorComplaintController;
 use App\Http\Controllers\VisitorReviewController;
@@ -65,6 +66,12 @@ Route::get('/media/produk/{product}', [PartnerProductController::class, 'publicP
 Route::middleware('guest:web')->group(function (): void {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+    Route::controller(PasswordResetController::class)->middleware('cache.headers:private;no_store')->group(function (): void {
+        Route::get('/lupa-kata-sandi', 'requestForm')->name('password.request');
+        Route::post('/lupa-kata-sandi', 'sendLink')->middleware('throttle:5,1,recovery-mail')->name('password.email');
+        Route::get('/atur-ulang-kata-sandi', 'resetForm')->name('password.reset');
+        Route::post('/atur-ulang-kata-sandi', 'update')->middleware('throttle:10,1,recovery-save')->name('password.update');
+    });
     Route::view('/admin/login', 'auth.login', ['admin' => true])->name('admin.login');
     Route::post('/admin/login', [AuthController::class, 'login'])->name('admin.login.store');
     Route::view('/register', 'auth.register')->name('register');

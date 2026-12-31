@@ -38,7 +38,8 @@ class AuthenticationTest extends TestCase
             ->assertSee('type="button"', false)->assertSee('data-es-password-toggle', false)
             ->assertSee('aria-controls="password"', false)
             ->assertSee('es-password-toggle__eye', false)->assertSee('es-password-toggle__eye-off', false)
-            ->assertSeeText('Reset sandi belum tersedia');
+            ->assertSeeText('Lupa Kata Sandi?')
+            ->assertSee('href="'.route('password.request').'"', false);
         $this->get(route('admin.login'))->assertOk()->assertSeeText('Masuk Admin')
             ->assertSee('action="'.route('admin.login.store').'"', false)->assertSee('name="_token"', false);
         $this->get(route('register'))->assertOk()->assertSeeText('Buat akun')

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 final class UpdateOwnAccount
@@ -45,6 +46,8 @@ final class UpdateOwnAccount
             $account->password = Hash::make($password);
             $account->revokeSessions();
             abort_unless($account->save(), 503);
+
+            Password::broker('users')->deleteToken($account);
 
             return $account;
         }, 3);
