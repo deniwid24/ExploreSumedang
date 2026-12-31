@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\PublicCatalog;
 use App\Http\Requests\DestinationSearchRequest;
+use App\Http\TourismListing;
 use App\Http\VisitorReviews;
+use App\Models\Umkm;
 use App\Models\Category;
 use App\Models\Destination;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,13 +45,34 @@ class DestinationController extends Controller
             $destinations->where('ticket_price', '>', 0);
         }
 
-        $destinations = $catalog->withRatings($destinations)->latest('published_at')->latest('id')->paginate(9)->appends($filters);
+        if (in_array($filters['category'], ['', TourismListing::SLUG], true) && empty($filters['ticket'])) {
+            $partners = TourismListing::partners($catalog);
+            if ($filters['q'] !== '') {
+                $pattern = '%'.$name.'%';
+                $partners->where(fn (Builder $q) => $q
+                    ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('products', fn (Builder $products) => $products->published()
+                        ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])));
+            }
+            if (($filters['district'] ?? '') !== '') {
+                $partners->where('district', $filters['district']);
+            }
+            $destinations = TourismListing::page($destinations, $partners, $catalog);
+        } else {
+            $destinations = $catalog->withRatings($destinations)->latest('published_at')->latest('id')->paginate(9);
+        }
+        $destinations->appends($filters);
 
         abort_if($destinations->currentPage() > $destinations->lastPage(), 404);
 
         $data = [
             'destinations' => $destinations,
-            'categories' => Category::query()->where('type', 'destination')->where('is_active', true)
+            'categories' => Category::query()->where(function (Builder $types) use ($includesLodging): void {
+                $types->where('type', 'destination');
+                if (! $includesLodging) {
+                    $types->orWhere(fn (Builder $q) => $q->where('type', 'umkm')->where('slug', TourismListing::SLUG));
+                }
+            })->where('is_active', true)
                 ->when(! $includesLodging, fn (Builder $categories) => $categories->whereNot(PublicCatalog::lodgingCategories(...)))
                 ->when(! app()->environment(['local', 'testing']), fn (Builder $categories) => $categories->where('slug', 'not like', 'demo-%'))
                 ->orderBy('sort_order')->orderBy('name')->get(),
@@ -75,8 +98,11 @@ class DestinationController extends Controller
             'catalogCategories' => $catalog->categories(),
             'paginator' => $destinations,
             'showDestinationSummary' => $includesLodging,
-            'cards' => $destinations->getCollection()->map(function (Destination $destination) use ($catalog, $includesLodging): array {
+            'cards' => $destinations->getCollection()->map(function (Destination|Umkm $destination) use ($catalog, $includesLodging): array {
                 $card = $catalog->card($destination);
+                if ($destination instanceof Umkm) {
+                    $card['categoryKey'] = 'wisata';
+                }
                 if ($includesLodging) {
                     $card['summary'] = $destination->summary ?: $destination->description;
                 }

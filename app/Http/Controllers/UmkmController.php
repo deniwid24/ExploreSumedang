@@ -177,7 +177,7 @@ class UmkmController extends Controller
             && $business->district === 'Tanjungsari'
             && $business->category->slug === 'kuliner'
             && ! $business->is_demo;
-        $products = $business->products()->published()->orderBy('id')->paginate(12, pageName: 'produk');
+        $products = $business->products()->published()->orderBy('id', $business->category->slug === \App\Http\TourismListing::SLUG ? 'desc' : 'asc')->paginate(12, pageName: 'produk');
         $data = ['business' => $business, 'products' => $products, 'isPreview' => $isPreview];
 
         return $isPreview

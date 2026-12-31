@@ -15,7 +15,8 @@
     $rating = $details['rating'] ?? null;
     $reviewCount = $details['reviewCount'] ?? null;
     $mapImage = $details['mapImage'] ?? '';
-    $itemTitle = $isTourism ? 'Paket & Wahana' : 'Produk dan menu';
+    $tourismPartner = ! $isTourism && $record->category->slug === 'jasa-wisata';
+    $itemTitle = ($tourismPartner || $isTourism) ? ($tourismPartner ? 'Tiket, paket dan wahana' : 'Paket & Wahana') : 'Produk dan menu';
     $descriptionTitle = $isTourism ? 'Tentang '.$record->name : 'Tentang usaha';
     $businessIcon = match ($record->category->slug) {
         'kuliner' => 'kuliner',
@@ -191,7 +192,7 @@
             <x-explore.admin-pagination :paginator="$products" />
         @elseif($items === [])
             <div class="es-detail__panel es-detail__empty es-public-muted">
-                <p>{{ $isTourism ? 'Informasi paket dan wahana belum tersedia.' : 'Katalog produk dan menu belum tersedia.' }}</p>
+                <p>{{ ($tourismPartner || $isTourism) ? 'Informasi paket dan wahana belum tersedia.' : 'Katalog produk dan menu belum tersedia.' }}</p>
                 @if($products?->currentPage() > 1 && $products->total() > 0)
                     <a class="es-reference-link" href="{{ $products->url(1) }}">Kembali ke halaman produk pertama</a>
                 @endif

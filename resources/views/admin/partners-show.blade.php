@@ -37,6 +37,9 @@
 
         <section class="es-admin-panel es-ops-card" aria-labelledby="es-approval-heading">
             <h2 id="es-approval-heading">Tinjauan Admin</h2>
+            @if($application->category?->slug === 'jasa-wisata' && in_array($application->status, ['pending', 'approved'], true))
+                <p>Setelah persetujuan, buka <a class="es-reference-link" href="{{ route('admin.destinations.index', ['category_id' => $application->category_id]) }}">Data Wisata</a> untuk meninjau dan menerbitkan profil. Mitra mengatur produk dari akunnya.</p>
+            @endif
             @if($application->status === 'pending')
                 @if($canApprove)
                     <x-explore.admin-confirm id="approve-application" :action="route('admin.partners.decide', [$application, 'approve'])" label="Setujui Pengajuan"

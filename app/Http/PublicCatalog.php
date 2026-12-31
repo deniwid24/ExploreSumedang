@@ -56,7 +56,7 @@ class PublicCatalog
             'key' => 'wisata',
             'label' => 'Wisata',
             'href' => route('wisata.index'),
-            'publishedCount' => $withCounts ? $this->destinations()->count() : null,
+            'publishedCount' => $withCounts ? $this->destinations()->count() + TourismListing::partners($this)->count() : null,
         ]];
 
         foreach (self::BUSINESSES as $slug => $label) {
@@ -78,6 +78,10 @@ class PublicCatalog
         $destinations = $this->destinations()
             ->when($category !== '', fn (Builder $records) => $records->whereRelation('category', 'slug', $category));
         $districts = (clone $destinations)->select('district')->distinct()->orderBy('district')->pluck('district')->all();
+        if (in_array($category, ['', TourismListing::SLUG], true)) {
+            $districts = collect($districts)->merge(TourismListing::partners($this)->distinct()->pluck('district'))
+                ->unique()->sort()->values()->all();
+        }
         $tickets = [];
 
         if ((clone $destinations)->where('ticket_price', 0)->exists()) {

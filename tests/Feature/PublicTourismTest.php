@@ -109,7 +109,7 @@ class PublicTourismTest extends TestCase
         $this->assertSame('Bukit', $response->viewData('filters')['q']);
         $response->assertSee('Bukit Hijau')->assertDontSee('Bukit Cerita')->assertDontSee('Danau Teduh');
         $response->assertSee('value="budaya"', false)->assertSee('value="alam" selected', false)
-            ->assertSee('placeholder="Cari destinasi wisata di Sumedang..."', false)
+            ->assertSee('placeholder="Cari tempat atau produk wisata..."', false)
             ->assertSee('aria-label="Ubah filter jenis wisata yang aktif"', false)
             ->assertSeeText('Filter')->assertSeeText('Terapkan Filter')
             ->assertSee('class="es-catalog-search__desktop-icon"', false);
@@ -165,7 +165,7 @@ class PublicTourismTest extends TestCase
 
         $response = $this->get(route('wisata.index', ['q' => '100%']))->assertOk();
 
-        $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->modelKeys());
+        $this->assertSame([$matching->id], $response->viewData('destinations')->getCollection()->pluck('id')->all());
     }
 
     public function test_catalog_pagination_retains_valid_search_and_category_filters(): void

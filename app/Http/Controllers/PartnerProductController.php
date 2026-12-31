@@ -38,8 +38,10 @@ class PartnerProductController extends Controller
                     : $records->where('status', $status))
             ->when($availability !== '', fn ($records) => $records->where('is_available', $availability === '1'));
 
+        $tourism = $selection['business']?->category?->slug === \App\Http\TourismListing::SLUG;
+
         return view('mitra.products', $selection + [
-            'products' => $query?->orderBy('id')->paginate(6)->appends(array_filter(
+            'products' => $query?->orderBy('id', $tourism ? 'desc' : 'asc')->paginate(6)->appends(array_filter(
                 $filters + ['usaha' => $selection['business']?->getKey()],
                 fn (mixed $value): bool => $value !== '' && $value !== null,
             )),

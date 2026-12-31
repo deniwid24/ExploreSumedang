@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\AdminCatalog;
 use App\Http\AdminCatalogImages;
 use App\Http\PublicCatalog;
+use App\Http\TourismListing;
 use App\Http\Requests\SaveCatalogRecordRequest;
 use App\Models\Destination;
 use App\Models\Umkm;
@@ -28,17 +29,26 @@ class AdminCatalogController extends Controller
         $totals = (clone $query)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $districts = (clone $query)->distinct()->count('district');
 
-        if ($filters['q'] !== '') {
-            $pattern = AdminCatalog::literalSearch($filters['q']);
-            $query->where(fn (Builder $records) => $records
-                ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("district LIKE ? ESCAPE '!'", [$pattern])
-                ->orWhereRaw("address LIKE ? ESCAPE '!'", [$pattern]));
+        $partners = $catalog->destination ? TourismListing::partners() : null;
+        if ($partners) {
+            foreach ((clone $partners)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status') as $status => $count) {
+                $totals->put($status, $totals->get($status, 0) + $count);
+            }
         }
-        $query->when($filters['status'], fn (Builder $records, string $status) => $records->where('status', $status))
-            ->when($filters['category'], fn (Builder $records, string $slug) => $records->whereRelation('category', 'slug', $slug))
-            ->when($filters['category_id'], fn (Builder $records, string $id) => $records->where('category_id', $id))
-            ->with(['category', 'images']);
+
+        foreach (array_filter([$query, $partners]) as $recordsQuery) {
+            if ($filters['q'] !== '') {
+                $pattern = AdminCatalog::literalSearch($filters['q']);
+                $recordsQuery->where(fn (Builder $records) => $records
+                    ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("district LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("address LIKE ? ESCAPE '!'", [$pattern]));
+            }
+            $recordsQuery->when($filters['status'], fn (Builder $records, string $status) => $records->where('status', $status))
+                ->when($filters['category'], fn (Builder $records, string $slug) => $records->whereRelation('category', 'slug', $slug))
+                ->when($filters['category_id'], fn (Builder $records, string $id) => $records->where('category_id', $id))
+                ->with(['category', 'images']);
+        }
         if (! $catalog->destination) {
             $query->with('owner:id,name');
         }
@@ -48,8 +58,11 @@ class AdminCatalogController extends Controller
             'filters' => $filters,
             'totals' => $totals,
             'districts' => $districts,
-            'categories' => $catalog->categories()->orderBy('name')->get(),
-            'records' => $query->latest('updated_at')->latest('id')->paginate(6)->appends(array_filter($filters)),
+            'categories' => $catalog->categories()
+                ->when($catalog->destination, fn (Builder $q) => $q->orWhere(fn (Builder $c) => $c->where('type', 'umkm')->where('slug', TourismListing::SLUG)))
+                ->orderBy('name')->get(),
+            'records' => ($partners ? TourismListing::page($query, $partners) : $query->latest('updated_at')->latest('id')->paginate(6))
+                ->appends(array_filter($filters)),
         ]);
     }
 

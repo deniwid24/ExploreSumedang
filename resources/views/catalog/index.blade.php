@@ -20,7 +20,7 @@
     $canFilter = in_array($catalogKey, ['wisata', 'umkm'], true);
     $hasCategoryFilters = in_array($catalogKey, ['kuliner', 'oleh-oleh', 'kerajinan'], true);
     $searchPlaceholders = [
-        'wisata' => 'Cari destinasi wisata di Sumedang...',
+        'wisata' => 'Cari tempat atau produk wisata...',
         'kuliner' => 'Cari makanan atau tempat kuliner...',
         'oleh-oleh' => 'Cari produk oleh-oleh Sumedang...',
         'kerajinan' => 'Cari produk kerajinan Sumedang...',

@@ -40,6 +40,7 @@
             <x-explore.auth-field name="business_name" label="Nama Usaha / Merk" placeholder="Contoh: Tahu Bungkeng Asli"
                 maxlength="150" required />
             <x-explore.auth-field name="category_id" label="Kategori Usaha" control="select"
+                :hint="$categories->contains('name', 'Wisata') ? 'Pilih Wisata untuk menawarkan tiket, paket kunjungan atau wahana. Profil ditayangkan setelah diterbitkan admin.' : null"
                 placeholder-option="Pilih kategori usaha..." :options="$categories->pluck('name', 'id')->all()"
                 :value="is_scalar(old('category_id')) ? old('category_id') : null"
                 :trailing-icon="asset('images/auth-v2/register-select.svg')" required />

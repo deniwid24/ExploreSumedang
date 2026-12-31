@@ -321,6 +321,59 @@ class PartnerApplicationTest extends TestCase
             ->assertDontSee($application->business_address);
     }
 
+    public function test_tourism_partner_package_becomes_searchable_only_after_profile_publication(): void
+    {
+        config(['partner-registration.category_slugs.umkm' => ['jasa-wisata']]);
+        $category = Category::factory()->umkm()->create(['name' => 'Wisata', 'slug' => 'jasa-wisata']);
+        $owner = User::factory()->create(['role' => 'user']);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->get(route('partner-applications.create'))->assertOk()->assertSeeText('Pilih Wisata');
+        $this->actingAs($owner)->post(route('partner-applications.store'), $this->applicationFields($category))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $application = PartnerApplication::query()->sole();
+        $this->assertSame('pending', $application->status);
+        $this->actingAs($admin)->post(route('admin.partners.decide', [$application, 'approve']), [
+            'district' => 'Cisitu', 'public_address' => 'Jalan Contoh', 'reason' => 'Usaha terverifikasi',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $business = $application->refresh()->approvedUmkm;
+        $this->assertSame($owner->id, $business->owner_id);
+        $this->assertSame('draft', $business->status);
+        $this->get(route('admin.destinations.index', ['status' => 'draft']))->assertOk()->assertSeeText($business->name);
+
+        $this->actingAsGuest()->post(route('login.store'), ['email' => $owner->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard');
+        $this->get(route('mitra.products.create', $business))
+            ->assertOk()->assertSeeText('Produk wisata');
+        $package = 'Paket Arung Cisitu';
+        $this->post(route('mitra.products.store', $business), [
+            'name' => $package, 'kind' => 'other', 'unit' => 'orang', 'price_rupiah' => 30000,
+            'status' => 'published', 'is_available' => 1,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $product = $business->products()->sole();
+        $search = route('wisata.index', ['q' => $package]);
+        $this->post(route('logout'))->assertRedirect();
+        $this->get($search)->assertOk()->assertDontSeeText($business->name);
+
+        $this->actingAs($admin)->patch(route('admin.umkms.update', $business), [
+            'name' => $business->name, 'slug' => $business->slug, 'category_id' => $category->id,
+            'description' => 'Kunjungan dan wahana', 'district' => 'Cisitu', 'address' => 'Jalan Contoh', 'status' => 'published',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+        $this->actingAsGuest()->get($search)->assertOk()->assertSeeText($business->name)
+            ->assertSee(route('umkm.show', $business->slug));
+        $this->get(route('wisata.index', ['category' => 'jasa-wisata']))->assertOk()->assertSeeText($business->name);
+        $this->get(route('wisata.index', ['ticket' => 'free']))->assertOk()->assertDontSeeText($business->name);
+        $this->get(route('umkm.show', $business->slug))->assertOk()->assertSeeText($package)->assertSeeText('30.000');
+
+        $this->post(route('login.store'), ['email' => $owner->email, 'password' => 'password'])
+            ->assertRedirectToRoute('dashboard');
+        $this->delete(route('mitra.products.destroy', [$business, $product]))
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('logout'))->assertRedirect();
+        $this->get($search)->assertOk()->assertDontSeeText($business->name);
+        $this->get(route('umkm.show', $business->slug))->assertOk()->assertDontSeeText($package);
+    }
+
     private function eligibleCategory(): Category
     {
         return Category::factory()->umkm()->create(['slug' => 'test-umkm']);

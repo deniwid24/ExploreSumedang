@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\TourismListing;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -43,7 +44,7 @@ class DestinationSearchRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'category' => [
                 'nullable', 'string', 'max:150', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::exists('categories', 'slug')->where('type', $this->categoryType)->where('is_active', true),
+                Rule::exists('categories', 'slug')->where('type', $this->input('category') === TourismListing::SLUG ? 'umkm' : $this->categoryType)->where('is_active', true),
             ],
             'district' => ['nullable', 'string', 'max:100'],
             'ticket' => ['nullable', 'string', Rule::in(['free', 'paid'])],

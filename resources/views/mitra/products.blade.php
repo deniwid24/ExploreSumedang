@@ -1,5 +1,9 @@
 @extends('layouts.mitra')
-@section('title', 'Produk dan Menu')
+@php
+    $tourism = $business?->category?->slug === 'jasa-wisata';
+    $productKinds = \App\Http\TourismListing::productKinds($business);
+@endphp
+@section('title', $tourism ? 'Produk Wisata' : 'Produk dan Menu')
 @section('partner-header', 'products')
 @section('partner-main-class', 'es-partner-products')
 
@@ -7,9 +11,16 @@
     <link rel="stylesheet" href="{{ asset('css/es-311.css') }}">
 @endpush
 @section('content')
-    <x-explore.partner-heading title="Produk dan Menu" description="Kelola produk dan menu yang tersedia di usaha Anda." />
+    <x-explore.partner-heading :title="$tourism ? 'Produk Wisata' : 'Produk dan Menu'" :description="$tourism ? 'Kelola tiket, paket kunjungan dan wahana.' : 'Kelola produk dan menu yang tersedia di usaha Anda.'" />
     <x-explore.partner-business-select :$businesses :$business :destination="route('mitra.products.index')" />
     @if($business)
+        @if($tourism)
+            @if($business->status === 'published' && $business->published_at?->isPast() && $business->category->is_active)
+                <a class="es-partner-text-link" href="{{ route('umkm.show', $business->slug) }}#detail-items">Lihat produk wisata yang terbit</a>
+            @else
+                <p>Produk hanya tampil untuk umum setelah profil dan produk berstatus Terbit serta kategori aktif.</p>
+            @endif
+        @endif
         <div class="es-partner-product-tools">
             <a class="es-button es-button--primary es-partner-add" href="{{ route('mitra.products.create', $business) }}"><x-explore.partner-icon name="plus" />Tambah Produk</a>
             <a class="es-partner-text-link" href="{{ route('mitra.products.index', ['usaha' => $business->getKey(), 'status' => 'trashed']) }}">Lihat Sampah</a>
@@ -33,7 +44,7 @@
                 </details>
             </form>
             <nav class="es-partner-chips" aria-label="Jenis produk">
-                @foreach(['' => 'Semua'] + \App\Models\UmkmProduct::KINDS as $kind => $label)
+                @foreach(['' => 'Semua'] + $productKinds as $kind => $label)
                     <a href="{{ route('mitra.products.index', array_replace($filters, ['usaha' => $business->getKey(), 'kind' => $kind])) }}"
                         @if($kind === $filters['kind']) aria-current="page" @endif>{{ $label }}</a>
                 @endforeach
@@ -51,7 +62,7 @@
                     </div>
                     <div class="es-partner-product__copy">
                         <h2>{{ $product->name }}</h2>
-                        <p>{{ \App\Models\UmkmProduct::KINDS[$product->kind] }}</p>
+                        <p>{{ $productKinds[$product->kind] }}</p>
                         <p class="es-partner-product__price">Rp {{ number_format($product->price_rupiah, 0, ',', '.') }} <small>/ {{ $product->unit }}</small></p>
                         @if($product->trashed())
                             <span class="es-partner-small">Di Sampah</span>

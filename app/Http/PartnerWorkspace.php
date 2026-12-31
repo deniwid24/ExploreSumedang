@@ -67,6 +67,6 @@ final class PartnerWorkspace
     public function availableCategories(): Builder
     {
         return Category::query()->where('type', 'umkm')->where('is_active', true)
-            ->whereIn('slug', array_keys(PublicCatalog::BUSINESSES));
+            ->whereIn('slug', [...array_keys(PublicCatalog::BUSINESSES), TourismListing::SLUG]);
     }
 }

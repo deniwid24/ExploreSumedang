@@ -59,8 +59,10 @@
     <x-explore.admin-table :label="$catalog->title()" :columns="$columns" :paginator="$records">
         @foreach($records as $record)
             @php
+                $partnerRow = $catalog->destination && $record instanceof \App\Models\Umkm;
+                $rowCatalog = $partnerRow ? new \App\Http\AdminCatalog(false) : $catalog;
                 $cover = $record->images->first(fn ($image) => $image->public_url !== null);
-                $photoUrl = $cover?->isManagedUpload() ? $catalog->route('photo', ['record' => $record->id, 'image' => $cover->id]) : $cover?->public_url;
+                $photoUrl = $cover?->isManagedUpload() ? $rowCatalog->route('photo', ['record' => $record->id, 'image' => $cover->id]) : $cover?->public_url;
             @endphp
             <tr>
                 <td>
@@ -71,20 +73,21 @@
                     @endif
                 </td>
                 <th scope="row">
-                    <a href="{{ $catalog->route('show', ['record' => $record->id]) }}">{{ $record->name }}</a>
+                    <a href="{{ $rowCatalog->route('show', ['record' => $record->id]) }}">{{ $record->name }}</a>
                     <small>{{ $record->address }}</small>
+                    @if($partnerRow)<small>Mitra wisata</small>@endif
                     @if(!$catalog->destination && $record->owner)<small>{{ $record->owner->name }}</small>@endif
                 </th>
                 <td><span class="es-admin-category-pill">{{ $record->category->name }}</span></td>
                 <td><span class="es-admin-location"><x-explore.admin-icon name="location" />{{ $record->district }}</span></td>
-                @if($catalog->destination)<td>{{ \App\Http\PublicCatalog::ticketPrice($record->ticket_price) ?? 'Belum tersedia' }}</td>@endif
+                @if($catalog->destination)<td>{{ $partnerRow ? 'Belum tersedia' : (\App\Http\PublicCatalog::ticketPrice($record->ticket_price) ?? 'Belum tersedia') }}</td>@endif
                 <td><x-explore.admin-badge :status="$record->status" /></td>
                 <td>
                     <div class="es-admin-row-actions">
-                        <a href="{{ $catalog->route('show', ['record' => $record->id]) }}" aria-label="Lihat {{ $record->name }}"><x-explore.admin-icon name="view" /></a>
-                        <a href="{{ $catalog->route('edit', ['record' => $record->id]) }}" aria-label="Edit {{ $record->name }}"><x-explore.admin-icon name="edit" /></a>
+                        <a href="{{ $rowCatalog->route('show', ['record' => $record->id]) }}" aria-label="Lihat {{ $record->name }}"><x-explore.admin-icon name="view" /></a>
+                        <a href="{{ $rowCatalog->route('edit', ['record' => $record->id]) }}" aria-label="Edit {{ $record->name }}"><x-explore.admin-icon name="edit" /></a>
                         @if($catalog->variant === 'kerajinan')
-                            <a href="{{ $catalog->route('edit', ['record' => $record->id]) }}#status" aria-label="Ubah status {{ $record->name }}"><x-explore.admin-icon name="archive" /></a>
+                            <a href="{{ $rowCatalog->route('edit', ['record' => $record->id]) }}#status" aria-label="Ubah status {{ $record->name }}"><x-explore.admin-icon name="archive" /></a>
                         @endif
                     </div>
                 </td>
