@@ -4,13 +4,13 @@
   <img src="public/images/home/logo.png" height="72" alt="ExploreSumedang">
 </p>
 
-# ExploreSumedang V3.1.1
+# ExploreSumedang V3.1.2
 
 **Panduan wisata dan UMKM Kabupaten Sumedang** · Kelompok 3 · Informatika IF-5B · Universitas Sebelas April
 
-[![Pengujian otomatis V3.1.1](https://github.com/deniwid24/ExploreSumedang/actions/workflows/v311-regression.yml/badge.svg?branch=release%2Fv3.1.1)](https://github.com/deniwid24/ExploreSumedang/actions/workflows/v311-regression.yml)
+[![Pengujian otomatis branch rilis](https://github.com/deniwid24/ExploreSumedang/actions/workflows/v311-regression.yml/badge.svg?branch=release%2Fv3.1.1)](https://github.com/deniwid24/ExploreSumedang/actions/workflows/v311-regression.yml)
 
-[Buka website](https://exploresumedang.alwaysdata.net/) · [Panduan pengguna](docs/user-guide/PANDUAN-PENGGUNA-V3.1.1.md) · [Instalasi lokal](#instalasi-lokal) · [Dokumen dan hasil uji](#dokumen-dan-hasil-uji) · [Riwayat kontribusi](https://github.com/deniwid24/ExploreSumedang/commits/release/v3.1.1/)
+[Buka website](https://exploresumedang.alwaysdata.net/) · [Panduan pengguna](docs/user-guide/PANDUAN-PENGGUNA-V3.1.2.md) · [Instalasi lokal](#instalasi-lokal) · [Dokumen dan hasil uji](#dokumen-dan-hasil-uji) · [Riwayat kontribusi](https://github.com/deniwid24/ExploreSumedang/commits/release/v3.1.1/)
 
 Pengunjung dapat mencari destinasi, kuliner, oleh-oleh dan kerajinan, lalu memeriksa lokasi, harga dan kontak pengelola. Mitra mengelola informasi usaha dan produk. Admin meninjau pengajuan, mengatur penerbitan katalog dan menindaklanjuti pengaduan.
 
@@ -24,9 +24,10 @@ Pengunjung dapat mencari destinasi, kuliner, oleh-oleh dan kerajinan, lalu memer
 
 Gunakan akun uji yang disediakan tim secara terpisah untuk demonstrasi. Lakukan latihan yang mengubah atau menghapus data di lingkungan uji.
 
-> **Perbedaan versi Wisata.** Situs aktif menerima pendaftaran kategori **Wisata** untuk tiket, paket kunjungan dan wahana. Setelah admin menyetujui pengajuan, profil masih berupa draf. Admin menerbitkan profil melalui **Data Wisata** dan mitra mengatur status produk lewat **Produk Wisata**. Kategori harus aktif dan profil serta produk harus terbit agar produk terlihat oleh pengunjung.
->
-> Pembaruan Wisata pada hosting tanggal 28 Desember 2026 belum termasuk dalam kode rilis [`41223ee`](https://github.com/deniwid24/ExploreSumedang/commit/41223ee201c267ffeb8dc57086ef78e91bf95b32). Pada instalasi lokal, pendaftaran mitra dinonaktifkan secara bawaan. Lihat [pengaturan pendaftaran dan OTP](docs/V2.9A-PARTNER-REGISTRATION.md) sebelum menguji alur mitra.
+### Yang baru di V3.1.2
+
+- **Wisata.** Pilih kategori Wisata saat mendaftar untuk menawarkan tiket, paket kunjungan atau wahana. Setelah disetujui, profil masih berupa draf. Admin menerbitkan profil melalui **Data Wisata**. Mitra menerbitkan paket melalui **Produk Wisata**. Pengunjung dapat mencari nama tempat atau paket di [katalog Wisata](https://exploresumedang.alwaysdata.net/wisata).
+- **Lupa kata sandi.** Pengguna dan mitra dapat [meminta tautan pemulihan](https://exploresumedang.alwaysdata.net/lupa-kata-sandi) melalui email. Tautan berlaku 15 menit untuk satu kali penggunaan. Setelah kata sandi disimpan, sesi lama berakhir dan pemilik akun perlu masuk kembali. Akun admin dan mitra yang ditangguhkan tidak dapat menggunakan alur ini.
 
 ## Tampilan aplikasi
 
@@ -68,13 +69,15 @@ UAS Pemrograman Berbasis Web · Fakultas Teknologi Informasi · Semester ganjil 
 | Dokumen | Kegunaan |
 | --- | --- |
 | [SRS kelompok (DOCX)](docs/srs/SRS-ExploreSumedang-Kelompok-3.docx) | Kebutuhan fungsional, nonfungsional dan rancangan sistem. |
-| [Panduan pengguna](docs/user-guide/PANDUAN-PENGGUNA-V3.1.1.md) | Langkah penggunaan untuk pengunjung, mitra dan admin. |
+| [Panduan pengguna](docs/user-guide/PANDUAN-PENGGUNA-V3.1.2.md) | Langkah penggunaan untuk pengunjung, mitra dan admin. |
 | [Evaluasi UI/UX](docs/ui-ux/EVALUASI-UI-UX-V3.1.1.md) | Tinjauan antarmuka dan kemudahan penggunaan. |
 | [ERD](docs/ERD-V3.1.1.md) · [Validasi basis data](docs/database/VALIDASI-DATABASE-V3.1.1.md) | Relasi, inventaris 23 tabel dan pemeriksaan skema. |
 | [Catatan rilis](docs/RELEASE-V3.1.1.md) · [Matriks black-box](docs/UAS-BLACK-BOX-V3.1.1.csv) | Perubahan V3.1.1 dan bukti per skenario. |
 | [Evaluasi QA](docs/testing/QA-INDEPENDEN-V3.1.1.md) · [Issue #2](https://github.com/deniwid24/ExploreSumedang/issues/2) | Cakupan pengujian dan tindak lanjut uji manual. |
 
-**Hasil pengujian V3.1.1.** [GitHub Actions](https://github.com/deniwid24/ExploreSumedang/actions/runs/52232835623) mencatat 524 tes otomatis dengan 6.532 pemeriksaan yang lulus di SQLite terisolasi. Build frontend juga berhasil. Angka ini berlaku untuk versi yang diuji pada proses tersebut. Uji manual seperti memilih **Batal** saat menghapus produk dan memeriksa daftar setelah memuat ulang dicatat terpisah.
+**Pengujian V3.1.2.** Seluruh 537 tes lulus pada salinan lokal dengan SQLite, termasuk [pemulihan kata sandi](tests/Feature/PasswordRecoveryTest.php) dan [publikasi produk wisata](tests/Feature/PartnerApplicationTest.php). Pengiriman email diuji dengan simulasi SMTP. Lihat [hasil GitHub Actions per commit](https://github.com/deniwid24/ExploreSumedang/actions/workflows/v311-regression.yml) untuk status build dan tes di PHP 8.5.
+
+**Arsip pengujian V3.1.1.** [GitHub Actions](https://github.com/deniwid24/ExploreSumedang/actions/runs/52232835623) mencatat 524 tes otomatis dengan 6.532 pemeriksaan yang lulus di SQLite terisolasi. Build frontend juga berhasil. Angka ini berlaku untuk versi yang diuji pada proses tersebut. Uji manual seperti memilih **Batal** saat menghapus produk dan memeriksa daftar setelah memuat ulang dicatat terpisah.
 
 <details>
 <summary>Versi dan arsip pengembangan</summary>
@@ -83,7 +86,7 @@ UAS Pemrograman Berbasis Web · Fakultas Teknologi Informasi · Semester ganjil 
 - [Pengujian black-box V3.0.8A](docs/UAS-BLACK-BOX.csv) · [Skenario demonstrasi lama](docs/UAS-DEMO.md)
 - [Spesifikasi kebutuhan](docs/PRD.md) · [Spesifikasi desain V2](docs/DESIGN.md)
 
-Branch rilis [`release/v3.1.1`](https://github.com/deniwid24/ExploreSumedang/tree/release/v3.1.1). Riwayat `redesign/ui-ux-v2`, `improvement/ui-ux-v3.1.0`, dan tag `v3.0.8a-uas-final-20261214` tetap dipertahankan.
+Nama branch bawaan tetap [`release/v3.1.1`](https://github.com/deniwid24/ExploreSumedang/tree/release/v3.1.1). Riwayat `redesign/ui-ux-v2`, `improvement/ui-ux-v3.1.0`, dan tag `v3.0.8a-uas-final-20261214` tetap dipertahankan.
 
 </details>
 
@@ -116,12 +119,12 @@ flowchart TD
     D <--> E["MariaDB atau SQLite lokal"]
     C --> F["Tampilan Blade dan aset Vite"]
     F --> A
-    C --> G["SMTP untuk OTP"]
+    C --> G["SMTP untuk OTP dan pemulihan akun"]
     C --> H["Bino AI dan katalog publik"]
     H --> I["Gemini jika diaktifkan"]
 ```
 
-Media galeri berada pada disk privat dan disajikan melalui endpoint yang memeriksa visibilitas katalog. OTP memakai SMTP. Bino mengolah pesan lokal dan mengirim fakta katalog terbatas ke provider Gemini saat diaktifkan. [Diagram arsitektur V3.0.8A (arsip)](docs/UAS-FINAL.md#arsitektur) · [ERD V3.1.1](docs/ERD-V3.1.1.md)
+Media galeri berada pada disk privat dan disajikan melalui endpoint yang memeriksa visibilitas katalog. OTP pendaftaran dan tautan pemulihan kata sandi dikirim melalui SMTP. Bino mengolah pesan lokal dan mengirim fakta katalog terbatas ke provider Gemini saat diaktifkan. [Diagram arsitektur V3.0.8A (arsip)](docs/UAS-FINAL.md#arsitektur) · [ERD V3.1.1](docs/ERD-V3.1.1.md)
 
 ## Instalasi lokal
 
@@ -184,6 +187,16 @@ npm run dev
 
 Buka `http://127.0.0.1:8000`. Untuk memakai aset hasil build, jalankan `npm run build` dan gunakan server Laravel. Build dengan cache font kosong memerlukan akses ke penyedia font yang dikonfigurasi pada Vite. Konfigurasi production tetap dikelola di hosting. Salinan source memakai `.env.example`. Integrasi Gemini dan SMTP bersifat opsional di lokal. [Panduan OTP dan SMTP](docs/V2.9A-PARTNER-REGISTRATION.md)
 
+### Menyiapkan Wisata dan email di salinan lokal
+
+Pendaftaran mitra dinonaktifkan secara bawaan. Untuk mengujinya dengan data lokal, ikuti [panduan pendaftaran dan OTP](docs/V2.9A-PARTNER-REGISTRATION.md), lalu periksa tiga hal berikut.
+
+1. Di menu kategori admin, buat atau periksa kategori bernama **Wisata** dengan tipe **UMKM**, slug `jasa-wisata` dan status aktif. Kategori ini menampung produk milik mitra. Kategori destinasi seperti Wisata Alam tetap terpisah.
+2. Tambahkan `jasa-wisata` ke daftar `PARTNER_UMKM_CATEGORY_SLUGS` di `.env` lokal. Pertahankan slug lain yang sudah diizinkan. Contoh untuk empat kategori adalah `kuliner,oleh-oleh,kerajinan,jasa-wisata`. Pastikan versi ketentuan dan pengiriman OTP sudah dikonfigurasi sebelum membuka pendaftaran.
+3. Untuk mencoba pemulihan akun, sesuaikan `APP_URL` dengan alamat aplikasi dan gunakan `MAIL_MAILER=smtp` dengan server SMTP uji. Driver `log` tidak mengirim tautan. Gunakan HTTPS di produksi. Jalankan `php artisan config:clear` di salinan lokal setelah mengubah konfigurasi.
+
+Gunakan email uji yang Anda kuasai. Buka tautan terbaru di browser dengan JavaScript aktif, atur kata sandi, lalu masuk kembali. Jangan menyimpan kredensial SMTP, tautan pemulihan atau berkas `.env` di Git.
+
 ## Pengujian terisolasi
 
 Aktifkan `pdo_sqlite` dan siapkan aset Vite dengan `npm run build`. Jalankan suite standar dengan konfigurasi aplikasi tanpa cache.
@@ -194,7 +207,7 @@ php vendor/bin/phpunit
 
 `phpunit.xml` menggunakan SQLite `:memory:`, cache dan sesi `array`, mailer `array`, serta antrean sinkron. Pengujian memakai skema dan data sementara. Gunakan terminal tanpa variabel lingkungan mailer, antrean, atau layanan eksternal yang mengubah konfigurasi pengujian.
 
-Versi V3.1.1 memakai 23 migration dan 23 tabel pada MariaDB production menurut hasil pemeriksaan deployment. Selalu jalankan pengujian di salinan lokal dengan database terisolasi, bukan pada production. Hasil pengujian per checkpoint tercatat pada [catatan rilis](docs/RELEASE-V3.1.1.md).
+V3.1.2 memakai skema V3.1.1 tanpa migrasi tambahan. Pemulihan akun menggunakan tabel `password_reset_tokens` yang sudah tersedia. Selalu jalankan pengujian di salinan lokal dengan database terisolasi, bukan pada production. Hasil pengujian per checkpoint tercatat pada [catatan rilis](docs/RELEASE-V3.1.1.md).
 
 Suite integrasi MySQL bersifat opsional. Salin `.env.mysql-testing.example` menjadi `.env.mysql-testing`, isi password akun pengujian secara lokal, lalu jalankan suite hanya pada skema pengujian khusus dengan hak akses terbatas.
 
